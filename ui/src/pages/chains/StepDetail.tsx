@@ -1,5 +1,4 @@
-import { apiGet } from '../../lib/api'
-import { useState, useEffect } from 'react'
+import { usePolledFetch } from '../../hooks/usePolledFetch'
 import { getKnightConfig } from '../../lib/knights'
 import { PhaseBadge, Badge } from '../../components/ui'
 import { formatDuration } from '../../lib/format'
@@ -10,34 +9,12 @@ import { tokensText } from '../../lib/cost'
 import { skipReasonText } from '../../lib/chains'
 
 function StepKVOutput({ chainName, stepName }: { chainName: string; stepName: string }) {
-  const [data, setData] = useState<Record<string, unknown> | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
-  const [notFound, setNotFound] = useState(false)
+  const { data, loading, error, errorStatus } = usePolledFetch<Record<string, unknown> | null>(
+    `/api/chains/${encodeURIComponent(chainName)}/steps/${encodeURIComponent(stepName)}/output`, 0, null)
 
-  useEffect(() => {
-    const controller = new AbortController()
-    setLoading(true)
-    setError('')
-    setNotFound(false)
-    setData(null)
-    apiGet<Record<string, unknown>>(
-      `/api/chains/${encodeURIComponent(chainName)}/steps/${encodeURIComponent(stepName)}/output`,
-      { signal: controller.signal },
-    )
-      .then(d => { if (!controller.signal.aborted) setData(d) })
-      .catch(e => {
-        if (controller.signal.aborted) return
-        if ((e as { status?: number })?.status === 404) setNotFound(true)
-        else setError(e instanceof Error ? e.message : String(e))
-      })
-      .finally(() => { if (!controller.signal.aborted) setLoading(false) })
-    return () => controller.abort()
-  }, [chainName, stepName])
-
-  if (loading) return <p className="text-xs text-gray-500 mt-2">Loading full output from KV...</p>
-  if (notFound) return <p className="text-xs text-gray-500 mt-2">Full output not available</p>
+  if (error && errorStatus === 404) return <p className="text-xs text-gray-500 mt-2">Full output not available</p>
   if (error) return <p role="alert" className="text-xs text-red-400 mt-2">Could not load full output: {error}</p>
+  if (loading && !data) return <p className="text-xs text-gray-500 mt-2">Loading full output from KV...</p>
   if (!data) return null
 
   const output = (data.output as string) || ''

@@ -423,6 +423,23 @@ describe('ChainsPage run copies grouped by template', () => {
     expect(await within(region).findByRole('region', { name: 'step review-fix' })).toHaveTextContent('round 2/5')
   })
 
+  it('loads the groups once on mount and keeps the last known groups when a refresh fails', async () => {
+    mockFleet()
+    renderPage('/chains')
+    await screen.findByRole('button', { name: /^pr-pipeline: 150 runs/ })
+    const groupCalls = () => mockApiGet.mock.calls.filter(c => c[0] === CHAIN_GROUPS_URL).length
+    expect(groupCalls()).toBe(1)
+
+    const routes = mockApiGet.getMockImplementation()!
+    mockApiGet.mockImplementation((url: string, ...rest: unknown[]) =>
+      url === CHAIN_GROUPS_URL ? Promise.reject(new Error('boom')) : routes(url, ...(rest as []))
+    )
+    await userEvent.click(screen.getByRole('button', { name: /refresh/i }))
+    await waitFor(() => expect(groupCalls()).toBe(2))
+    await waitFor(() => expect(listCalls()).toBe(2))
+    expect(screen.getByRole('button', { name: /^pr-pipeline: 150 runs/ })).toBeInTheDocument()
+  })
+
   it('applies live updates of run copies to their group, not the top-level list, and refreshes the counts', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true })
     mockFleet({ copies: [copy(0), copy(1)] })

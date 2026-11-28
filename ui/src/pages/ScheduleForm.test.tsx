@@ -154,6 +154,37 @@ describe('ScheduleFormPage: new schedule', () => {
 })
 
 describe('ScheduleFormPage: edit', () => {
+  it('shows a failed schedule load as an error, not as an empty form', async () => {
+    mockGet.mockImplementation((url: string) => {
+      if (url === '/api/config') return Promise.resolve({ fleetPrefix: 'fleet', namespace: 'roundtable' })
+      if (url.startsWith('/api/chains')) return Promise.resolve([])
+      if (url === '/api/schedules/roundtable/morning-brief') return Promise.resolve({ name: 'morning-brief', namespace: 'roundtable', managedBy: 'api' })
+      return Promise.reject(new ApiError(403, 'forbidden'))
+    })
+    renderAt('/schedules/roundtable/morning-brief/edit')
+    expect(await screen.findByText(/Failed to load the schedule: forbidden/)).toBeInTheDocument()
+    expect(screen.queryByLabelText('Name')).toBeNull()
+  })
+
+  it('fills from an answer loaded after it opens, not from the one the store kept from the last visit', async () => {
+    serve()
+    const first = renderAt('/schedules/roundtable/morning-brief/edit')
+    await waitFor(() => expect(screen.getByLabelText('Knight')).toHaveValue('galahad'))
+    first.unmount()
+    // The manifest changed (a save) while the store still holds the old answer.
+    const saved = JSON.parse(knightJson)
+    saved.spec.source.schedule.cron = '0 6 * * 1-5'
+    mockGet.mockImplementation((url: string) => {
+      if (url === '/api/config') return Promise.resolve({ fleetPrefix: 'fleet', namespace: 'roundtable' })
+      if (url.startsWith('/api/chains')) return Promise.resolve([])
+      if (url === '/api/schedules/roundtable/morning-brief') return Promise.resolve({ name: 'morning-brief', namespace: 'roundtable', managedBy: 'api' })
+      if (url.endsWith('/manifest?format=json')) return Promise.resolve(saved)
+      return Promise.reject(new Error(`unexpected ${url}`))
+    })
+    renderAt('/schedules/roundtable/morning-brief/edit')
+    await waitFor(() => expect(screen.getByLabelText('Cron')).toHaveValue('0 6 * * 1-5'))
+  })
+
   it('starts from the manifest, previews it unchanged and PUTs the change', async () => {
     serve()
     mockPut.mockResolvedValue({})
@@ -229,7 +260,7 @@ describe('NextRunsPreview: gateway preview', () => {
     expect(mockGet).not.toHaveBeenCalled()
     await flush(200)
     expect(mockGet).toHaveBeenCalledTimes(1)
-    expect(mockGet).toHaveBeenCalledWith('/api/schedules/preview?cron=0+8+*+*+*&timeZone=Europe%2FBerlin&count=5')
+    expect(mockGet).toHaveBeenCalledWith('/api/schedules/preview?cron=0+8+*+*+*&timeZone=Europe%2FBerlin&count=5', expect.anything())
     expect(screen.getByRole('listitem')).toHaveTextContent('Thu, 26 Nov 2026, 07:00 · 2026-11-26T06:00:00Z UTC')
   })
 
@@ -272,7 +303,7 @@ describe('NextRunsPreview: gateway preview', () => {
     expect(screen.getByTestId('next-runs')).toHaveTextContent('Next runs (Asia/Tokyo)')
     expect(screen.queryByText(/UTC/)).toBeNull()
     await flush(500)
-    expect(mockGet).toHaveBeenLastCalledWith('/api/schedules/preview?cron=0+7+*+*+*&timeZone=Asia%2FTokyo&count=5')
+    expect(mockGet).toHaveBeenLastCalledWith('/api/schedules/preview?cron=0+7+*+*+*&timeZone=Asia%2FTokyo&count=5', expect.anything())
     expect(screen.queryByText(/2026-11-26T06:00:00Z/)).toBeNull()
   })
 

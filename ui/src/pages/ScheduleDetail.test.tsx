@@ -151,7 +151,7 @@ describe('ScheduleDetailPage', () => {
     const viewer = await screen.findByRole('region', { name: 'run result' })
     // react-markdown is a heavy first import; give it time on a loaded CI box.
     const rendered = await within(viewer).findByTestId('result-rendered', {}, { timeout: 10000 })
-    expect(mockApiGet).toHaveBeenCalledWith('/api/schedules/roundtable/morning-digest/runs/digest-2')
+    expect(mockApiGet).toHaveBeenCalledWith('/api/schedules/roundtable/morning-digest/runs/digest-2', expect.anything())
     expect(within(rendered).getByRole('heading', { name: 'Digest' })).toBeInTheDocument()
     expect(rendered.querySelector('strong')).toHaveTextContent('All quiet')
 
@@ -162,6 +162,15 @@ describe('ScheduleDetailPage', () => {
     fireEvent.click(within(viewer).getByRole('button', { name: 'Rendered' }))
     expect(within(viewer).getByTestId('result-rendered')).toBeInTheDocument()
   }, 20000)
+
+  it('shows a failed run result load as an error, not as an empty result', async () => {
+    mockApi(sched())
+    renderPage()
+    fireEvent.click(await screen.findByRole('button', { name: 'View result of digest-0' }))
+    const viewer = await screen.findByRole('region', { name: 'run result' })
+    expect(await within(viewer).findByText(/Failed to load the result: unexpected/)).toBeInTheDocument()
+    expect(within(viewer).queryByText('The run produced no output.')).toBeNull()
+  })
 
   it('shows turns and tool calls only where reported', async () => {
     mockApi(sched(), agentRuns)
@@ -356,13 +365,13 @@ describe('ScheduleDetailPage: opening another schedule', () => {
     renderSwitching()
     const history = await screen.findByRole('region', { name: 'run history' })
     fireEvent.click(await within(history).findByRole('button', { name: 'View result of digest-2' }))
-    await waitFor(() => expect(mockApiGet).toHaveBeenCalledWith('/api/schedules/roundtable/morning-digest/runs/digest-2'))
+    await waitFor(() => expect(mockApiGet).toHaveBeenCalledWith('/api/schedules/roundtable/morning-digest/runs/digest-2', expect.anything()))
 
     fireEvent.click(screen.getByRole('link', { name: 'open other' }))
 
     await waitFor(() => expect(screen.getByRole('tab', { name: 'Run history' })).toHaveAttribute('aria-selected', 'true'))
     await waitFor(() => expect(mockApiGet).toHaveBeenCalledWith('/api/schedules/roundtable/other', expect.anything()))
-    expect(mockApiGet).not.toHaveBeenCalledWith('/api/schedules/roundtable/other/runs/digest-2')
+    expect(mockApiGet).not.toHaveBeenCalledWith('/api/schedules/roundtable/other/runs/digest-2', expect.anything())
   })
 
   it('shows the other schedule YAML, not the previous manifest error, after switching', async () => {

@@ -1,4 +1,4 @@
-import { apiGet, apiGetWithTotal } from '../lib/api'
+import { apiGetWithTotal } from '../lib/api'
 import { type KeyedTotal, totalFor, truncationNote } from '../lib/chainTotal'
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { Link, Radio, WifiOff } from 'lucide-react'
@@ -26,7 +26,9 @@ export function ChainsPage() {
   const [chains, setChains] = useState<Chain[]>([])
   const [storedTotal, setStoredTotal] = useState<KeyedTotal | null>(null)
   const listTotal = totalFor(storedTotal, withTable(CHAINS_LIST_URL, table))
-  const [groups, setGroups] = useState<ChainRunGroup[]>([])
+  // Run copy summaries; a failed refresh keeps the last known groups.
+  const { data: groupsData, refresh: refreshGroups } = usePolledFetch<ChainRunGroup[] | null>(CHAIN_GROUPS_URL, 0, null)
+  const groups = useMemo(() => groupsData || [], [groupsData])
   const focusData = usePolledFetch<Chain | null>(focusChain ? chainDetailUrl(focusChain) : null, 0, null).data
   const focusDetail = focusData?.name ? focusData : null
   const [refreshToken, setRefreshToken] = useState(0)
@@ -38,11 +40,12 @@ export function ChainsPage() {
   // top of the (possibly older) snapshot so they aren't lost.
   const pending = useRef<ChainUpdate[] | null>(null)
 
+  // The groups load when the page subscribes; later list fetches refresh them too.
+  const groupsLoaded = useRef(false)
   const fetchGroups = useCallback(() => {
-    apiGet<ChainRunGroup[]>(CHAIN_GROUPS_URL)
-      .then(g => setGroups(g || []))
-      .catch(() => { /* keep the last known groups */ })
-  }, [])
+    if (groupsLoaded.current) void refreshGroups()
+    groupsLoaded.current = true
+  }, [refreshGroups])
 
   const fetchChains = useCallback(() => {
     // Abort any in-flight request (#39)
@@ -80,9 +83,9 @@ export function ChainsPage() {
     if (groupsTimer.current) return
     groupsTimer.current = setTimeout(() => {
       groupsTimer.current = null
-      fetchGroups()
+      void refreshGroups()
     }, GROUP_REFRESH_MS)
-  }, [fetchGroups])
+  }, [refreshGroups])
   useEffect(() => () => { if (groupsTimer.current) clearTimeout(groupsTimer.current) }, [])
 
   // Live `chain` WS messages (add/update/delete of a Chain). Run copies are
