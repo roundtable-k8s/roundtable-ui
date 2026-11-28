@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { phaseColor, knightDisplayStatus } from './status'
+import { phaseColor, phaseLabel, knightDisplayStatus } from './status'
 
 const PENDING = phaseColor('Pending')
 
@@ -42,7 +42,7 @@ describe('knightDisplayStatus', () => {
     expect(knightDisplayStatus({ status: 'scaled-to-zero' })).toMatchObject({ label: 'Scaled to zero', pulse: false, showPhase: false })
   })
   it('online is steady', () => {
-    expect(knightDisplayStatus({ status: 'online', phase: 'Ready' })).toMatchObject({ label: 'Online', pulse: false, showPhase: true })
+    expect(knightDisplayStatus({ status: 'online', phase: 'Ready' })).toMatchObject({ label: 'Online', pulse: false, showPhase: false })
   })
   it('busy pulses', () => {
     expect(knightDisplayStatus({ status: 'busy' })).toMatchObject({ label: 'Busy', pulse: true, showPhase: false })
@@ -55,5 +55,27 @@ describe('knightDisplayStatus', () => {
   })
   it('degraded keeps its phase pill', () => {
     expect(knightDisplayStatus({ status: 'online', phase: 'Degraded' })).toMatchObject({ showPhase: true })
+  })
+})
+
+describe('phaseLabel', () => {
+  it.each([
+    ['CleaningUp', 'Cleaning up'],
+    ['PartiallySucceeded', 'Partially succeeded'],
+    ['StepRunning', 'Step running'],
+    ['OverBudget', 'Over budget'],
+    ['Active', 'Active'],
+    ['some-unknown_phase', 'some-unknown_phase'],
+    ['UnknownPhase', 'UnknownPhase'],
+    ['', ''],
+  ])('%s -> %s', (raw, label) => expect(phaseLabel(raw)).toBe(label))
+})
+
+describe('knightDisplayStatus phase pill', () => {
+  it('hides Ready beside Online or Busy but shows other phases', () => {
+    expect(knightDisplayStatus({ status: 'online', phase: 'Ready' }).showPhase).toBe(false)
+    expect(knightDisplayStatus({ status: 'busy', phase: 'Ready' }).showPhase).toBe(false)
+    expect(knightDisplayStatus({ status: 'online', phase: 'Degraded' }).showPhase).toBe(true)
+    expect(knightDisplayStatus({ status: 'offline', phase: 'Ready' }).showPhase).toBe(true)
   })
 })

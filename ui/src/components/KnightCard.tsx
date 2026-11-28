@@ -4,7 +4,7 @@ import type { Knight } from '../hooks/useFleet'
 import { getKnightConfig } from '../lib/knights'
 import { formatAge, formatRelativeTime } from '../lib/format'
 import { ReplicaDots } from './ReplicaDots'
-import { phaseColor, knightDisplayStatus } from '../lib/status'
+import { phaseColor, phaseLabel, knightDisplayStatus } from '../lib/status'
 import { cardLoad, type CardEntry } from '../lib/cards'
 import { sanitizeText } from '../lib/untrusted'
 import { TableBadge } from './ui'
@@ -101,11 +101,11 @@ export function KnightCard({ knight, onClick, activity, card, showTable, queue }
       aria-label={`Open ${knight.name} details`}
       className={`bg-roundtable-slate border border-roundtable-steel rounded-xl p-5 hover:border-roundtable-gold/30 transition-all cursor-pointer group relative ${FOCUS_RING}`}
     >
-      <div className="flex items-start justify-between mb-4">
-        <div className="flex items-center gap-3 min-w-0">
+      <div className="flex items-start justify-between gap-2 mb-4">
+        <div className="flex items-center gap-3 min-w-[8rem] flex-1">
           <span className="text-2xl">{config.emoji}</span>
           <div className="min-w-0">
-            <h3 className="font-bold text-white capitalize break-words">{knight.name}</h3>
+            <h3 title={knight.name} className="font-bold text-white capitalize truncate">{knight.name}</h3>
             {showTable && <TableBadge table={knight.table} />}
             <p className={`text-sm ${config.color}`}>{config.title}</p>
             {modelShortName && (
@@ -116,7 +116,7 @@ export function KnightCard({ knight, onClick, activity, card, showTable, queue }
             )}
           </div>
         </div>
-        <div className="flex flex-col items-end gap-1 shrink-0 max-w-[50%]" data-testid="knight-status-area">
+        <div className="flex flex-col items-end gap-1 shrink min-w-0 max-w-[50%]" data-testid="knight-status-area">
           <div className="flex items-center gap-2">
             <span data-testid="knight-status-dot" className={`w-2.5 h-2.5 rounded-full ${display.dot} ${display.pulse ? 'animate-pulse' : ''}`} />
             <span className={`text-xs ${display.text}`}>{display.label}</span>
@@ -132,8 +132,8 @@ export function KnightCard({ knight, onClick, activity, card, showTable, queue }
               </span>
             )}
             {knight.phase && display.showPhase && (
-              <span className={`text-xs px-2 py-0.5 rounded border ${phaseColor(knight.phase)}`}>
-                {knight.phase}
+              <span title={knight.phase} className={`text-xs px-2 py-0.5 rounded border ${phaseColor(knight.phase)}`}>
+                {phaseLabel(knight.phase)}
               </span>
             )}
             {card && !suspended && <CardStateBadge card={card} fallbackMax={knight.concurrency} />}

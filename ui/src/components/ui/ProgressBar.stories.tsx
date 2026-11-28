@@ -13,6 +13,11 @@ type Story = StoryObj<typeof ProgressBar>
 
 export const Half: Story = {}
 export const Empty: Story = { args: { percent: 0 } }
+/** The track must stay visible on a card background too. */
+export const OnCardBackground: Story = {
+  args: { percent: 0 },
+  decorators: [(Story) => <div className="w-64 bg-roundtable-slate p-4 rounded-xl"><Story /></div>],
+}
 export const Full: Story = { args: { percent: 100 } }
 /** Out-of-range values are clamped to 0–100. */
 export const Clamped: Story = { args: { percent: 150 } }

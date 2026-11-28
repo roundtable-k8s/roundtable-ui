@@ -7,7 +7,7 @@ describe('inputClass', () => {
   it('uses the red border when invalid and the indigo one for the indigo tone', () => {
     expect(inputClass()).toContain('border-roundtable-steel')
     expect(inputClass({ invalid: true })).toContain('border-red-500/60')
-    expect(inputClass({ tone: 'indigo' })).toContain('border-indigo-500/30')
+    expect(inputClass({ tone: 'indigo' })).toContain('border-indigo-400/60')
     expect(inputClass({ size: 'sm' })).toContain('text-sm')
   })
 })

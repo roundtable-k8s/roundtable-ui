@@ -12,6 +12,8 @@ const meta: Meta<typeof DataTable> = {
       { key: 'pending', header: 'Pending', align: 'right' },
     ],
   },
+  decorators: [(Story) => <div className="w-full min-w-[480px]"><Story /></div>],
+  parameters: { layout: 'padded' },
   render: (args) => (
     <DataTable {...args}>
       <tr className="border-b border-roundtable-steel/50 last:border-0">
