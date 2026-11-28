@@ -4,9 +4,9 @@ import { usePolledFetch } from '../hooks/usePolledFetch'
 import { useHealth } from '../hooks/useHealth'
 import { useOpenDeadLetters } from '../hooks/useOpenDeadLetters'
 import { fetchFresh, GRACE_MS } from './polledStore'
-import { apiGet, apiGetWithTotal } from './api'
+import { apiGet, apiGetText, apiGetWithTotal } from './api'
 
-vi.mock('./api', () => ({ apiGet: vi.fn(), apiGetWithTotal: vi.fn() }))
+vi.mock('./api', () => ({ apiGet: vi.fn(), apiGetWithTotal: vi.fn(), apiGetText: vi.fn() }))
 const mockGet = vi.mocked(apiGet)
 const calls = (url: string) => mockGet.mock.calls.filter((c) => c[0] === url).length
 const tick = (ms: number) => act(async () => { await vi.advanceTimersByTimeAsync(ms) })
@@ -15,6 +15,17 @@ beforeEach(() => { vi.useFakeTimers(); mockGet.mockReset(); mockGet.mockResolved
 afterEach(() => { vi.useRealTimers() })
 
 describe('polledStore', () => {
+  it('reads the body as text when asked to, apart from a JSON read of the same url', async () => {
+    vi.mocked(apiGetText).mockResolvedValue('# markdown')
+    mockGet.mockResolvedValue({ json: true })
+    const text = renderHook(() => usePolledFetch<unknown>('/api/both', 0, null, { text: true }))
+    const json = renderHook(() => usePolledFetch<unknown>('/api/both', 0, null))
+    await tick(0)
+    expect(text.result.current.data).toBe('# markdown')
+    expect(json.result.current.data).toEqual({ json: true })
+    expect(vi.mocked(apiGetText)).toHaveBeenCalledWith('/api/both', expect.anything())
+  })
+
   it('two hooks on one url cause one request per interval and share the data', async () => {
     const a = renderHook(() => usePolledFetch<string[]>('/api/x', 1000, []))
     const b = renderHook(() => usePolledFetch<string[]>('/api/x', 1000, []))

@@ -1,10 +1,9 @@
-import { apiGet, apiGetText, ApiError } from '../lib/api'
 import { formatDay, formatNumber } from '../lib/format'
-import { useState, useEffect, useCallback, useRef } from 'react'
+import { useState, useEffect, useMemo, useRef } from 'react'
 import { BookOpen, Calendar, FileText, ChevronLeft, ChevronRight, Clock } from 'lucide-react'
 import { Spinner, EmptyState, PageHeader, ErrorBanner, Button } from '../components/ui'
 import { SafeMarkdown } from '../components/SafeMarkdown'
-import { useVisibleInterval } from '../hooks/useVisibleInterval'
+import { usePolledFetch } from '../hooks/usePolledFetch'
 
 // Helper to calculate reading time (assuming ~200 words per minute)
 function calculateReadingTime(text: string): string {
@@ -38,86 +37,48 @@ const sortNewestFirst = (entries: BriefingEntry[]) =>
   [...entries].sort((a, b) => a.name.localeCompare(b.name) || a.dir.localeCompare(b.dir)).reverse()
 
 export function BriefingsPage() {
-  const [briefings, setBriefings] = useState<BriefingEntry[]>([])
+  const list = usePolledFetch<BriefingEntry[] | null>('/api/briefings', LIST_REFRESH_MS, null)
+  const briefings = useMemo(() => (list.data ? sortNewestFirst(list.data) : []), [list.data])
+  // A failed refresh keeps the list on screen; only a failed first load is shown as an error.
+  const loading = list.data === null && list.loading
+  const listError = list.data === null ? list.error : null
   const [selected, setSelected] = useState<BriefingEntry | null>(null)
-  const [content, setContent] = useState<string>('')
-  const [loading, setLoading] = useState(true)
-  const [listError, setListError] = useState<string | null>(null)
-  const [contentLoading, setContentLoading] = useState(false)
-  const [contentError, setContentError] = useState<ContentError | null>(null)
-  const [retryCount, setRetryCount] = useState(0)
-  const listLoaded = useRef(false)
   const prevList = useRef<BriefingEntry[]>([])
 
-  const loadList = useCallback(async (signal: AbortSignal) => {
-    try {
-      const data = await apiGet<BriefingEntry[]>('/api/briefings', { signal })
-      if (signal.aborted) return
-      const sorted = sortNewestFirst(data)
-      listLoaded.current = true
-      setBriefings(sorted)
-      setListError(null)
-      // Keep the open briefing on refresh; auto-select the newest only when nothing is selected yet.
-      // If the open entry was dropped, fall back to the nearest one (same index, clamped).
-      const previous = prevList.current
-      prevList.current = sorted
-      setSelected((prev) => {
-        if (!prev) return sorted[0] ?? null
-        const key = entryKey(prev)
-        if (sorted.some((b) => entryKey(b) === key)) return prev
-        const oldIndex = previous.findIndex((b) => entryKey(b) === key)
-        return sorted[Math.min(Math.max(oldIndex, 0), sorted.length - 1)] ?? null
-      })
-    } catch (e) {
-      if (signal.aborted) return
-      // A failed refresh keeps the list on screen; only a failed first load is shown as an error.
-      if (!listLoaded.current) setListError(e instanceof Error ? e.message : 'Unknown error')
-      return e // lets useVisibleInterval back off on 429/5xx
-    } finally {
-      if (!signal.aborted) setLoading(false)
-    }
-  }, [])
-
   useEffect(() => {
-    const ctl = new AbortController()
-    loadList(ctl.signal)
-    return () => ctl.abort()
-  }, [loadList])
-
-  // Pick up briefings written while the page is open.
-  useVisibleInterval((signal) => loadList(signal), LIST_REFRESH_MS)
+    if (!list.data) return
+    // Keep the open briefing on refresh; auto-select the newest only when nothing is selected yet.
+    // If the open entry was dropped, fall back to the nearest one (same index, clamped).
+    const previous = prevList.current
+    prevList.current = briefings
+    setSelected((prev) => {
+      if (!prev) return briefings[0] ?? null
+      const key = entryKey(prev)
+      if (briefings.some((b) => entryKey(b) === key)) return prev
+      const oldIndex = previous.findIndex((b) => entryKey(b) === key)
+      return briefings[Math.min(Math.max(oldIndex, 0), briefings.length - 1)] ?? null
+    })
+  }, [list.data, briefings])
 
   // Keyed by value, not object identity: a list refresh must not refetch the open briefing.
   const selectedKey = selected ? entryKey(selected) : ''
-  const selectedName = selected?.name ?? ''
-  const selectedDir = selected?.dir ?? ''
-
-  useEffect(() => {
-    if (!selectedKey) return
-    const ctl = new AbortController()
-    setContentLoading(true)
-    setContentError(null)
-    setContent('')
-
-    const date = selectedName.replace('.md', '')
-    const query = selectedDir ? `?dir=${encodeURIComponent(selectedDir)}` : ''
-    apiGetText(`/api/briefings/${encodeURIComponent(date)}${query}`, { signal: ctl.signal })
-      .then((text) => {
-        // A late answer for a previous selection must not overwrite the current one.
-        if (ctl.signal.aborted) return
-        setContent(text)
-        setContentLoading(false)
-      })
-      .catch((e) => {
-        if (ctl.signal.aborted) return
-        setContentError({
-          notFound: e instanceof ApiError && e.status === 404,
-          message: e instanceof Error ? e.message : 'Unknown error',
-        })
-        setContentLoading(false)
-      })
-    return () => ctl.abort()
-  }, [selectedKey, selectedName, selectedDir, retryCount])
+  const contentUrl = selected
+    ? `/api/briefings/${encodeURIComponent(selected.name.replace('.md', ''))}${selected.dir ? `?dir=${encodeURIComponent(selected.dir)}` : ''}`
+    : null
+  // Fetched once per briefing; a late answer for a previous selection lands in its own entry.
+  const briefing = usePolledFetch<string | null>(contentUrl, 0, null, { text: true })
+  const [retrying, setRetrying] = useState(false)
+  const content = briefing.data ?? ''
+  const contentLoading = contentUrl !== null && briefing.data === null && (briefing.loading || retrying)
+  const contentError: ContentError | null =
+    briefing.data === null && briefing.error && !retrying
+      ? { notFound: briefing.errorStatus === 404, message: briefing.error }
+      : null
+  const { refresh: refreshContent } = briefing
+  const retry = () => {
+    setRetrying(true)
+    void refreshContent().finally(() => setRetrying(false))
+  }
 
   // The list is newest first, so "older" is the next index and "newer" the previous one.
   const selectedIndex = selected ? briefings.findIndex((b) => entryKey(b) === selectedKey) : -1
@@ -240,7 +201,7 @@ export function BriefingsPage() {
                 ) : contentError ? (
                   <div className="space-y-4">
                     <ErrorBanner>Failed to load briefing: {contentError.message}</ErrorBanner>
-                    <Button onClick={() => setRetryCount((n) => n + 1)}>
+                    <Button onClick={retry}>
                       Retry
                     </Button>
                   </div>

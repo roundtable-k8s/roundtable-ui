@@ -6,7 +6,7 @@ import { UntrustedText } from './UntrustedText'
 import { useTaskActivity } from '../hooks/useTaskActivity'
 import { useNow } from '../hooks/useNow'
 import { useWebSocket } from '../hooks/useWebSocket'
-import { apiGet } from '../lib/api'
+import { usePolledFetch } from '../hooks/usePolledFetch'
 import { parseEvent } from '../lib/events'
 import { formatCost, formatTimestamp, formatNumber } from '../lib/format'
 import { sanitizeText } from '../lib/untrusted'
@@ -195,15 +195,13 @@ function AfterFinish({ taskId, s }: { taskId: string; s: ActivitySummary }) {
 
   // The transcript lives in the pod's workspace: only link it while that pod is
   // still the knight's pod.
-  const [podAlive, setPodAlive] = useState<boolean | null>(null)
-  useEffect(() => {
-    if (!s.knight || !s.pod) return
-    let cancelled = false
-    apiGet<{ podName?: string }>(`/api/fleet/${encodeURIComponent(s.knight.toLowerCase())}`)
-      .then((d) => { if (!cancelled) setPodAlive(d?.podName === s.pod) })
-      .catch(() => { if (!cancelled) setPodAlive(false) })
-    return () => { cancelled = true }
-  }, [s.knight, s.pod])
+  const knightRes = usePolledFetch<{ podName?: string } | null>(
+    s.knight && s.pod ? `/api/fleet/${encodeURIComponent(s.knight.toLowerCase())}` : null,
+    0,
+    null,
+  )
+  const podAlive: boolean | null =
+    !s.knight || !s.pod ? null : knightRes.error ? false : knightRes.data ? knightRes.data.podName === s.pod : null
 
   return (
     <section className="mt-3 pt-3 border-t border-roundtable-steel space-y-2" aria-label="After finish">
