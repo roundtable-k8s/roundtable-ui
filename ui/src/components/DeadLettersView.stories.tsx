@@ -1,5 +1,4 @@
 import type { Meta, StoryObj } from '@storybook/react'
-import { MemoryRouter } from 'react-router-dom'
 import { DeadLettersView } from './DeadLettersView'
 import type { DeadLetter } from '../lib/deadLetters'
 
@@ -13,7 +12,6 @@ const meta: Meta<typeof DeadLettersView> = {
   title: 'Components/DeadLettersView',
   component: DeadLettersView,
   tags: ['autodocs'],
-  decorators: [(Story) => <MemoryRouter><Story /></MemoryRouter>],
   args: {
     entries: [],
     onRetry: async (e) => ({ taskId: `${e.taskId}-r2`, retryOf: e.taskId, attempt: 2, knight: e.knight }),
