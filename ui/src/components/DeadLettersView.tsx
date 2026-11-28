@@ -2,7 +2,7 @@ import { activatable, FOCUS_RING } from '../lib/activatable'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Skull, RotateCcw } from 'lucide-react'
-import { Drawer, Modal, EmptyState, ErrorBanner, Spinner } from './ui'
+import { Drawer, Modal, EmptyState, ErrorBanner, Spinner, Button } from './ui'
 import { UntrustedText } from './UntrustedText'
 import { TraceLink } from './TraceLink'
 import { formatTimestampOrDate } from '../lib/format'
@@ -192,15 +192,14 @@ export function DeadLettersView({ entries, loading, error, onRetry, onLoadDetail
     }
     if (e.state !== 'open') return null
     return (
-      <button
-        type="button"
+      <Button
+        tone="gold"
         disabled={pending === key || bulkRunning}
         onClick={(ev) => { ev.stopPropagation(); chain ? setConfirming(e) : retry(e, false) }}
-        className="inline-flex items-center gap-1 px-3 py-1 rounded-lg text-sm bg-roundtable-gold/10 text-roundtable-gold border border-roundtable-gold/30 hover:bg-roundtable-gold/20 disabled:opacity-50 disabled:cursor-not-allowed"
+        icon={<RotateCcw className="w-3.5 h-3.5" />}
       >
-        <RotateCcw className="w-3.5 h-3.5" />
         {pending === key ? 'Retrying…' : chain ? 'Retry outside the chain' : 'Retry'}
-      </button>
+      </Button>
     )
   }
 
@@ -233,11 +232,9 @@ export function DeadLettersView({ entries, loading, error, onRetry, onLoadDetail
           </select>
         </div>
         {picked.length > 0 && (
-        <button type="button" disabled={bulkRunning} onClick={() => setBulkConfirm(true)}
-          className="inline-flex items-center gap-1 px-3 py-2 rounded-lg text-sm bg-roundtable-gold/10 text-roundtable-gold border border-roundtable-gold/30 hover:bg-roundtable-gold/20 disabled:opacity-50 disabled:cursor-not-allowed">
-          <RotateCcw className="w-3.5 h-3.5" />
+        <Button tone="gold" disabled={bulkRunning} onClick={() => setBulkConfirm(true)} icon={<RotateCcw className="w-3.5 h-3.5" />}>
           Retry {picked.length} selected
-        </button>
+        </Button>
         )}
       </div>
 
@@ -296,7 +293,7 @@ export function DeadLettersView({ entries, loading, error, onRetry, onLoadDetail
           <div className="p-6 space-y-4">
             <div className="flex items-center justify-between">
               <h2 className="text-lg font-bold text-white break-all">{selected.taskId}</h2>
-              <button type="button" onClick={() => setSelected(null)} className="text-gray-400 hover:text-white">Close</button>
+              <Button tone="ghost" onClick={() => setSelected(null)}>Close</Button>
             </div>
             <dl className="grid grid-cols-2 gap-2 text-sm text-gray-300">
               <dt className="text-gray-500">Knight</dt><dd>{selected.knight}</dd>
@@ -341,9 +338,8 @@ export function DeadLettersView({ entries, loading, error, onRetry, onLoadDetail
               Retry {picked.length} task{picked.length === 1 ? '' : 's'} one after another for: {[...new Set(picked.map((e) => e.knight))].sort().join(', ')}.
             </p>
             <div className="flex justify-end gap-2">
-              <button type="button" onClick={() => setBulkConfirm(false)} className="px-4 py-2 text-gray-400 hover:text-white">Cancel</button>
-              <button type="button" onClick={() => { void runBulk() }}
-                className="px-4 py-2 rounded-lg bg-roundtable-gold text-roundtable-navy font-medium">Retry {picked.length}</button>
+              <Button tone="ghost" onClick={() => setBulkConfirm(false)}>Cancel</Button>
+              <Button tone="solid" onClick={() => { void runBulk() }}>Retry {picked.length}</Button>
             </div>
           </div>
         </Modal>
@@ -356,9 +352,8 @@ export function DeadLettersView({ entries, loading, error, onRetry, onLoadDetail
               {confirming.taskId} is a step of chain <b>{confirming.chainName}</b>. Retrying it on its own runs the step again, but the chain does not continue.
             </p>
             <div className="flex justify-end gap-2">
-              <button type="button" onClick={() => setConfirming(null)} className="px-4 py-2 text-gray-400 hover:text-white">Cancel</button>
-              <button type="button" onClick={() => { const e = confirming; setConfirming(null); retry(e, true) }}
-                className="px-4 py-2 rounded-lg bg-roundtable-gold text-roundtable-navy font-medium">Retry outside the chain</button>
+              <Button tone="ghost" onClick={() => setConfirming(null)}>Cancel</Button>
+              <Button tone="solid" onClick={() => { const e = confirming; setConfirming(null); retry(e, true) }}>Retry outside the chain</Button>
             </div>
           </div>
         </Modal>

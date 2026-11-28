@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { formatNumber } from '../lib/format'
 import { sanitizeText } from '../lib/untrusted'
+import { Button } from './ui'
 
 interface UntrustedTextProps {
   text: unknown
@@ -24,9 +25,9 @@ export function UntrustedText({ text, as: Tag = 'pre', className, collapseAfter 
     <>
       <Tag className={className}>{shown}{long && !open ? '…' : ''}</Tag>
       {long && (
-        <button type="button" className="text-xs text-roundtable-gold hover:underline" onClick={() => setOpen(!open)}>
+        <Button tone="link" size="sm" onClick={() => setOpen(!open)}>
           {open ? 'Show less' : `Show all (${formatNumber(clean.length)} chars)`}
-        </button>
+        </Button>
       )}
     </>
   )

@@ -5,6 +5,7 @@ import { useTaskPoller } from '../hooks/useTaskPoller'
 import { apiPost } from '../lib/api'
 import { SubmissionKey } from '../lib/submissionKey'
 import { sanitizeText } from '../lib/untrusted'
+import { Button } from './ui'
 
 const POLL_MS = 3000
 
@@ -68,14 +69,9 @@ export function RunNow({ chain, namespace }: { chain: string; namespace: string 
         aria-label={`Input for ${chain}`}
         className="flex-1 min-w-48 bg-roundtable-navy border border-roundtable-steel rounded-lg px-3 py-1.5 text-sm text-white placeholder-gray-500 focus:border-roundtable-gold/50 focus:outline-none"
       />
-      <button
-        onClick={start}
-        disabled={starting}
-        className="inline-flex items-center gap-1.5 px-4 py-1.5 bg-roundtable-gold/20 hover:bg-roundtable-gold/30 border border-roundtable-gold/30 rounded-lg text-roundtable-gold text-sm font-medium transition-colors disabled:opacity-50"
-      >
-        <Play className="w-3.5 h-3.5" />
+      <Button tone="gold" onClick={start} disabled={starting} icon={<Play className="w-3.5 h-3.5" />}>
         {starting ? 'Starting…' : 'Run now'}
-      </button>
+      </Button>
       {run && (
         <span className="text-sm text-gray-400 self-center">
           Started{' '}

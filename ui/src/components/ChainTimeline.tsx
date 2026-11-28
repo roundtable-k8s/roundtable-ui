@@ -34,6 +34,7 @@ export function ChainTimeline({ chain, now: nowProp, selected, onSelect }: {
         return (
           <div key={row.name} role="listitem"
             className={`flex items-center gap-2 text-xs rounded px-1 ${selected === row.name ? 'bg-roundtable-gold/10' : ''}`}>
+            {/* eslint-disable-next-line no-restricted-syntax -- clickable timeline row, not a design-system button */}
             <button type="button" onClick={() => onSelect?.(row.name)}
               className="w-32 shrink-0 truncate text-left text-gray-300 hover:text-white" title={row.name}>
               {row.name}

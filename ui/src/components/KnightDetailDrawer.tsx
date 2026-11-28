@@ -5,7 +5,7 @@ import { getKnightConfig } from '../lib/knights'
 import { useKnightSession } from '../hooks/useKnightSession'
 import { PodsPanel } from './PodsPanel'
 import { KnightEventsPanel } from './KnightEventsPanel'
-import { Drawer, Spinner, ErrorBanner } from './ui'
+import { Drawer, Spinner, ErrorBanner, Button } from './ui'
 import type { Knight } from '../hooks/useFleet'
 import { sanitizeText } from '../lib/untrusted'
 import { KnightRecentWork } from './KnightRecentWork'
@@ -86,12 +86,12 @@ export function KnightDetailDrawer({ knight, onClose, card }: Props) {
             >
               <MessageSquare className="w-4 h-4" /> Chat
             </Link>
-            <button onClick={() => refreshAll()} className="text-gray-400 hover:text-roundtable-gold p-1 transition-colors" title="Refresh" aria-label="Refresh">
+            <Button tone="ghost" size="icon" onClick={() => refreshAll()} title="Refresh" aria-label="Refresh">
               <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
-            </button>
-            <button onClick={onClose} aria-label="Close" className="text-gray-400 hover:text-white p-1">
+            </Button>
+            <Button tone="ghost" size="icon" onClick={onClose} aria-label="Close">
               <X className="w-5 h-5" />
-            </button>
+            </Button>
           </div>
         </div>
 
@@ -114,13 +114,9 @@ export function KnightDetailDrawer({ knight, onClose, card }: Props) {
           {detailError && !knightDetail && (
             <ErrorBanner>
               <p>Could not load the knight&apos;s details: {sanitizeText(detailError)}</p>
-              <button
-                type="button"
-                onClick={() => refreshDetail()}
-                className="mt-2 text-xs text-red-300 underline hover:text-white"
-              >
+              <Button tone="red" size="sm" className="mt-2" onClick={() => refreshDetail()}>
                 Retry
-              </button>
+              </Button>
             </ErrorBanner>
           )}
 
@@ -179,6 +175,7 @@ export function KnightDetailDrawer({ knight, onClose, card }: Props) {
 
           {/* Pod Logs Viewer */}
           <div>
+            {/* eslint-disable-next-line no-restricted-syntax -- disclosure header, not a design-system button */}
             <button
               onClick={() => setLogsExpanded(!logsExpanded)}
               aria-expanded={logsExpanded}

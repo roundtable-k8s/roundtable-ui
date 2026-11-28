@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { apiGet, apiGetText } from '../lib/api'
 import { sanitizeText } from '../lib/untrusted'
 import { mergePodLogs, podColor, podLogsUrl, shortPodName, type KnightPod, type KnightPodsResponse, type MergedLogLine } from '../lib/podLogs'
-import { Spinner } from './ui'
+import { Spinner, Button } from './ui'
 
 /** Picker value for the merged view of every pod. */
 export const ALL_PODS = '__all__'
@@ -176,16 +176,17 @@ export function PodLogsViewer({ knightName }: Props) {
           Previous
         </label>
         <span className="ml-auto text-gray-500">Last 100 lines{selected === ALL_PODS ? ' per pod' : ''}</span>
-        <button
+        <Button
+          tone="link"
+          size="sm"
           onClick={() => {
             // One logs request: the tick triggers it; a changed pod set refetches via podSig.
             loadPods()
             setRefreshTick((t) => t + 1)
           }}
-          className="text-roundtable-gold hover:text-roundtable-gold/80"
         >
           Refresh
-        </button>
+        </Button>
       </div>
 
       {loading ? (

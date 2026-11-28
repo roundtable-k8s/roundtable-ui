@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, useCallback, useEffect, useRef } from 'react'
 import { X } from 'lucide-react'
+import { Button } from './ui'
 
 type ToastType = 'success' | 'info' | 'warning' | 'error'
 
@@ -106,13 +107,9 @@ function ToastItem({ toast, onDismiss }: { toast: Toast; onDismiss: (id: number)
       className={`pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-lg border backdrop-blur-sm shadow-lg transition-all duration-300 max-w-sm ${typeStyles[toast.type]} ${animClass}`}
     >
       <span className={`text-sm flex-1 ${typeTextColors[toast.type]}`}>{toast.message}</span>
-      <button
-        onClick={() => onDismiss(toast.id)}
-        aria-label="Dismiss notification"
-        className="text-gray-400 hover:text-white transition-colors flex-shrink-0"
-      >
+      <Button tone="ghost" size="icon" onClick={() => onDismiss(toast.id)} aria-label="Dismiss notification" className="flex-shrink-0">
         <X className="w-3.5 h-3.5" aria-hidden="true" />
-      </button>
+      </Button>
     </div>
   )
 }

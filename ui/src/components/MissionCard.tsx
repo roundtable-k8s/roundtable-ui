@@ -7,7 +7,7 @@ import { PlanningResultViewer } from './PlanningResultViewer'
 import { getKnightConfig } from '../lib/knights'
 import { MissionResults, KnightStatusList, ChainStatusList } from './MissionSections'
 import { formatRelativeTime, formatCost } from '../lib/format'
-import { Spinner, TableBadge } from './ui'
+import { Spinner, TableBadge, Button } from './ui'
 import { TraceLink } from './TraceLink'
 import { CostTag } from './CostTag'
 import { tokensText } from '../lib/cost'
@@ -168,6 +168,7 @@ export function MissionCard({ mission, onClick, showTable, href, onDeleted }: Mi
       {/* Knights Statuses */}
       {mission.knightStatuses && mission.knightStatuses.length > 0 && (
         <div className="mt-3 pt-3 border-t border-roundtable-steel/50">
+          {/* eslint-disable-next-line no-restricted-syntax -- disclosure header, not a design-system button */}
           <button
             onClick={(e) => { e.stopPropagation(); setShowKnights(!showKnights) }}
             aria-expanded={showKnights}
@@ -186,6 +187,7 @@ export function MissionCard({ mission, onClick, showTable, href, onDeleted }: Mi
       {/* Chain Statuses */}
       {mission.chainStatuses && mission.chainStatuses.length > 0 && (
         <div className="mt-3 pt-3 border-t border-roundtable-steel/50">
+          {/* eslint-disable-next-line no-restricted-syntax -- disclosure header, not a design-system button */}
           <button
             onClick={(e) => { e.stopPropagation(); setShowChains(!showChains) }}
             aria-expanded={showChains}
@@ -204,6 +206,7 @@ export function MissionCard({ mission, onClick, showTable, href, onDeleted }: Mi
       {/* Success Criteria */}
       {mission.successCriteria && (
         <div className="mt-3 pt-3 border-t border-roundtable-steel/50">
+          {/* eslint-disable-next-line no-restricted-syntax -- disclosure header, not a design-system button */}
           <button
             onClick={(e) => { e.stopPropagation(); setShowCriteria(!showCriteria) }}
             aria-expanded={showCriteria}
@@ -224,6 +227,7 @@ export function MissionCard({ mission, onClick, showTable, href, onDeleted }: Mi
       {/* Briefing */}
       {mission.briefing && (
         <div className="mt-3 pt-3 border-t border-roundtable-steel/50">
+          {/* eslint-disable-next-line no-restricted-syntax -- disclosure header, not a design-system button */}
           <button
             onClick={(e) => { e.stopPropagation(); setShowBriefing(!showBriefing) }}
             aria-expanded={showBriefing}
@@ -248,14 +252,15 @@ export function MissionCard({ mission, onClick, showTable, href, onDeleted }: Mi
         </span>
         <div className="flex items-center gap-2">
           {isComplete && (
-            <button
+            <Button
+              tone="link"
+              size="sm"
               onClick={(e) => { e.stopPropagation(); setShowResults(r => !r) }}
               aria-expanded={showResults}
-              className="flex items-center gap-1 text-xs text-roundtable-gold/60 hover:text-roundtable-gold transition-colors"
+              icon={<FileText className="w-3 h-3" />}
             >
-              <FileText className="w-3 h-3" />
               {showResults ? 'hide results' : 'results'}
-            </button>
+            </Button>
           )}
           {(mission.phase === 'Succeeded' || mission.phase === 'Failed' || mission.phase === 'Expired') && (
             <DeleteMission name={mission.name} compact onDeleted={() => onDeleted?.()} />

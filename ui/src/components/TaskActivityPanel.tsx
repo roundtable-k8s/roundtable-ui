@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { AlertTriangle, ArrowDown, Bot, CheckCircle2, Loader2, Play, Scissors, Wrench, X, XCircle } from 'lucide-react'
-import { Drawer, Badge } from './ui'
+import { Drawer, Badge, Button } from './ui'
 import { UntrustedText } from './UntrustedText'
 import { useTaskActivity } from '../hooks/useTaskActivity'
 import { useNow } from '../hooks/useNow'
@@ -312,9 +312,9 @@ export function TaskActivityPanel({ taskId, hint, extra, onClose }: TaskActivity
                 <Badge tone="blue" strength="strong" className="font-medium">live</Badge>
               ) : null}
             </h2>
-            <button type="button" onClick={onClose} aria-label="Close" className="text-gray-400 hover:text-gray-200">
+            <Button tone="ghost" size="icon" onClick={onClose} aria-label="Close">
               <X className="w-5 h-5" />
-            </button>
+            </Button>
           </div>
           <Header taskId={taskId} s={summary} now={now} finished={state.finished} />
           {extra}
@@ -347,14 +347,15 @@ export function TaskActivityPanel({ taskId, hint, extra, onClose }: TaskActivity
             )}
           </div>
           {paused && (
-            <button
-              type="button"
+            <Button
+              tone="solid"
+              size="sm"
               onClick={resume}
-              className="absolute bottom-4 left-1/2 -translate-x-1/2 flex items-center gap-1 text-xs px-3 py-1.5 rounded-full bg-roundtable-gold text-roundtable-navy font-medium shadow-lg"
+              className="absolute bottom-4 left-1/2 -translate-x-1/2 shadow-lg"
+              icon={<ArrowDown className="w-3.5 h-3.5" aria-hidden />}
             >
-              <ArrowDown className="w-3.5 h-3.5" aria-hidden />
               {unseen > 0 ? `${unseen} new — resume auto-scroll` : 'Resume auto-scroll'}
-            </button>
+            </Button>
           )}
         </div>
       </div>

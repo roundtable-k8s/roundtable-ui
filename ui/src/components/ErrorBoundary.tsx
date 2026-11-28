@@ -1,5 +1,6 @@
 import { Component, type ReactNode, type ErrorInfo } from 'react'
 import { AlertTriangle, RefreshCw } from 'lucide-react'
+import { Button } from './ui'
 
 interface Props {
   children: ReactNode
@@ -44,13 +45,13 @@ export class ErrorBoundary extends Component<Props, State> {
             >
               Back to Command Center
             </a>
-            <button
+            <Button
+              tone="gold"
               onClick={() => { this.setState({ hasError: false, error: null }); window.location.reload() }}
-              className="flex items-center gap-2 px-4 py-2 bg-roundtable-gold/20 border border-roundtable-gold/30 text-roundtable-gold rounded-lg hover:bg-roundtable-gold/30 transition-colors"
+              icon={<RefreshCw className="w-4 h-4" />}
             >
-              <RefreshCw className="w-4 h-4" />
               Reload
-            </button>
+            </Button>
           </div>
         </div>
       )
