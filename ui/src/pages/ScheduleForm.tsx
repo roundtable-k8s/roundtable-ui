@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, CalendarClock, GitBranch, Link2, Save, Shield, Target } from 'lucide-react'
-import { apiGet, apiPost, apiPut, ApiError } from '../lib/api'
+import { apiPost, apiPut, ApiError } from '../lib/api'
 import { useCards } from '../hooks/useCards'
 import { usePolledFetch } from '../hooks/usePolledFetch'
+import { useSchedule } from '../hooks/useSchedule'
 import { useConfig } from '../hooks/useConfig'
 import { useTables } from '../hooks/useTables'
 import { useVisibleInterval } from '../hooks/useVisibleInterval'
@@ -36,32 +37,23 @@ const PREVIEW_DEBOUNCE_MS = 400
 export function NextRunsPreview({ cron, timeZone, now }: { cron: string; timeZone: string; now: Date }) {
   const zone = timeZone || 'UTC'
   const empty = cron.trim() === ''
-  // The gateway answer is tagged with the input it answers, so an answer for
-  // the previous cron or zone is never shown under the new heading.
-  const key = `${cron}\u0000${zone}`
-  const [answer, setAnswer] = useState<{ key: string; remote: ScheduleNextRuns | null; hint: string; fallback: boolean } | null>(null)
-  const current = answer?.key === key ? answer : null
-  const remote = current?.remote ?? null
-  const hint = current?.hint ?? ''
-  const fallback = current?.fallback ?? false
-
+  // Debounced: the gateway is asked once the input settles. The request is keyed by its url,
+  // so an answer for the previous cron or zone is never shown under the new heading.
+  const url = empty ? null : schedulePreviewUrl(cron, zone, 5)
+  const [settled, setSettled] = useState<string | null>(null)
   useEffect(() => {
-    if (empty) return
-    let live = true
-    const timer = setTimeout(() => {
-      apiGet<ScheduleNextRuns>(schedulePreviewUrl(cron, zone, 5))
-        .then((r) => { if (live) setAnswer({ key, remote: r, hint: '', fallback: false }) })
-        .catch((e) => {
-          if (!live) return
-          if (e instanceof ApiError && e.status >= 400 && e.status < 500) {
-            setAnswer({ key, remote: null, hint: e.message, fallback: false })
-          } else {
-            setAnswer({ key, remote: null, hint: '', fallback: true })
-          }
-        })
-    }, PREVIEW_DEBOUNCE_MS)
-    return () => { live = false; clearTimeout(timer) }
-  }, [empty, cron, zone])
+    if (!url) return
+    const timer = setTimeout(() => setSettled(url), PREVIEW_DEBOUNCE_MS)
+    return () => clearTimeout(timer)
+  }, [url])
+  const asked = url !== null && settled === url ? url : null
+  const { data, error, errorStatus } = usePolledFetch<ScheduleNextRuns | null>(asked, 0, null)
+  // A 4xx is the gateway rejecting the cron: show its message. Anything else (5xx,
+  // network) falls back to the local parser.
+  const rejected = error !== null && errorStatus !== undefined && errorStatus >= 400 && errorStatus < 500
+  const remote = asked && !error ? data : null
+  const hint = asked && rejected ? error : ''
+  const fallback = !!asked && error !== null && !rejected
 
   let local: Date[] = []
   let localError = ''
@@ -130,10 +122,13 @@ function ScheduleFormBody() {
   const { cards } = useCards()
 
   const [form, setForm] = useState<ScheduleForm>(() => emptyForm(params.namespace ?? ''))
-  const [base, setBase] = useState<TriggerManifest | undefined>()
-  const [managedBy, setManagedBy] = useState<Schedule['managedBy'] | ''>('')
-  const [loading, setLoading] = useState(editing)
-  const [loadError, setLoadError] = useState('')
+  const view = useSchedule(params.namespace, params.name, 0)
+  const manifestResp = usePolledFetch<TriggerManifest | null>(
+    editing ? `${scheduleApi(params.namespace as string, params.name as string, 'manifest')}?format=json` : null, 0, null)
+  const base = manifestResp.data ?? undefined
+  const managedBy: Schedule['managedBy'] | '' = view.data?.managedBy ?? ''
+  const loadError = editing ? (view.error ?? manifestResp.error ?? '') : ''
+  const loading = editing && !loadError && (!view.data || !manifestResp.data)
   const chainsResp = usePolledFetch<Chain[] | null>(CHAINS_URL, 0, null).data
   const chains = useMemo(() => (Array.isArray(chainsResp) ? chainsResp : []), [chainsResp])
   const [errors, setErrors] = useState<Errors>({})
@@ -150,21 +145,13 @@ function ScheduleFormBody() {
     setForm((f) => (f.namespace ? f : { ...f, namespace: configNamespace }))
   }, [editing, configNamespace])
 
+  // The form starts from the loaded manifest once; later edits are the user's.
+  const filled = useRef(false)
   useEffect(() => {
-    if (!editing) return
-    const ref = { namespace: params.namespace as string, name: params.name as string }
-    setLoading(true)
-    Promise.all([
-      apiGet<Schedule>(scheduleApi(ref.namespace, ref.name)),
-      apiGet<TriggerManifest>(`${scheduleApi(ref.namespace, ref.name, 'manifest')}?format=json`),
-    ]).then(([view, manifest]) => {
-      setManagedBy(view.managedBy)
-      setBase(manifest)
-      setForm(formFromManifest(manifest))
-    }).catch((e) => {
-      setLoadError(e instanceof Error ? e.message : 'Failed to load the schedule')
-    }).finally(() => setLoading(false))
-  }, [editing, params.namespace, params.name])
+    if (filled.current || !manifestResp.data) return
+    filled.current = true
+    setForm(formFromManifest(manifestResp.data))
+  }, [manifestResp.data])
 
   const set = <K extends keyof ScheduleForm>(key: K, value: ScheduleForm[K]) => {
     setForm((f) => ({ ...f, [key]: value }))
