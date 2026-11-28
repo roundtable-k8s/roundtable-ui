@@ -194,3 +194,27 @@ export const WithoutAgentCard: Story = {
     knight: { ...baseKnight, phase: 'Ready' },
   },
 }
+
+export const NarrowAllBadges: Story = {
+  decorators: [
+    (Story) => (
+      <div style={{ width: 280 }}>
+        <Story />
+      </div>
+    ),
+  ],
+  args: {
+    showTable: true,
+    knight: {
+      ...baseKnight,
+      name: 'sir-lancelot-of-the-very-long-name',
+      table: 'platform-engineering-table',
+      status: 'online',
+      phase: 'Degraded',
+      runtime: 'sandbox',
+      isolation: { state: 'isolated', hostnameRulesEnforced: true },
+      model: 'claude-sonnet-4-20250514',
+    },
+    card: galahadCard,
+  },
+}

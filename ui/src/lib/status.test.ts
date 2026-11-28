@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { phaseColor } from './status'
+import { phaseColor, knightDisplayStatus } from './status'
 
 const PENDING = phaseColor('Pending')
 
@@ -26,5 +26,34 @@ describe('phaseColor', () => {
 
   it('is case sensitive: a mis-cased phase falls back', () => {
     expect(phaseColor('failed')).toBe(PENDING)
+  })
+})
+
+describe('knightDisplayStatus', () => {
+  it('suspended on purpose wins, steady, red', () => {
+    const s = knightDisplayStatus({ status: 'scaled-to-zero', phase: 'Suspended', suspended: true })
+    expect(s).toMatchObject({ label: 'Suspended', pulse: false, showPhase: false })
+    expect(s.dot).toBe('bg-red-500')
+  })
+  it('scaled to zero with phase Suspended shows no phase pill', () => {
+    expect(knightDisplayStatus({ status: 'scaled-to-zero', phase: 'Suspended' })).toMatchObject({ label: 'Scaled to zero', pulse: false, showPhase: false })
+  })
+  it('scaled to zero with no phase', () => {
+    expect(knightDisplayStatus({ status: 'scaled-to-zero' })).toMatchObject({ label: 'Scaled to zero', pulse: false, showPhase: false })
+  })
+  it('online is steady', () => {
+    expect(knightDisplayStatus({ status: 'online', phase: 'Ready' })).toMatchObject({ label: 'Online', pulse: false, showPhase: true })
+  })
+  it('busy pulses', () => {
+    expect(knightDisplayStatus({ status: 'busy' })).toMatchObject({ label: 'Busy', pulse: true, showPhase: false })
+  })
+  it('starting pulses', () => {
+    expect(knightDisplayStatus({ status: 'starting', phase: 'Provisioning' })).toMatchObject({ label: 'Starting', pulse: true, showPhase: true })
+  })
+  it('offline is steady', () => {
+    expect(knightDisplayStatus({ status: 'offline' })).toMatchObject({ label: 'Offline', pulse: false })
+  })
+  it('degraded keeps its phase pill', () => {
+    expect(knightDisplayStatus({ status: 'online', phase: 'Degraded' })).toMatchObject({ showPhase: true })
   })
 })
