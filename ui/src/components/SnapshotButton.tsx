@@ -4,6 +4,7 @@ import { apiPost } from '../lib/api'
 import { usePolledFetch } from '../hooks/usePolledFetch'
 import { sanitizeText } from '../lib/untrusted'
 import type { Knight } from '../hooks/useFleet'
+import { Button } from './ui'
 
 const POLL_MS = 3000
 const WATCH_MS = 60_000
@@ -105,15 +106,9 @@ export function SnapshotButton({ name, namespace, knight, onDetail }: {
 
   return (
     <span className="inline-flex items-center gap-2 font-normal" data-testid="snapshot-button">
-      <button
-        type="button"
-        onClick={take}
-        disabled={pending}
-        className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-roundtable-gold/20 hover:bg-roundtable-gold/30 border border-roundtable-gold/30 rounded-lg text-roundtable-gold text-xs font-medium transition-colors disabled:opacity-50"
-      >
-        <Camera className="w-3.5 h-3.5" />
+      <Button tone="gold" size="sm" onClick={take} disabled={pending} icon={<Camera className="w-3.5 h-3.5" />}>
         {pending ? 'Requesting…' : 'Take snapshot'}
-      </button>
+      </Button>
       {expected && watching && !listed && (
         <span className="text-xs text-gray-400">
           Expected: <span className="font-mono">{sanitizeText(expected)}</span> (Pending)

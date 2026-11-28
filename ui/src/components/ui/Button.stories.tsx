@@ -11,6 +11,7 @@ export const Gold: Story = { args: { tone: 'gold', icon: <Plus className="w-4 h-
 export const Danger: Story = { args: { tone: 'red', children: 'Cancel run' } }
 export const Small: Story = { args: { size: 'sm', children: 'Load more' } }
 export const Disabled: Story = { args: { tone: 'gold', disabled: true } }
+export const Solid: Story = { args: { tone: 'solid', children: 'Retry 3' } }
 export const Ghost: Story = { args: { tone: 'ghost', children: 'Clear' } }
 export const Link: Story = { args: { tone: 'link', size: 'sm', children: 'Retry' } }
 export const IconOnly: Story = { args: { tone: 'ghost', size: 'icon', 'aria-label': 'Close', children: <X className="w-4 h-4" /> } }

@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { DollarSign, Link2, TrendingUp, Calendar, ChevronDown, ChevronRight, Download } from 'lucide-react'
-import { EmptyState, ProgressBar } from './ui'
+import { EmptyState, ProgressBar, Button } from './ui'
 import { CostTag } from './CostTag'
 import { formatCost, formatTimestamp } from '../lib/format'
 import { getKnightConfig } from '../lib/knights'
@@ -33,6 +33,7 @@ export function CostDetailsPanel({
   const chainCostRows = chainRows
   return (
     <div className="mt-6 bg-roundtable-slate border border-roundtable-steel rounded-xl overflow-hidden">
+      {/* eslint-disable-next-line no-restricted-syntax -- disclosure header, not a design-system button */}
       <button
         onClick={onToggle}
         aria-expanded={expanded}
@@ -63,14 +64,9 @@ export function CostDetailsPanel({
               <span>avg <span className="text-roundtable-gold font-medium">{entries.length > 0 ? formatCost(costPanelData.totalCost / entries.length) : '$0.00'}</span>/task</span>
             </div>
             <div className="flex flex-col items-end gap-1">
-              <button
-                type="button"
-                onClick={onDownloadCsv}
-                aria-label="Download CSV"
-                className="flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-medium bg-roundtable-steel/50 text-gray-300 hover:text-white transition-colors"
-              >
-                <Download className="w-3.5 h-3.5" /> Download CSV
-              </button>
+              <Button size="sm" onClick={onDownloadCsv} aria-label="Download CSV" icon={<Download className="w-3.5 h-3.5" />}>
+                Download CSV
+              </Button>
               <span className="text-xs text-gray-500" data-testid="cost-coverage">Task figures: {eventsCoverage}</span>
             </div>
           </div>
@@ -144,6 +140,7 @@ export function CostDetailsPanel({
               )}
               <span className="ml-auto flex gap-1.5 font-normal">
       {(['day', 'week', 'month'] as const).map(range => (
+        // eslint-disable-next-line no-restricted-syntax -- chip toggle (time range), not a design-system button
         <button
           key={range}
           onClick={() => onTimeRange(range)}

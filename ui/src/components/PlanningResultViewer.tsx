@@ -83,6 +83,7 @@ export function PlanningResultViewer({ result }: PlanningResultViewerProps) {
       {/* View Plan Output */}
       {result.rawOutput && (
         <div>
+          {/* eslint-disable-next-line no-restricted-syntax -- disclosure header, not a design-system button */}
           <button
             onClick={(e) => { e.stopPropagation(); setShowPlanOutput(!showPlanOutput) }}
             aria-expanded={showPlanOutput}

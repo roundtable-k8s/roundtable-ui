@@ -1,6 +1,7 @@
 import { Search, X } from 'lucide-react'
 import { isSkillFilterActive, type SkillFilter as SkillFilterValue } from '../lib/cards'
 import { sanitizeText } from '../lib/untrusted'
+import { Button } from './ui'
 
 interface Props {
   /** Skill tags offered as one-click filters. */
@@ -31,6 +32,7 @@ export function SkillFilter({ tags, value, onChange, shown, total }: Props) {
       {tags.map((tag) => {
         const selected = value.tag === tag
         return (
+          // eslint-disable-next-line no-restricted-syntax -- chip toggle (tag filter), not a design-system button
           <button
             key={tag}
             type="button"
@@ -51,13 +53,9 @@ export function SkillFilter({ tags, value, onChange, shown, total }: Props) {
           {shown !== undefined && total !== undefined && (
             <span className="text-xs text-gray-500">{shown} of {total} knights</span>
           )}
-          <button
-            type="button"
-            onClick={() => onChange({})}
-            className="text-xs text-gray-400 hover:text-white inline-flex items-center gap-1"
-          >
-            <X className="w-3 h-3" /> Clear
-          </button>
+          <Button tone="ghost" size="sm" onClick={() => onChange({})} icon={<X className="w-3 h-3" />}>
+            Clear
+          </Button>
         </>
       )}
     </div>

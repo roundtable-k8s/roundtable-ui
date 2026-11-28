@@ -1,12 +1,17 @@
 import tseslint from 'typescript-eslint'
+import reactHooks from 'eslint-plugin-react-hooks'
 
-// Pages compose from the shared Button (src/components/ui). Raw <button> elements that are not
-// buttons in the design sense (rows, tabs, chips, disclosure headers) carry an inline disable with a reason.
+// Pages and components compose from the shared Button (src/components/ui). Raw <button> elements
+// that are not buttons in the design sense (rows, tabs, chips, disclosure headers) carry an inline
+// disable with a reason. Warning only.
 export default [
-  { ignores: ['dist/**', 'storybook-static/**'] },
+  { ignores: ['dist/**', 'storybook-static/**', 'node_modules/**'] },
   {
-    files: ['src/pages/**/*.tsx'],
-    ignores: ['src/pages/**/*.test.tsx'],
+    files: ['src/pages/**/*.tsx', 'src/components/**/*.tsx'],
+    ignores: ['src/pages/**/*.test.tsx', 'src/components/ui/**', 'src/components/**/*.stories.tsx', 'src/components/**/*.test.tsx'],
+    // Existing inline react-hooks disables must resolve; no hooks rules are enabled here.
+    linterOptions: { reportUnusedDisableDirectives: 'off' },
+    plugins: { 'react-hooks': reactHooks },
     languageOptions: { parser: tseslint.parser, parserOptions: { ecmaFeatures: { jsx: true } } },
     rules: {
       'no-restricted-syntax': ['warn', {

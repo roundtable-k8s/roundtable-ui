@@ -11,7 +11,7 @@ describe('Button', () => {
     expect(b.className).toContain('text-red-300')
     expect(b.className).toContain('disabled:opacity-50')
   })
-  it.each([['gold', 'text-roundtable-gold'], ['gray', 'text-gray-300'], ['green', 'text-green-300'], ['amber', 'text-amber-300']] as const)('%s tone', (tone, cls) => {
+  it.each([['gold', 'text-roundtable-gold'], ['gray', 'text-gray-300'], ['green', 'text-green-300'], ['amber', 'text-amber-300'], ['solid', 'text-roundtable-navy']] as const)('%s tone', (tone, cls) => {
     render(<Button tone={tone}>x</Button>)
     expect(screen.getByRole('button').className).toContain(cls)
   })
