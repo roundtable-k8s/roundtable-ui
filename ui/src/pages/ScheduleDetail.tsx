@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { CalendarClock, ArrowLeft, Play, Pause, PlayCircle, Trash2, GitBranch, Link2, Shield, Target, X, Pencil } from 'lucide-react'
 import { usePolledFetch } from '../hooks/usePolledFetch'
-import { apiDelete, apiGet, apiGetText, apiPost } from '../lib/api'
+import { useSchedule } from '../hooks/useSchedule'
+import { apiDelete, apiGetText, apiPost } from '../lib/api'
 import { formatDateTime, formatRelativeTime, until } from '../lib/format'
 import { sanitizeText, safeUrl } from '../lib/untrusted'
 import { SafeMarkdown } from '../components/SafeMarkdown'
@@ -276,19 +277,10 @@ export function RunResultViewer({ namespace, name, run, onClose }: {
   run: string
   onClose: () => void
 }) {
-  const [result, setResult] = useState<ScheduleRunResult | null>(null)
-  const [error, setError] = useState('')
+  // One-shot per run: each run's url has its own entry, so another run's result never shows here.
+  const { data: result, error: fetchError } = usePolledFetch<ScheduleRunResult | null>(scheduleApi(namespace, name, 'runs', run), 0, null)
+  const error = fetchError ?? ''
   const [raw, setRaw] = useState(false)
-
-  useEffect(() => {
-    let live = true
-    setResult(null)
-    setError('')
-    apiGet<ScheduleRunResult>(scheduleApi(namespace, name, 'runs', run))
-      .then((r) => { if (live) setResult(r) })
-      .catch((e) => { if (live) setError(e instanceof Error ? e.message : 'Failed to load the result') })
-    return () => { live = false }
-  }, [namespace, name, run])
 
   const text = result ? runResultText(result) : ''
   const truncated = result?.outputTruncated || result?.steps?.some((s) => s.outputTruncated)
@@ -387,7 +379,7 @@ export function ScheduleDetailPage() {
 
 function ScheduleDetailBody({ namespace, name }: { namespace: string; name: string }) {
   const navigate = useNavigate()
-  const { data, loading, error, refresh } = usePolledFetch<Schedule | null>(scheduleApi(namespace, name), POLL_MS, null)
+  const { data, loading, error, refresh } = useSchedule(namespace, name, POLL_MS)
   const [tab, setTab] = useState<Tab>('runs')
   const [selectedRun, setSelectedRun] = useState<string | null>(null)
 
