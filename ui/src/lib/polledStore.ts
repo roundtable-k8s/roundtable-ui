@@ -1,4 +1,4 @@
-import { apiGet } from './api'
+import { apiGet, apiGetWithTotal } from './api'
 import { nextDelay, retryAfterOf, shouldBackOff } from './backoff'
 
 /** An entry is dropped this long after its last subscriber leaves. */
@@ -13,10 +13,25 @@ export interface PolledSnapshot {
   updatedAt: number | null
 }
 
+/**
+ * How an entry fetches. `withTotal` reads X-Total-Count too: the data is then
+ * `{ items, total }` (see apiGetWithTotal) and the entry is kept apart from a plain one
+ * for the same url. `timeoutMs` overrides the client's default request timeout.
+ */
+export interface FetchOptions { withTotal?: boolean; timeoutMs?: number }
+
+/** The entry key for url fetched with opts. */
+function keyOf(url: string, opts?: FetchOptions): string {
+  return opts?.withTotal ? `total:${url}` : url
+}
+
 const EMPTY: PolledSnapshot = { data: undefined, hasData: false, error: null, loading: true, updatedAt: null }
 
 interface Entry {
+  key: string
   url: string
+  withTotal: boolean
+  timeoutMs?: number
   snap: PolledSnapshot
   /** Requested interval of each subscriber (<= 0 = one-shot). */
   subs: Map<symbol, number>
@@ -52,7 +67,8 @@ function load(en: Entry): Promise<void> {
   if (en.inflight) return en.inflight
   const ctrl = new AbortController()
   en.ctrl = ctrl
-  const p = Promise.resolve(apiGet<unknown>(en.url, { signal: ctrl.signal })).then(
+  const init = en.timeoutMs !== undefined ? { signal: ctrl.signal, timeoutMs: en.timeoutMs } : { signal: ctrl.signal }
+  const p = Promise.resolve(en.withTotal ? apiGetWithTotal<unknown>(en.url, init) : apiGet<unknown>(en.url, init)).then(
     (data) => {
       if (ctrl.signal.aborted) return
       en.failures = 0
@@ -103,16 +119,18 @@ function syncTimer(en: Entry) {
 function scheduleDrop(en: Entry) {
   if (en.subs.size > 0 || en.drop) return
   en.drop = setTimeout(() => {
-    if (en.subs.size === 0 && entries.get(en.url) === en) entries.delete(en.url)
+    if (en.subs.size === 0 && entries.get(en.key) === en) entries.delete(en.key)
   }, GRACE_MS)
 }
 
-function entryFor(url: string): Entry {
-  let en = entries.get(url)
+function entryFor(url: string, opts?: FetchOptions): Entry {
+  const key = keyOf(url, opts)
+  let en = entries.get(key)
   if (!en) {
-    en = { url, snap: EMPTY, subs: new Map(), waiters: 0, listeners: new Set(), timer: null, timerMs: 0, failures: 0, retryAfterMs: 0, ctrl: null, inflight: null, queued: null, drop: null }
-    entries.set(url, en)
+    en = { key, url, withTotal: !!opts?.withTotal, snap: EMPTY, subs: new Map(), waiters: 0, listeners: new Set(), timer: null, timerMs: 0, failures: 0, retryAfterMs: 0, ctrl: null, inflight: null, queued: null, drop: null }
+    entries.set(key, en)
   }
+  if (opts?.timeoutMs !== undefined) en.timeoutMs = opts.timeoutMs
   if (en.drop) { clearTimeout(en.drop); en.drop = null }
   return en
 }
@@ -122,8 +140,8 @@ function entryFor(url: string): Entry {
  * The first subscriber starts the fetch, later ones share its result; one request is in
  * flight per url, at the smallest interval any subscriber asked for. Returns the unsubscribe.
  */
-export function subscribe(url: string, intervalMs: number, listener: () => void): () => void {
-  const en = entryFor(url)
+export function subscribe(url: string, intervalMs: number, listener: () => void, opts?: FetchOptions): () => void {
+  const en = entryFor(url, opts)
   const id = Symbol()
   const first = en.subs.size === 0
   en.subs.set(id, intervalMs)
@@ -144,8 +162,8 @@ export function subscribe(url: string, intervalMs: number, listener: () => void)
   }
 }
 
-export function getSnapshot(url: string): PolledSnapshot {
-  return entries.get(url)?.snap ?? EMPTY
+export function getSnapshot(url: string, opts?: FetchOptions): PolledSnapshot {
+  return entries.get(keyOf(url, opts))?.snap ?? EMPTY
 }
 
 /**
@@ -153,8 +171,8 @@ export function getSnapshot(url: string): PolledSnapshot {
  * just made, so it is not reused: the new fetch starts when it ends, and callers refreshing
  * meanwhile share that one.
  */
-export function refresh(url: string): Promise<void> {
-  const en = entries.get(url)
+export function refresh(url: string, opts?: FetchOptions): Promise<void> {
+  const en = entries.get(keyOf(url, opts))
   if (!en) return Promise.resolve()
   if (!en.inflight) return load(en)
   if (!en.queued) {
@@ -168,8 +186,8 @@ export function refresh(url: string): Promise<void> {
  * The data of `url` when fetched less than `maxAgeMs` ago, else a (shared) fetch of it.
  * Rejects when the last fetch failed or there is no data.
  */
-export async function fetchFresh<T>(url: string, maxAgeMs: number): Promise<T> {
-  const en = entryFor(url)
+export async function fetchFresh<T>(url: string, maxAgeMs: number, opts?: FetchOptions): Promise<T> {
+  const en = entryFor(url, opts)
   const fresh = (s: PolledSnapshot) => s.hasData && s.updatedAt !== null && Date.now() - s.updatedAt < maxAgeMs
   try {
     if (!fresh(en.snap)) {

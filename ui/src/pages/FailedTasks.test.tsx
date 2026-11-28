@@ -135,14 +135,15 @@ describe('FailedTasksPage', () => {
     apiGet.mockResolvedValueOnce({ deadLetters: letters })
     renderPage('/failed?table=fleet-a')
     await waitFor(() => expect(apiGet).toHaveBeenCalledTimes(1))
-    // a second request (refresh) aborts the first; the first resolving late must not win
+    // a refresh while the first request runs starts a new request once it ends (the polled
+    // store does not reuse a request that may predate the refresh); the newer answer wins
     await userEvent.click(screen.getByRole('button', { name: /refresh/i }))
+    await act(async () => { resolveA({ deadLetters: [dl({ taskId: 'old', table: 'fleet-a', knight: 'stale-knight' })] }) })
+    await waitFor(() => expect(apiGet).toHaveBeenCalledTimes(2))
+    await waitFor(() => expect(screen.queryByText('stale-knight')).not.toBeInTheDocument())
     const rows = await screen.findAllByTestId('dead-letter-row')
     expect(rows).toHaveLength(1)
     expect(rows[0]).toHaveTextContent('galahad')
-    await act(async () => { resolveA({ deadLetters: [dl({ taskId: 'old', table: 'fleet-a', knight: 'stale-knight' })] }) })
-    expect(screen.queryByText('stale-knight')).not.toBeInTheDocument()
-    expect(screen.getAllByTestId('dead-letter-row')).toHaveLength(1)
   })
 
   it('shows the cap note when total exceeds the list', async () => {

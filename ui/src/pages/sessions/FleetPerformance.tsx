@@ -1,28 +1,19 @@
 import { useState, useCallback } from 'react'
-import { mapLimit, INTROSPECT_CONCURRENCY } from '../../lib/mapLimit'
 import { getKnightConfig } from '../../lib/knights'
-import { SESSION_TIMEOUT_MS } from '../../hooks/useKnightSession'
 import type { KnightSessionStats } from '../../hooks/useKnightSession'
+import { useSessionStats } from '../../hooks/useSessionStats'
 import type { Knight } from '../../hooks/useFleet'
-import { apiGet } from '../../lib/api'
 import { ProgressBar } from '../../components/ui'
 import { formatCost, formatNumber } from '../../lib/format'
 
-// Fetch fleet-wide stats for performance comparison (#50)
+// Fetch fleet-wide stats for performance comparison (#50), on demand (the comparison button).
 export function useFleetPerf(knights: Knight[]) {
-  const [allKnightStats, setAllKnightStats] = useState<Record<string, KnightSessionStats>>({})
+  const { stats: allKnightStats, load } = useSessionStats()
   const [showFleetPerf, setShowFleetPerf] = useState(false)
   const fetchFleetPerf = useCallback(async () => {
     setShowFleetPerf(true)
-    const results: Record<string, KnightSessionStats> = {}
-    await mapLimit(knights, INTROSPECT_CONCURRENCY, async k => {
-      try {
-        const data = await apiGet<KnightSessionStats>(`/api/fleet/${encodeURIComponent(k.name)}/session?type=stats`, { timeoutMs: SESSION_TIMEOUT_MS })
-        results[k.name] = { ...data, supported: true }
-      } catch {}
-    })
-    setAllKnightStats(results)
-  }, [knights])
+    await load(knights.map(k => k.name), { replace: true })
+  }, [knights, load])
   return { allKnightStats, showFleetPerf, fetchFleetPerf }
 }
 
