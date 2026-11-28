@@ -125,10 +125,14 @@ function ScheduleFormBody() {
   const view = useSchedule(params.namespace, params.name, 0)
   const manifestResp = usePolledFetch<TriggerManifest | null>(
     editing ? `${scheduleApi(params.namespace as string, params.name as string, 'manifest')}?format=json` : null, 0, null)
-  const base = manifestResp.data ?? undefined
+  // The store replays a URL's last answer (up to 30 s) while it reloads: only an answer loaded
+  // after the form opened counts, or a just-saved edit would be reverted by the stale manifest.
+  const openedAt = useRef(Date.now()).current
+  const manifest = manifestResp.updatedAt !== null && manifestResp.updatedAt >= openedAt ? manifestResp.data : null
+  const base = manifest ?? undefined
   const managedBy: Schedule['managedBy'] | '' = view.data?.managedBy ?? ''
   const loadError = editing ? (view.error ?? manifestResp.error ?? '') : ''
-  const loading = editing && !loadError && (!view.data || !manifestResp.data)
+  const loading = editing && !loadError && (!view.data || !manifest)
   const chainsResp = usePolledFetch<Chain[] | null>(CHAINS_URL, 0, null).data
   const chains = useMemo(() => (Array.isArray(chainsResp) ? chainsResp : []), [chainsResp])
   const [errors, setErrors] = useState<Errors>({})
@@ -148,10 +152,10 @@ function ScheduleFormBody() {
   // The form starts from the loaded manifest once; later edits are the user's.
   const filled = useRef(false)
   useEffect(() => {
-    if (filled.current || !manifestResp.data) return
+    if (filled.current || !manifest) return
     filled.current = true
-    setForm(formFromManifest(manifestResp.data))
-  }, [manifestResp.data])
+    setForm(formFromManifest(manifest))
+  }, [manifest])
 
   const set = <K extends keyof ScheduleForm>(key: K, value: ScheduleForm[K]) => {
     setForm((f) => ({ ...f, [key]: value }))

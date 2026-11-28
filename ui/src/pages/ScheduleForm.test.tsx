@@ -166,6 +166,25 @@ describe('ScheduleFormPage: edit', () => {
     expect(screen.queryByLabelText('Name')).toBeNull()
   })
 
+  it('fills from an answer loaded after it opens, not from the one the store kept from the last visit', async () => {
+    serve()
+    const first = renderAt('/schedules/roundtable/morning-brief/edit')
+    await waitFor(() => expect(screen.getByLabelText('Knight')).toHaveValue('galahad'))
+    first.unmount()
+    // The manifest changed (a save) while the store still holds the old answer.
+    const saved = JSON.parse(knightJson)
+    saved.spec.source.schedule.cron = '0 6 * * 1-5'
+    mockGet.mockImplementation((url: string) => {
+      if (url === '/api/config') return Promise.resolve({ fleetPrefix: 'fleet', namespace: 'roundtable' })
+      if (url.startsWith('/api/chains')) return Promise.resolve([])
+      if (url === '/api/schedules/roundtable/morning-brief') return Promise.resolve({ name: 'morning-brief', namespace: 'roundtable', managedBy: 'api' })
+      if (url.endsWith('/manifest?format=json')) return Promise.resolve(saved)
+      return Promise.reject(new Error(`unexpected ${url}`))
+    })
+    renderAt('/schedules/roundtable/morning-brief/edit')
+    await waitFor(() => expect(screen.getByLabelText('Cron')).toHaveValue('0 6 * * 1-5'))
+  })
+
   it('starts from the manifest, previews it unchanged and PUTs the change', async () => {
     serve()
     mockPut.mockResolvedValue({})
