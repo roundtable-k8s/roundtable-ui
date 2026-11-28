@@ -84,6 +84,7 @@ rest).
 - Look in Storybook before writing UI; reuse what is there.
 - A pattern used on two or more pages becomes a shared component.
 - A shared component ships with a story (`*.stories.tsx` next to it) that shows its states.
+- Stories are rendered by the test suite (`src/stories.smoke.test.tsx`, part of `npm test`); a story that throws or logs a React error fails CI. Storybook wraps every story in a `MemoryRouter` (`.storybook/preview.tsx`), so do not add your own.
 - Pages do not restyle a primitive with ad hoc classes; extend the primitive instead.
 - `npm run build-storybook` runs in CI, so a broken story fails the pull request.
 
