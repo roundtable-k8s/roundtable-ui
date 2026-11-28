@@ -1,3 +1,4 @@
+import { Button } from '../../components/ui'
 import { History } from 'lucide-react'
 import type { SessionHistoryItem } from '../../hooks/useKnightSession'
 import { formatDateTime, formatNumber } from '../../lib/format'
@@ -54,9 +55,9 @@ export function ArchivedBanner({ meta, onBack }: { meta: { total: number; hasMor
       {meta && (
         <span className="text-gray-500">{formatNumber(meta.total)} entries{meta.hasMore ? ' (showing first 300)' : ''}</span>
       )}
-      <button onClick={onBack} className="text-roundtable-gold hover:underline ml-auto">
+      <Button tone="link" size="sm" className="ml-auto" onClick={onBack}>
         ← Back to live
-      </button>
+      </Button>
     </div>
   )
 }

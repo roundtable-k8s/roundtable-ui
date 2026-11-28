@@ -11,7 +11,7 @@ import { KnightDetailDrawer } from '../components/KnightDetailDrawer'
 import { TaskActivityPanel } from '../components/TaskActivityPanel'
 import { useTableFilter } from '../hooks/useTableFilter'
 import { eventInTable } from '../lib/tables'
-import { PageHeader, StatCard, EmptyState, ErrorBanner } from '../components/ui'
+import { PageHeader, StatCard, EmptyState, ErrorBanner, Button } from '../components/ui'
 import { formatCost, formatMsLadder, formatTimestampOrDate } from '../lib/format'
 
 export function LivePage() {
@@ -130,8 +130,7 @@ export function LivePage() {
             {domains.map(d => <option key={d} value={d}>{d}</option>)}
           </select>
           {(filterKnight || filterType || filterDomain) && (
-            <button onClick={() => { setFilterKnight(''); setFilterType(''); setFilterDomain('') }}
-              className="text-xs text-gray-400 hover:text-white">Clear</button>
+            <Button tone="ghost" size="sm" onClick={() => { setFilterKnight(''); setFilterType(''); setFilterDomain('') }}>Clear</Button>
           )}
         </div>
       </div>
@@ -255,6 +254,7 @@ function EventCard({ event, expanded, onToggle, onOpenActivity }: {
       } ${expanded ? 'ring-1 ring-roundtable-gold/30' : ''}`}
     >
       <div className="flex items-center gap-2 text-xs px-3 py-2">
+        {/* eslint-disable-next-line no-restricted-syntax -- a disclosure header that expands the event row */}
         <button type="button" onClick={onToggle} aria-expanded={expanded}
           className={`flex items-center gap-2 flex-1 min-w-0 text-left cursor-pointer ${FOCUS_RING}`}>
         <span className={isTask ? 'text-blue-400' : 'text-green-400'}>{isTask ? '📤' : '📥'}</span>
@@ -283,15 +283,16 @@ function EventCard({ event, expanded, onToggle, onOpenActivity }: {
         </span>
         </button>
         {taskId && onOpenActivity && (
-          <button
-            type="button"
+          <Button
+            tone="ghost"
+            size="sm"
             onClick={() => onOpenActivity(taskId, knight ?? undefined)}
-            className="flex items-center gap-1 text-gray-400 hover:text-roundtable-gold flex-shrink-0"
+            className="flex-shrink-0"
             aria-label={`Task activity ${taskId}`}
             title="Task activity"
           >
             <Activity className="w-3.5 h-3.5" aria-hidden />
-          </button>
+          </Button>
         )}
       </div>
       <div className="px-3 pb-2 cursor-pointer" onClick={onToggle}>

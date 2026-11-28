@@ -13,7 +13,7 @@ import { useWebSocket } from '../hooks/useWebSocket'
 import { getKnightConfig, domainIndex } from '../lib/knights'
 import { parseEvent, resultFailureReason, eventListKeys } from '../lib/events'
 import { computeKnightActivity } from '../lib/knightActivity'
-import { PageHeader, RefreshButton, StatCard, ErrorBanner, Spinner } from '../components/ui'
+import { PageHeader, RefreshButton, StatCard, ErrorBanner, Spinner, Button } from '../components/ui'
 import { formatCost, formatTimestampOrDate } from '../lib/format'
 import { useCards } from '../hooks/useCards'
 import { SkillFilter } from '../components/SkillFilter'
@@ -306,6 +306,7 @@ export function FleetPage() {
       {/* Isolation filter (#269): only when the API reports isolation */}
       {!loading && hasIsolation && (
         <div className="flex items-center gap-2 mb-4">
+          {/* eslint-disable-next-line no-restricted-syntax -- a filter chip toggle (aria-pressed) */}
           <button
             type="button"
             aria-pressed={notIsolatedOnly}
@@ -342,13 +343,9 @@ export function FleetPage() {
       )}
       {!loading && visibleKnights.length > limit && (
         <div className="flex justify-center mt-4">
-          <button
-            type="button"
-            onClick={() => setLimit((n) => n + PAGE_SIZE)}
-            className="text-sm px-4 py-1.5 rounded-lg border border-roundtable-steel bg-roundtable-slate text-gray-300 hover:text-white"
-          >
+          <Button onClick={() => setLimit((n) => n + PAGE_SIZE)}>
             Show {PAGE_SIZE} more ({visibleKnights.length - limit} left)
-          </button>
+          </Button>
         </div>
       )}
       {!loading && knights.length > 0 && visibleKnights.length === 0 && (

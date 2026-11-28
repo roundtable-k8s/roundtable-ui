@@ -340,6 +340,7 @@ function ScheduleFormBody() {
           </Field>
           <div className="flex flex-wrap gap-1.5" aria-label="Cron presets">
             {CRON_PRESETS.map((p) => (
+              // eslint-disable-next-line no-restricted-syntax -- a cron preset chip
               <button key={p.cron} type="button" onClick={() => set('cron', p.cron)}
                 className={`rounded-full border px-2 py-0.5 text-xs ${form.cron === p.cron ? 'border-roundtable-gold/60 text-roundtable-gold' : 'border-roundtable-steel text-gray-400 hover:text-white'}`}>
                 {p.label}

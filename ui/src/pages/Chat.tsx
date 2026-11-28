@@ -6,7 +6,7 @@ import { useTaskPoller } from '../hooks/useTaskPoller'
 import { apiPost } from '../lib/api'
 import { usePolledFetch } from '../hooks/usePolledFetch'
 import { SubmissionKey } from '../lib/submissionKey'
-import { PageHeader, EmptyState, ErrorBanner } from '../components/ui'
+import { PageHeader, EmptyState, ErrorBanner, Button } from '../components/ui'
 import { UntrustedText } from '../components/UntrustedText'
 import { TaskActivityPanel } from '../components/TaskActivityPanel'
 import { TraceLink } from '../components/TraceLink'
@@ -135,7 +135,7 @@ export function ChatPage() {
       {knightsError && (
         <ErrorBanner>
           {knightsError}{' '}
-          <button type="button" className="underline" onClick={() => { void refreshKnights() }}>Retry</button>
+          <Button tone="link" size="sm" onClick={() => { void refreshKnights() }}>Retry</Button>
         </ErrorBanner>
       )}
       <div className="flex flex-wrap items-end gap-3">
@@ -158,9 +158,9 @@ export function ChatPage() {
         {runId && (
           <>
             <span className="text-xs text-gray-500">Run <code>{sanitizeText(runId)}</code></span>
-            <button type="button" className="text-xs text-roundtable-gold hover:underline" onClick={() => pick(selectedKey)}>
+            <Button tone="link" size="sm" onClick={() => pick(selectedKey)}>
               New conversation
-            </button>
+            </Button>
           </>
         )}
       </div>
@@ -202,10 +202,9 @@ export function ChatPage() {
                     {t.toolCalls !== undefined && <span>{t.toolCalls} tool calls</span>}
                     {t.durationMs !== undefined && <span>{formatMsLadder(t.durationMs)}</span>}
                     {t.taskId && (
-                      <button type="button" className="inline-flex items-center gap-1 text-roundtable-gold hover:underline"
-                        onClick={() => setActivityTask(t.taskId!)}>
+                      <Button tone="link" size="sm" onClick={() => setActivityTask(t.taskId!)}>
                         <Activity className="w-3 h-3" /> Activity
-                      </button>
+                      </Button>
                     )}
                     <TraceLink traceId={t.traceId} size="xs" />
                   </div>
@@ -235,13 +234,13 @@ export function ChatPage() {
                 placeholder="Model (optional)"
                 className="bg-roundtable-slate border border-roundtable-steel rounded px-3 py-2 text-sm text-gray-200"
               />
-              <button
+              <Button
                 type="submit"
+                tone="gold"
                 disabled={sending || running || !message.trim()}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded bg-roundtable-gold/20 text-roundtable-gold disabled:opacity-50"
               >
                 <Send className="w-4 h-4" /> Send
-              </button>
+              </Button>
             </div>
           </form>
         </>
