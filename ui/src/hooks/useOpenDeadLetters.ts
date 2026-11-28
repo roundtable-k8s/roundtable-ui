@@ -1,7 +1,6 @@
 import { useMemo } from 'react'
-import { usePolledFetch } from './usePolledFetch'
+import { useDeadLetters } from './useDeadLetters'
 import { inTable } from '../lib/tables'
-import { DEAD_LETTERS_URL, type DeadLetter } from '../lib/deadLetters'
 
 /** The gateway lists at most this many dead letters by default, so a count this high may be cut short. */
 export const DEAD_LETTER_CAP = 100
@@ -25,8 +24,7 @@ export interface OpenDeadLetters {
  * poll failed (the count is then unknown).
  */
 export function useOpenDeadLetters(table = '', intervalMs = 60000): OpenDeadLetters {
-  const { data, error, errorStatus, loading } = usePolledFetch<{ deadLetters?: DeadLetter[]; total?: number } | null>(
-    `${DEAD_LETTERS_URL}?state=open`, intervalMs, null)
+  const { data, error, errorStatus, loading } = useDeadLetters('open', intervalMs)
   return useMemo(() => {
     // 503 means the API has no GATEWAY_URL: nothing to count, not a failure (an unreachable gateway is 502).
     if (error && errorStatus === 503) return { count: 0, capped: false, loading: false }

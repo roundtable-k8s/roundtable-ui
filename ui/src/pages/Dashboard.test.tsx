@@ -631,3 +631,12 @@ describe('DashboardPage table filter', () => {
     }
   })
 })
+
+describe('DashboardPage chains load error', () => {
+  it('shows a failed chains load as an error, not as "No chains configured"', async () => {
+    vi.mocked(apiGetWithTotal).mockRejectedValue(new Error('gateway down'))
+    renderDashboard()
+    expect(await screen.findByText(/Failed to load chains: gateway down/)).toBeInTheDocument()
+    expect(screen.queryByText('No chains configured')).not.toBeInTheDocument()
+  })
+})

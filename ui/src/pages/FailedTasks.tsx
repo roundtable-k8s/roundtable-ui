@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Skull } from 'lucide-react'
 import { useTableFilter } from '../hooks/useTableFilter'
 import { useUrlParam } from '../hooks/useUrlParam'
@@ -8,54 +8,41 @@ import { PageHeader, RefreshButton } from '../components/ui'
 import { DeadLettersView } from '../components/DeadLettersView'
 import { countLabel } from '../lib/format'
 import { DEAD_LETTER_CAP } from '../hooks/useOpenDeadLetters'
+import { useDeadLetters, type DeadLetterList } from '../hooks/useDeadLetters'
 import { DEAD_LETTERS_URL, deadLetterUrl, type DeadLetter, type RetryResult } from '../lib/deadLetters'
 
 const STATES = ['all', 'open', 'retried', 'resolved'] as const
 type StateFilter = (typeof STATES)[number]
 
-const isAbort = (e: unknown) => e instanceof DOMException && e.name === 'AbortError'
-
 export function FailedTasksPage() {
   const { table } = useTableFilter()
-  const [all, setAll] = useState<DeadLetter[]>([])
-  const [total, setTotal] = useState<number | undefined>(undefined)
   const [stateParam, setState] = useUrlParam('state', 'all', STATES)
   const state = stateParam as StateFilter
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
+  // Loaded once per state; Refresh and a retry reload it.
+  const list = useDeadLetters(state)
+  // The last successful answer and the state it was for: rows of another state stay on
+  // screen (dimmed) while the new state loads and after a failed load.
+  const [last, setLast] = useState<{ state: StateFilter; data: DeadLetterList } | null>(null)
+  useEffect(() => { if (list.data) setLast({ state, data: list.data }) }, [list.data, state])
+  const shownData = list.data ?? last?.data ?? null
+  const all = useMemo(() => shownData?.deadLetters ?? [], [shownData])
+  const total = typeof shownData?.total === 'number' ? shownData.total : undefined
   // The state the rows on screen were loaded for; differs from `state` while a new response is pending.
-  const [loadedState, setLoadedState] = useState<StateFilter>('all')
+  const loadedState: StateFilter = list.data ? state : last?.state ?? 'all'
+  const [refreshing, setRefreshing] = useState(false)
+  const loading = refreshing || list.loading
+  const error = list.error
   // Rows of another state stay dimmed while loading and after a failed load.
   const stale = loadedState !== state && (loading || error !== null)
-  const controller = useRef<AbortController | null>(null)
 
   // The gateway list has no table filter, so narrow at render time from the raw list.
   const entries = useMemo(() => all.filter((d) => inTable(table, d.table)), [all, table])
 
+  const { refresh } = list
   const load = useCallback(async () => {
-    controller.current?.abort()
-    const ctl = new AbortController()
-    controller.current = ctl
-    setLoading(true)
-    try {
-      const url = state === 'all' ? DEAD_LETTERS_URL : `${DEAD_LETTERS_URL}?state=${state}`
-      const data = await apiGet<{ deadLetters?: DeadLetter[]; total?: number }>(url, { signal: ctl.signal })
-      if (ctl.signal.aborted) return
-      setAll(data.deadLetters ?? [])
-      setLoadedState(state)
-      setTotal(typeof data.total === 'number' ? data.total : undefined)
-      setError(null)
-    } catch (e) {
-      if (ctl.signal.aborted || isAbort(e)) return
-      // Keep the previous rows; the error shows above them.
-      setError(e instanceof Error ? e.message : 'Failed to load dead letters')
-    } finally {
-      if (controller.current === ctl) setLoading(false)
-    }
-  }, [state])
-
-  useEffect(() => { load() }, [load])
-  useEffect(() => () => controller.current?.abort(), [])
+    setRefreshing(true)
+    try { await refresh() } finally { setRefreshing(false) }
+  }, [refresh])
 
   const shown = all.length
   const capped = (total !== undefined && total > shown) || (total === undefined && shown >= DEAD_LETTER_CAP)

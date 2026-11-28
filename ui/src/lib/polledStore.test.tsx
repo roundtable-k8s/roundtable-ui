@@ -4,9 +4,9 @@ import { usePolledFetch } from '../hooks/usePolledFetch'
 import { useHealth } from '../hooks/useHealth'
 import { useOpenDeadLetters } from '../hooks/useOpenDeadLetters'
 import { fetchFresh, GRACE_MS } from './polledStore'
-import { apiGet } from './api'
+import { apiGet, apiGetWithTotal } from './api'
 
-vi.mock('./api', () => ({ apiGet: vi.fn() }))
+vi.mock('./api', () => ({ apiGet: vi.fn(), apiGetWithTotal: vi.fn() }))
 const mockGet = vi.mocked(apiGet)
 const calls = (url: string) => mockGet.mock.calls.filter((c) => c[0] === url).length
 const tick = (ms: number) => act(async () => { await vi.advanceTimersByTimeAsync(ms) })
@@ -160,5 +160,25 @@ describe('polledStore back-off (#628)', () => {
     expect(calls('/api/b')).toBe(5)
     await tick(1000) // back to the plain interval
     expect(calls('/api/b')).toBe(6)
+  })
+})
+
+describe('polledStore fetch options', () => {
+  it('withTotal reads the total and keeps a separate entry from the plain url', async () => {
+    vi.mocked(apiGetWithTotal).mockResolvedValue({ items: [1, 2], total: 9 })
+    mockGet.mockResolvedValue([1, 2])
+    const withTotal = renderHook(() => usePolledFetch<{ items: number[]; total: number | null } | null>('/api/list-opts', 0, null, { withTotal: true }))
+    const plain = renderHook(() => usePolledFetch<number[] | null>('/api/list-opts', 0, null))
+    await vi.waitFor(() => expect(withTotal.result.current.data).toEqual({ items: [1, 2], total: 9 }))
+    await vi.waitFor(() => expect(plain.result.current.data).toEqual([1, 2]))
+    expect(apiGetWithTotal).toHaveBeenCalledTimes(1)
+    expect(mockGet).toHaveBeenCalledWith('/api/list-opts', expect.anything())
+    withTotal.unmount(); plain.unmount()
+  })
+
+  it('passes timeoutMs to the request', async () => {
+    mockGet.mockResolvedValue({ ok: true })
+    await fetchFresh('/api/slow-opts', 0, { timeoutMs: 8000 })
+    expect(mockGet).toHaveBeenCalledWith('/api/slow-opts', expect.objectContaining({ timeoutMs: 8000 }))
   })
 })

@@ -1,7 +1,5 @@
-import { apiGet, apiGetWithTotal } from '../lib/api'
-import { mapLimit, INTROSPECT_CONCURRENCY } from '../lib/mapLimit'
 import { GlanceStrip } from '../components/GlanceStrip'
-import { CHAIN_LIST_LIMIT, type KeyedTotal, totalFor, truncationNote } from '../lib/chainTotal'
+import { CHAIN_LIST_LIMIT, truncationNote } from '../lib/chainTotal'
 import { useState, useEffect, useMemo, useRef } from 'react'
 import { Crown, Activity, DollarSign, Zap, AlertTriangle, Link2, ArrowRight, TrendingUp, Calendar, ChevronDown, ChevronRight, Loader, Download } from 'lucide-react'
 import { Link } from 'react-router-dom'
@@ -9,7 +7,8 @@ import { eventInTable } from '../lib/tables'
 import { useTableFilter } from '../hooks/useTableFilter'
 import { inTable, withTable } from '../lib/tables'
 import { useFleet } from '../hooks/useFleet'
-import { SESSION_TIMEOUT_MS } from '../hooks/useKnightSession'
+import { useSessionStats } from '../hooks/useSessionStats'
+import { usePolledFetch } from '../hooks/usePolledFetch'
 import { useWebSocket, eventKey } from '../hooks/useWebSocket'
 import { useRunning } from '../hooks/useRunning'
 import { countByStatus } from '../lib/running'
@@ -29,18 +28,6 @@ import type { Chain } from '../lib/types'
 
 export const SESSION_COST_REFRESH_MS = 2000
 
-/** Fetch session introspection cost for each knight; knights without session stats are omitted. */
-async function fetchSessionCosts(names: string[]): Promise<Record<string, number>> {
-  const results = await mapLimit(names, INTROSPECT_CONCURRENCY, name =>
-      apiGet<{ session?: { cost?: number } }>(`/api/fleet/${encodeURIComponent(name)}/session?type=stats`, { timeoutMs: SESSION_TIMEOUT_MS })
-  )
-  const perKnight: Record<string, number> = {}
-  results.forEach((r, i) => {
-    if (r.status === 'fulfilled' && r.value?.session?.cost) perKnight[names[i]] = r.value.session.cost
-  })
-  return perKnight
-}
-
 export const DASHBOARD_CHAINS_URL = `/api/chains?limit=${CHAIN_LIST_LIMIT}`
 
 const FLEET_PANEL_MAX = 12
@@ -55,33 +42,24 @@ export function DashboardPage({ defaultCostExpanded = false }: { defaultCostExpa
     () => ({ ...runningAll, tasks: new Map([...runningAll.tasks].filter(([, t]) => inTable(table, t.table))) }),
     [runningAll, table],
   )
-  const [chains, setChains] = useState<Chain[]>([])
-  const [chainsLoading, setChainsLoading] = useState(true)
-  const [chainsError, setChainsError] = useState<string | null>(null)
-  const [storedTotal, setStoredTotal] = useState<KeyedTotal | null>(null)
-  const chainTotal = totalFor(storedTotal, withTable(DASHBOARD_CHAINS_URL, table))
-  const [sessionCosts, setSessionCosts] = useState<{ perKnight: Record<string, number> }>({ perKnight: {} })
+  // The list is paginated (default 100, #275); ask for the maximum so no
+  // chain is dropped. Items are slim, which is all this panel needs. Loaded once per table.
+  const chainList = usePolledFetch<{ items: Chain[] | null; total: number | null } | null>(
+    withTable(DASHBOARD_CHAINS_URL, table), 0, null, { withTotal: true })
+  const chains = useMemo(() => chainList.data?.items ?? [], [chainList.data])
+  const chainTotal = chainList.data?.total ?? null
+  // keep any stale chains; just say the refresh failed
+  const chainsError = chainList.error
+  const chainsLoading = chainList.loading
+  // Cumulative session cost per knight, from session introspection; knights without session stats are omitted.
+  const { stats: sessionStats, load: loadSessionStats } = useSessionStats()
+  const sessionCosts = useMemo(() => {
+    const perKnight: Record<string, number> = {}
+    for (const [n, st] of Object.entries(sessionStats)) if (st.session?.cost) perKnight[n] = st.session.cost
+    return { perKnight }
+  }, [sessionStats])
   const [costExpanded, setCostExpanded] = useState(defaultCostExpanded)
   const [timeRange, setTimeRange] = useState<'day' | 'week' | 'month'>('week')
-
-  useEffect(() => {
-    // The list is paginated (default 100, #275); ask for the maximum so no
-    // chain is dropped. Items are slim, which is all this panel needs.
-    let alive = true
-    apiGetWithTotal<Chain[]>(withTable(DASHBOARD_CHAINS_URL, table)).then(({ items: data, total }) => {
-      if (!alive) return
-      setChains(data)
-      setChainsError(null)
-      setChainsLoading(false)
-      setStoredTotal({ url: withTable(DASHBOARD_CHAINS_URL, table), total })
-    }).catch((e) => {
-      if (!alive) return
-      // keep any stale chains; just say the refresh failed
-      setChainsError(e instanceof Error ? e.message : 'Unknown error')
-      setChainsLoading(false)
-    })
-    return () => { alive = false }
-  }, [table])
 
   // Fetch cumulative session costs for every listed knight that has not been
   // asked yet, so knights that appear later (scale-up, new table) are counted.
@@ -90,11 +68,8 @@ export function DashboardPage({ defaultCostExpanded = false }: { defaultCostExpa
     const fresh = knights.map((k) => k.name).filter((n) => !sessionCostsRequested.current.has(n))
     if (fresh.length === 0) return
     fresh.forEach((n) => sessionCostsRequested.current.add(n))
-    fetchSessionCosts(fresh).then((got) => {
-      if (Object.keys(got).length === 0) return
-      setSessionCosts((prev) => ({ perKnight: { ...prev.perKnight, ...got } }))
-    })
-  }, [knights])
+    void loadSessionStats(fresh)
+  }, [knights, loadSessionStats])
 
   // Session cost is cumulative and only fetched at load, so tasks finishing
   // while the dashboard is open would go uncounted for knights that have
@@ -127,14 +102,9 @@ export function DashboardPage({ defaultCostExpanded = false }: { defaultCostExpa
       refreshTimer.current = null
       const names = [...pendingRefresh.current]
       pendingRefresh.current.clear()
-      fetchSessionCosts(names).then((fresh) => {
-        if (Object.keys(fresh).length === 0) return
-        setSessionCosts((prev) => {
-          return { perKnight: { ...prev.perKnight, ...fresh } }
-        })
-      })
+      void loadSessionStats(names)
     }, SESSION_COST_REFRESH_MS)
-  }, [events])
+  }, [events, loadSessionStats])
   useEffect(() => () => { if (refreshTimer.current) clearTimeout(refreshTimer.current) }, [])
 
   const stats = useMemo(() => {
@@ -333,7 +303,8 @@ export function DashboardPage({ defaultCostExpanded = false }: { defaultCostExpa
             </Link>
           </div>
           {chains.length === 0 ? (
-            <EmptyState title="No chains configured" />
+            // A failed load is not "no chains": the error banner above says what went wrong.
+            chainsError ? <p className="text-sm text-gray-500">Chains could not be loaded.</p> : <EmptyState title="No chains configured" />
           ) : (
             <div className="space-y-2">
               {chains.map(chain => (

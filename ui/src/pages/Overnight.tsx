@@ -1,13 +1,14 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Moon } from 'lucide-react'
-import { apiGet, apiGetWithTotal } from '../lib/api'
+import { usePolledFetch } from '../hooks/usePolledFetch'
+import { useDeadLetters } from '../hooks/useDeadLetters'
 import { PageHeader, RefreshButton, StatCard, ErrorBanner, Spinner, Badge } from '../components/ui'
 import { useTableFilter } from '../hooks/useTableFilter'
 import { inTable, withTable } from '../lib/tables'
 import { useUrlParam } from '../hooks/useUrlParam'
 import { CHAIN_LIST_LIMIT, truncationNote } from '../lib/chainTotal'
-import { DEAD_LETTERS_URL, deadLetterTime, errorExcerpt, type DeadLetter } from '../lib/deadLetters'
+import { deadLetterTime, errorExcerpt, type DeadLetter } from '../lib/deadLetters'
 import { NOTIONAL_HINT } from '../lib/cost'
 import { formatCost, formatTimestampOrDate } from '../lib/format'
 import { DEFAULT_SINCE, SINCE_PRESETS, resolveSince, summarise } from '../lib/overnight'
@@ -20,8 +21,6 @@ const CHAINS_URL = `/api/chains?copies=include&limit=${CHAIN_LIST_LIMIT}`
 
 interface Panel<T> { data: T | null; error: string | null }
 
-const errMsg = (e: unknown, what: string) => (e instanceof Error ? e.message : `Failed to load ${what}`)
-
 /** datetime-local value (local time, no zone) for an epoch ms. */
 function toLocalInput(ms: number): string {
   const d = new Date(ms)
@@ -32,31 +31,33 @@ function toLocalInput(ms: number): string {
 export function OvernightPage() {
   const [since, setSince] = useUrlParam('since', DEFAULT_SINCE)
   const { table } = useTableFilter()
-  const [chains, setChains] = useState<Panel<Chain[]> & { total: number | null }>({ data: null, error: null, total: null })
-  const [dead, setDead] = useState<Panel<DeadLetter[]>>({ data: null, error: null })
-  const [schedules, setSchedules] = useState<Panel<Schedule[]>>({ data: null, error: null })
-  const [loading, setLoading] = useState(true)
-  const [loadedAt, setLoadedAt] = useState(() => Date.now())
-
+  // Each list loads once per table; Refresh reloads all three. Each panel keeps its last good
+  // data and shows its own error (data stays null until the first answer: '—', not zero).
+  const chainList = usePolledFetch<{ items: Chain[] | null; total: number | null } | null>(
+    withTable(CHAINS_URL, table), 0, null, { withTotal: true })
+  const deadList = useDeadLetters('all')
+  const scheduleList = usePolledFetch<{ schedules?: Schedule[] } | null>(withTable('/api/schedules', table), 0, null)
+  const chains: Panel<Chain[]> & { total: number | null } = useMemo(() => ({
+    data: chainList.data ? chainList.data.items ?? [] : null, error: chainList.error, total: chainList.data?.total ?? null,
+  }), [chainList.data, chainList.error])
+  const dead: Panel<DeadLetter[]> = useMemo(() => ({
+    data: deadList.data ? (deadList.data.deadLetters ?? []).filter((x) => inTable(table, x.table)) : null, error: deadList.error,
+  }), [deadList.data, deadList.error, table])
+  const schedules: Panel<Schedule[]> = useMemo(() => ({
+    data: scheduleList.data ? scheduleList.data.schedules ?? [] : null, error: scheduleList.error,
+  }), [scheduleList.data, scheduleList.error])
+  const [refreshing, setRefreshing] = useState(false)
+  const loading = refreshing || chainList.loading || deadList.loading || scheduleList.loading
+  // "Since" presets count back from when the lists were last loaded.
+  const [mountedAt] = useState(() => Date.now())
+  const loadedAt = Math.max(mountedAt, chainList.updatedAt ?? 0, deadList.updatedAt ?? 0, scheduleList.updatedAt ?? 0)
+  const { refresh: refreshChains } = chainList
+  const { refresh: refreshDead } = deadList
+  const { refresh: refreshSchedules } = scheduleList
   const load = useCallback(async () => {
-    setLoading(true)
-    await Promise.all([
-      apiGetWithTotal<Chain[]>(withTable(CHAINS_URL, table)).then(({ items, total }) => {
-        setChains({ data: items ?? [], error: null, total })
-      }, (e) => setChains((p) => ({ ...p, error: errMsg(e, 'chains') }))),
-      apiGet<{ deadLetters?: DeadLetter[] }>(DEAD_LETTERS_URL).then(
-        (d) => setDead({ data: (d.deadLetters ?? []).filter((x) => inTable(table, x.table)), error: null }),
-        (e) => setDead((p) => ({ ...p, error: errMsg(e, 'dead letters') })),
-      ),
-      apiGet<{ schedules?: Schedule[] }>(withTable('/api/schedules', table)).then(
-        (d) => setSchedules({ data: d.schedules ?? [], error: null }),
-        (e) => setSchedules((p) => ({ ...p, error: errMsg(e, 'schedules') })),
-      ),
-    ])
-    setLoadedAt(Date.now())
-    setLoading(false)
-  }, [table])
-  useEffect(() => { load() }, [load])
+    setRefreshing(true)
+    try { await Promise.all([refreshChains(), refreshDead(), refreshSchedules()]) } finally { setRefreshing(false) }
+  }, [refreshChains, refreshDead, refreshSchedules])
 
   const sinceMs = useMemo(() => resolveSince(since, loadedAt), [since, loadedAt])
   const isPreset = SINCE_PRESETS.some((p) => p.value === since)
