@@ -3,6 +3,7 @@ import { render, screen, within, waitFor, act } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { BriefingsPage } from './Briefings'
 import { ApiError } from '../lib/api'
+import { resetPolledStore } from '../lib/polledStore'
 
 const apiGet = vi.fn()
 const apiGetText = vi.fn()
@@ -26,6 +27,7 @@ describe('BriefingsPage', () => {
   // The first poll wait is jittered +-10 % (#628); pin it so one interval is exactly one tick.
   let random: ReturnType<typeof vi.spyOn>
   beforeEach(() => {
+    resetPolledStore()
     vi.clearAllMocks()
     random = vi.spyOn(Math, 'random').mockReturnValue(0.5)
     apiGetText.mockReset()

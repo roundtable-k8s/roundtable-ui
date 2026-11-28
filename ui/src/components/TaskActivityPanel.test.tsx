@@ -3,6 +3,7 @@ import { render, screen, act, fireEvent, within, waitFor } from '@testing-librar
 import { MemoryRouter } from 'react-router-dom'
 import { TaskActivityPanel } from './TaskActivityPanel'
 import type { NatsEvent } from '../hooks/useWebSocket'
+import { resetPolledStore } from '../lib/polledStore'
 
 let listener: ((data: unknown) => void) | null = null
 const send = vi.fn(() => true)
@@ -44,6 +45,7 @@ function fakeScroll(el: HTMLElement, { scrollHeight, clientHeight }: { scrollHei
 }
 
 beforeEach(() => {
+  resetPolledStore()
   listener = null
   feed = []
   send.mockClear()
@@ -128,7 +130,7 @@ describe('TaskActivityPanel', () => {
     expect(screen.getByText('All done')).toBeInTheDocument()
     const link = await screen.findByRole('link', { name: 'Open full session transcript' })
     expect(link).toHaveAttribute('href', '/sessions?knight=galahad&pod=galahad-abc&runId=run-9')
-    expect(apiGet).toHaveBeenCalledWith('/api/fleet/galahad')
+    expect(apiGet).toHaveBeenCalledWith('/api/fleet/galahad', expect.anything())
   })
 
   it('says the transcript is gone when the pod no longer exists', async () => {
@@ -137,6 +139,14 @@ describe('TaskActivityPanel', () => {
     push({ op: 'backlog', taskId: T, finished: true, events: [ev(1, 'task.finished', { success: false, errorClass: 'timeout' })] })
     await waitFor(() => expect(screen.getByText(/Session transcript unavailable/)).toBeInTheDocument())
     expect(screen.getByText('Task failed')).toBeInTheDocument()
+  })
+
+  it('treats a failed pod lookup as a gone transcript, not a live one', async () => {
+    apiGet.mockRejectedValue(new Error('HTTP 500'))
+    renderPanel()
+    push({ op: 'backlog', taskId: T, finished: true, events: [ev(1, 'task.finished', { success: true })] })
+    await waitFor(() => expect(screen.getByText(/Session transcript unavailable/)).toBeInTheDocument())
+    expect(screen.queryByRole('link', { name: 'Open full session transcript' })).toBeNull()
   })
 
   it('unsubscribes on unmount', () => {

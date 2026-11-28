@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent, waitFor, within, act } from '@testing-library/react'
 import { PodLogsViewer, ALL_PODS } from './PodLogsViewer'
 import type { KnightPodsResponse } from '../lib/podLogs'
+import { resetPolledStore } from '../lib/polledStore'
 
 const apiGet = vi.fn()
 const apiGetText = vi.fn()
@@ -35,6 +36,7 @@ const logsFor = (url: string) => {
 }
 
 beforeEach(() => {
+  resetPolledStore()
   apiGet.mockReset().mockResolvedValue(podsResp)
   apiGetText.mockReset().mockImplementation(async (url: string) => logsFor(url))
 })
@@ -45,7 +47,7 @@ describe('PodLogsViewer', () => {
   it('lists the pods and shows the default pod logs', async () => {
     render(<PodLogsViewer knightName="galahad" />)
     await waitFor(() => expect(screen.getByTestId('pod-logs')).toHaveTextContent('line from galahad-abc-2'))
-    expect(apiGet).toHaveBeenCalledWith('/api/fleet/galahad/pods')
+    expect(apiGet).toHaveBeenCalledWith('/api/fleet/galahad/pods', expect.anything())
     expect(lastUrl()).toBe('/api/fleet/galahad/logs?pod=galahad-abc-2')
     const select = screen.getByLabelText('Pod') as HTMLSelectElement
     expect(select.value).toBe('galahad-abc-2')
@@ -169,6 +171,22 @@ describe('PodLogsViewer', () => {
     apiGetText.mockRejectedValue(new Error('Pod not found for this knight'))
     render(<PodLogsViewer knightName="galahad" />)
     await waitFor(() => expect(screen.getByTestId('pod-logs')).toHaveTextContent('Error: Pod not found for this knight'))
+  })
+
+  it('shows a pod list failure as an error, not as an empty pod list', async () => {
+    apiGet.mockRejectedValue(new Error('HTTP 500'))
+    render(<PodLogsViewer knightName="galahad" />)
+    expect(await screen.findByText('Error: HTTP 500')).toBeInTheDocument()
+    expect(screen.queryByRole('option', { name: 'No pods' })).toBeNull()
+    expect(apiGetText).not.toHaveBeenCalled()
+  })
+
+  it('shows an empty pod list as no pods, without an error', async () => {
+    apiGet.mockResolvedValue({ pods: [] })
+    render(<PodLogsViewer knightName="galahad" />)
+    await waitFor(() => expect(apiGet).toHaveBeenCalled())
+    expect(await screen.findByRole('option', { name: 'No pods' })).toBeInTheDocument()
+    expect(screen.queryByText(/^Error:/)).toBeNull()
   })
 
   it('hides the merged option for a single pod', async () => {

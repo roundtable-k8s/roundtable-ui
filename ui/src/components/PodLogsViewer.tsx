@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { apiGet, apiGetText } from '../lib/api'
+import { apiGetText } from '../lib/api'
+import { usePolledFetch } from '../hooks/usePolledFetch'
 import { sanitizeText } from '../lib/untrusted'
 import { mergePodLogs, podColor, podLogsUrl, shortPodName, type KnightPod, type KnightPodsResponse, type MergedLogLine } from '../lib/podLogs'
 import { Spinner, Button } from './ui'
@@ -40,8 +41,10 @@ const parseSignature = (sig: string): PodEntry[] =>
  * every pod's tail into one stream with per-pod prefixes and colours.
  */
 export function PodLogsViewer({ knightName }: Props) {
-  const [pods, setPods] = useState<KnightPod[]>([])
-  const [podsError, setPodsError] = useState<string | null>(null)
+  const podsRes = usePolledFetch<KnightPodsResponse | null>(`/api/fleet/${encodeURIComponent(knightName)}/pods`, 0, null)
+  const pods = useMemo(() => (podsRes.error ? [] : podsRes.data?.pods ?? []), [podsRes.data, podsRes.error])
+  const podsError = podsRes.error
+  const refreshPods = podsRes.refresh
   const [selected, setSelected] = useState<string>('')
   const [container, setContainer] = useState<string>('')
   const [previous, setPrevious] = useState(false)
@@ -53,25 +56,19 @@ export function PodLogsViewer({ knightName }: Props) {
   // Drops responses of superseded requests (pod switched mid-fetch).
   const reqId = useRef(0)
 
-  const loadPods = useCallback(async () => {
-    try {
-      const res = await apiGet<KnightPodsResponse>(`/api/fleet/${encodeURIComponent(knightName)}/pods`)
-      setPods(res.pods)
-      setPodsError(null)
-      setSelected((cur) => (cur === ALL_PODS || res.pods.some((p) => p.name === cur) ? cur : res.default ?? res.pods[0]?.name ?? ''))
-    } catch (e) {
-      setPods([])
-      setPodsError(errMsg(e))
-    }
-  }, [knightName])
-
   useEffect(() => {
     setSelected('')
     setContainer('')
     setPrevious(false)
     setLogs(null)
-    loadPods()
-  }, [loadPods])
+  }, [knightName])
+
+  // Keep the selection when it is still listed, else pick the default pod.
+  const podsData = podsRes.error ? null : podsRes.data
+  useEffect(() => {
+    if (!podsData) return
+    setSelected((cur) => (cur === ALL_PODS || podsData.pods.some((p) => p.name === cur) ? cur : podsData.default ?? podsData.pods[0]?.name ?? ''))
+  }, [podsData])
 
   const pod = pods.find((p) => p.name === selected)
   // Stable dependency so a pod-list reload only refetches when the set changes.
@@ -181,7 +178,7 @@ export function PodLogsViewer({ knightName }: Props) {
           size="sm"
           onClick={() => {
             // One logs request: the tick triggers it; a changed pod set refetches via podSig.
-            loadPods()
+            refreshPods()
             setRefreshTick((t) => t + 1)
           }}
         >

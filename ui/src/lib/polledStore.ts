@@ -1,4 +1,4 @@
-import { apiGet, apiGetWithTotal } from './api'
+import { apiGet, apiGetText, apiGetWithTotal } from './api'
 import { nextDelay, retryAfterOf, shouldBackOff } from './backoff'
 
 /** An entry is dropped this long after its last subscriber leaves. */
@@ -18,11 +18,11 @@ export interface PolledSnapshot {
  * `{ items, total }` (see apiGetWithTotal) and the entry is kept apart from a plain one
  * for the same url. `timeoutMs` overrides the client's default request timeout.
  */
-export interface FetchOptions { withTotal?: boolean; timeoutMs?: number }
+export interface FetchOptions { withTotal?: boolean; timeoutMs?: number; /** Read the body as text (e.g. markdown), not JSON. */ text?: boolean }
 
 /** The entry key for url fetched with opts. */
 function keyOf(url: string, opts?: FetchOptions): string {
-  return opts?.withTotal ? `total:${url}` : url
+  return opts?.withTotal ? `total:${url}` : opts?.text ? `text:${url}` : url
 }
 
 const EMPTY: PolledSnapshot = { data: undefined, hasData: false, error: null, loading: true, updatedAt: null }
@@ -31,6 +31,7 @@ interface Entry {
   key: string
   url: string
   withTotal: boolean
+  text: boolean
   timeoutMs?: number
   snap: PolledSnapshot
   /** Requested interval of each subscriber (<= 0 = one-shot). */
@@ -68,7 +69,7 @@ function load(en: Entry): Promise<void> {
   const ctrl = new AbortController()
   en.ctrl = ctrl
   const init = en.timeoutMs !== undefined ? { signal: ctrl.signal, timeoutMs: en.timeoutMs } : { signal: ctrl.signal }
-  const p = Promise.resolve(en.withTotal ? apiGetWithTotal<unknown>(en.url, init) : apiGet<unknown>(en.url, init)).then(
+  const p = Promise.resolve(en.text ? apiGetText(en.url, init) : en.withTotal ? apiGetWithTotal<unknown>(en.url, init) : apiGet<unknown>(en.url, init)).then(
     (data) => {
       if (ctrl.signal.aborted) return
       en.failures = 0
@@ -127,7 +128,7 @@ function entryFor(url: string, opts?: FetchOptions): Entry {
   const key = keyOf(url, opts)
   let en = entries.get(key)
   if (!en) {
-    en = { key, url, withTotal: !!opts?.withTotal, snap: EMPTY, subs: new Map(), waiters: 0, listeners: new Set(), timer: null, timerMs: 0, failures: 0, retryAfterMs: 0, ctrl: null, inflight: null, queued: null, drop: null }
+    en = { key, url, withTotal: !!opts?.withTotal, text: !!opts?.text, snap: EMPTY, subs: new Map(), waiters: 0, listeners: new Set(), timer: null, timerMs: 0, failures: 0, retryAfterMs: 0, ctrl: null, inflight: null, queued: null, drop: null }
     entries.set(key, en)
   }
   if (opts?.timeoutMs !== undefined) en.timeoutMs = opts.timeoutMs
