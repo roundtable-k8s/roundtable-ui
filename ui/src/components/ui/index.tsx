@@ -7,7 +7,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode, type ComponentType, type RefObject } from 'react'
 import { RefreshCw, ChevronDown, ChevronUp, X, Copy, Check } from 'lucide-react'
 import { useCopyToClipboard, COPY_ERROR } from '../../hooks/useCopyToClipboard'
-import { phaseStyle } from '../../lib/status'
+import { phaseStyle, phaseLabel } from '../../lib/status'
 import { toneClasses, type Tone, type ToneStrength } from '../../lib/tone'
 import { formatTimestamp } from '../../lib/format'
 import { buttonClass } from './Button'
@@ -211,7 +211,7 @@ export function Badge({ tone, strength = 'soft', size = 'xs', icon, title, class
 /** Phase pill colored via the shared lib/status map. */
 export function PhaseBadge({ phase }: { phase: string }) {
   const { tone, strength } = phaseStyle(phase)
-  return <Badge tone={tone} strength={strength} className="font-medium">{phase}</Badge>
+  return <Badge tone={tone} strength={strength} title={phase} className="font-medium">{phaseLabel(phase)}</Badge>
 }
 
 /** Horizontal meter: track + colored fill, percent 0–100. */
@@ -221,7 +221,7 @@ export function ProgressBar({ percent, fillClass = 'bg-roundtable-gold/40', heig
   heightClass?: string
 }) {
   return (
-    <div className={`${heightClass} bg-roundtable-navy rounded-full overflow-hidden`}>
+    <div className={`${heightClass} bg-roundtable-steel/60 ring-1 ring-inset ring-roundtable-steel rounded-full overflow-hidden`}>
       <div
         className={`${heightClass} ${fillClass} rounded-full transition-all`}
         style={{ width: `${Math.min(100, Math.max(0, percent))}%` }}
@@ -447,8 +447,7 @@ export function CopyButton({ text, label = 'Copy', copiedLabel = 'Copied', ariaL
     if (!ok) onError?.(COPY_ERROR)
   }
   return (
-    <>
-      {error && !onError && <span className="text-xs text-red-400">{error}</span>}
+    <span className="inline-flex flex-col items-start gap-1 align-top">
       <button type="button" aria-label={ariaLabel ?? (iconOnly ? label : undefined)} disabled={disabled} onClick={() => void onClick()}
         className={className ?? buttonClass('gray', 'md')}>
         {icon}
@@ -456,7 +455,8 @@ export function CopyButton({ text, label = 'Copy', copiedLabel = 'Copied', ariaL
           ? <span className="sr-only" aria-live="polite">{copied ? copiedLabel : ''}</span>
           : <span aria-live="polite">{copied ? copiedLabel : label}</span>}
       </button>
-    </>
+      {error && !onError && <span className="text-xs text-red-400">{error}</span>}
+    </span>
   )
 }
 

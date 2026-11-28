@@ -11,7 +11,9 @@ const meta: Meta<typeof FleetGraph> = {
   decorators: [
     (Story) => (
       <ReactFlowProvider>
-        <Story />
+        <div className="p-4" style={{ minHeight: 680 }}>
+          <Story />
+        </div>
       </ReactFlowProvider>
     ),
   ],

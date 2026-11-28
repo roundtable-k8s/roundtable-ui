@@ -66,8 +66,8 @@ describe('KnightCard', () => {
 
   it('renders ready state', () => {
     render(<KnightCard knight={mockKnight} />)
-    // 'Ready' appears in both the readiness cell and the phase badge
-    expect(screen.getAllByText('Ready').length).toBeGreaterThan(0)
+    // the phase pill is hidden beside 'Online'; only the readiness tile says Ready
+    expect(screen.getAllByText('Ready')).toHaveLength(1)
   })
 
   it('renders not ready state when knight is not ready', () => {
@@ -238,11 +238,15 @@ describe('KnightCard', () => {
   })
 
   // New CRD parity tests
-  it('renders phase badge when phase is provided', () => {
+  it('hides the Ready phase pill beside Online', () => {
     const { container } = render(<KnightCard knight={mockKnight} />)
-    const badge = container.querySelector('.bg-green-500\\/20')
-    expect(badge).toBeInTheDocument()
-    expect(badge!.textContent).toBe('Ready')
+    expect(container.querySelector('.bg-green-500\\/20')).not.toBeInTheDocument()
+  })
+
+  it('shows a phase pill in words when it adds information', () => {
+    render(<KnightCard knight={{ ...mockKnight, phase: 'PartiallySucceeded' }} />)
+    const pill = screen.getByText('Partially succeeded')
+    expect(pill).toHaveAttribute('title', 'PartiallySucceeded')
   })
 
   it('renders Degraded phase with yellow styling', () => {

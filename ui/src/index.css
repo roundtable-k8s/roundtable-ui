@@ -24,6 +24,10 @@
 }
 
 @layer base {
+  /* Native scrollbars, select menus and date inputs follow the dark theme. */
+  :root {
+    color-scheme: dark;
+  }
   body {
     @apply bg-roundtable-navy min-h-screen;
   }

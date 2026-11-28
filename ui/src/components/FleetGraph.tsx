@@ -396,7 +396,7 @@ export function FleetGraph({ knights, events, connected, knightStatuses = NO_STA
   // Empty state
   if (knights.length === 0) {
     return (
-      <div className="w-full h-[500px] bg-roundtable-navy rounded-xl border border-roundtable-steel overflow-hidden flex items-center justify-center">
+      <div className="w-full h-[600px] min-h-[480px] bg-roundtable-navy rounded-xl border border-roundtable-steel overflow-hidden flex items-center justify-center">
         <div className="text-center">
           <p className="text-gray-500 mb-2">No knights in fleet</p>
           <p className="text-xs text-gray-600">Waiting for knight data...</p>
@@ -406,7 +406,7 @@ export function FleetGraph({ knights, events, connected, knightStatuses = NO_STA
   }
 
   return (
-    <div className="w-full h-[500px] bg-roundtable-navy rounded-xl border border-roundtable-steel overflow-hidden">
+    <div className="w-full h-[600px] min-h-[480px] bg-roundtable-navy rounded-xl border border-roundtable-steel overflow-hidden">
       <ReactFlow
         nodes={nodes}
         edges={visibleEdges}

@@ -17,7 +17,7 @@ export interface InputClassOptions {
 
 /** Class string shared by every text input, textarea and select. */
 export function inputClass({ invalid = false, tone = 'default', size = 'md' }: InputClassOptions = {}): string {
-  const border = invalid ? 'border-red-500/60' : tone === 'indigo' ? 'border-indigo-500/30' : 'border-roundtable-steel'
+  const border = invalid ? 'border-red-500/60' : tone === 'indigo' ? 'border-indigo-400/60' : 'border-roundtable-steel'
   const focus = tone === 'indigo' ? 'focus:border-indigo-500/50' : 'focus:border-roundtable-gold/50'
   return `w-full px-3 py-2 bg-roundtable-navy border ${border} rounded-lg text-white placeholder-gray-500 focus:outline-none ${focus}${size === 'sm' ? ' text-sm' : ''}`
 }
