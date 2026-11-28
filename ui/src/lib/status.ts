@@ -67,3 +67,41 @@ export const KNIGHT_STATUS_DOT: Record<string, string> = {
   busy: 'bg-blue-500',
   'scaled-to-zero': 'bg-gray-500',
 }
+
+export interface KnightDisplayStatus {
+  /** The one status label, sentence case. */
+  label: string
+  /** Tailwind background class for the dot. */
+  dot: string
+  /** Only busy or starting knights pulse. */
+  pulse: boolean
+  /** Whether the phase pill adds anything the label does not say. */
+  showPhase: boolean
+  /** Label text colour class. */
+  text: string
+}
+
+/**
+ * One display status for a knight card: suspended on purpose, then scaled to
+ * zero, then the reported status. The phase pill is kept only for phases that
+ * add information (Degraded, Provisioning...), never "Suspended" next to a
+ * label that already explains it, nor a phase equal to the label.
+ */
+export function knightDisplayStatus(k: { status: string; phase?: string; suspended?: boolean }): KnightDisplayStatus {
+  const phaseAdds = (label: string) =>
+    !!k.phase && k.phase !== 'Suspended' && k.phase.toLowerCase() !== label.toLowerCase()
+  if (k.suspended) {
+    return { label: 'Suspended', dot: 'bg-red-500', pulse: false, showPhase: phaseAdds('Suspended'), text: 'text-red-400 font-semibold' }
+  }
+  if (k.status === 'scaled-to-zero') {
+    return { label: 'Scaled to zero', dot: KNIGHT_STATUS_DOT['scaled-to-zero'], pulse: false, showPhase: phaseAdds('Scaled to zero'), text: 'text-gray-400' }
+  }
+  const label = k.status ? k.status.charAt(0).toUpperCase() + k.status.slice(1) : 'Unknown'
+  return {
+    label,
+    dot: KNIGHT_STATUS_DOT[k.status] ?? 'bg-gray-500',
+    pulse: k.status === 'busy' || k.status === 'starting',
+    showPhase: !!k.phase && k.phase.toLowerCase() !== k.status.toLowerCase(),
+    text: 'text-gray-400',
+  }
+}

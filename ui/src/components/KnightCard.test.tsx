@@ -61,7 +61,7 @@ describe('KnightCard', () => {
 
   it('renders knight status', () => {
     render(<KnightCard knight={mockKnight} />)
-    expect(screen.getByText('online')).toBeInTheDocument()
+    expect(screen.getByText('Online')).toBeInTheDocument()
   })
 
   it('renders ready state', () => {
@@ -100,13 +100,13 @@ describe('KnightCard', () => {
   it('handles offline status', () => {
     const offlineKnight = { ...mockKnight, status: 'offline' as const }
     render(<KnightCard knight={offlineKnight} />)
-    expect(screen.getByText('offline')).toBeInTheDocument()
+    expect(screen.getByText('Offline')).toBeInTheDocument()
   })
 
   it('handles starting status', () => {
     const startingKnight = { ...mockKnight, status: 'starting' as const }
     render(<KnightCard knight={startingKnight} />)
-    expect(screen.getByText('starting')).toBeInTheDocument()
+    expect(screen.getByText('Starting')).toBeInTheDocument()
   })
 
   it('calls onClick when card is clicked', async () => {
@@ -253,21 +253,39 @@ describe('KnightCard', () => {
     expect(badge).toBeInTheDocument()
   })
 
-  it('renders Suspended phase badge', () => {
-    const suspendedKnight = { ...mockKnight, phase: 'Suspended' }
-    render(<KnightCard knight={suspendedKnight} />)
-    expect(screen.getByText('Suspended')).toBeInTheDocument()
-  })
-
-  it('shows suspended overlay when knight is suspended', () => {
-    const suspendedKnight = { ...mockKnight, suspend: true }
-    render(<KnightCard knight={suspendedKnight} />)
-    expect(screen.getByText('SUSPENDED')).toBeInTheDocument()
-  })
-
-  it('does not show suspended overlay when knight is not suspended', () => {
-    render(<KnightCard knight={mockKnight} />)
+  it('shows one red Suspended label when the knight is suspended', () => {
+    render(<KnightCard knight={{ ...mockKnight, suspend: true, phase: 'Suspended' }} />)
+    expect(screen.getAllByText('Suspended')).toHaveLength(1)
     expect(screen.queryByText('SUSPENDED')).not.toBeInTheDocument()
+    expect(screen.getByTestId('knight-status-dot')).toHaveClass('bg-red-500')
+  })
+
+  it('does not show Suspended when the knight is not suspended', () => {
+    render(<KnightCard knight={mockKnight} />)
+    expect(screen.queryByText('Suspended')).not.toBeInTheDocument()
+  })
+
+  it('says "Scaled to zero" once, with a steady dot, no Suspended pill and an Asleep tile', () => {
+    render(<KnightCard knight={{ ...mockKnight, status: 'scaled-to-zero', ready: false, phase: 'Suspended' }} />)
+    expect(screen.getAllByText('Scaled to zero')).toHaveLength(1)
+    expect(screen.queryByText('Suspended')).not.toBeInTheDocument()
+    expect(screen.queryByText('Not Ready')).not.toBeInTheDocument()
+    expect(screen.getByText('Asleep')).toBeInTheDocument()
+    expect(screen.getByTestId('knight-status-dot')).not.toHaveClass('animate-pulse')
+  })
+
+  it('pulses the dot only while busy or starting', () => {
+    const { rerender } = render(<KnightCard knight={mockKnight} />)
+    expect(screen.getByTestId('knight-status-dot')).not.toHaveClass('animate-pulse')
+    rerender(<KnightCard knight={{ ...mockKnight, status: 'busy' }} />)
+    expect(screen.getByTestId('knight-status-dot')).toHaveClass('animate-pulse')
+  })
+
+  it('keeps the runtime badge in the status area, not absolutely positioned', () => {
+    render(<KnightCard knight={mockKnight} />)
+    const badge = screen.getByText('deployment')
+    expect(screen.getByTestId('knight-status-area')).toContainElement(badge)
+    expect(badge.className).not.toContain('absolute')
   })
 
   it('renders runtime badge for deployment', () => {
@@ -324,7 +342,7 @@ describe('KnightCard', () => {
     // Unknown knights fall back to a config title equal to the name,
     // so 'minimal' renders twice (name + title)
     expect(screen.getAllByText('minimal').length).toBeGreaterThan(0)
-    expect(screen.queryByText('SUSPENDED')).not.toBeInTheDocument()
+    expect(screen.queryByText('Suspended')).not.toBeInTheDocument()
   })
 
   describe('agent card (#243)', () => {
@@ -343,7 +361,7 @@ describe('KnightCard', () => {
 
     it('marks a knight suspended from its card', () => {
       render(<KnightCard knight={{ ...mockKnight, name: 'patsy' }} card={patsyCard} />)
-      expect(screen.getByText('SUSPENDED')).toBeInTheDocument()
+      expect(screen.getByText('Suspended')).toBeInTheDocument()
       expect(screen.getByText('Vault keeper: files notes and briefings.')).toBeInTheDocument()
       expect(screen.queryByTestId('card-state')).not.toBeInTheDocument()
     })

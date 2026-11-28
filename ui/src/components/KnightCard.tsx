@@ -1,10 +1,10 @@
 import { activatable, FOCUS_RING } from '../lib/activatable'
-import { Shield, Wifi, WifiOff, RotateCw, Cpu, CheckCircle, XCircle, DollarSign } from 'lucide-react'
+import { Shield, Wifi, WifiOff, Moon, RotateCw, Cpu, CheckCircle, XCircle, DollarSign } from 'lucide-react'
 import type { Knight } from '../hooks/useFleet'
 import { getKnightConfig } from '../lib/knights'
 import { formatAge, formatRelativeTime } from '../lib/format'
 import { ReplicaDots } from './ReplicaDots'
-import { phaseColor, KNIGHT_STATUS_DOT } from '../lib/status'
+import { phaseColor, knightDisplayStatus } from '../lib/status'
 import { cardLoad, type CardEntry } from '../lib/cards'
 import { sanitizeText } from '../lib/untrusted'
 import { TableBadge } from './ui'
@@ -92,6 +92,8 @@ export function KnightCard({ knight, onClick, activity, card, showTable, queue }
     : null
   const suspended = knight.suspend || card?.card.roundtable.suspended === true
   const description = card?.card.description
+  const display = knightDisplayStatus({ status: knight.status, phase: knight.phase, suspended })
+  const asleep = !suspended && knight.status === 'scaled-to-zero' && !knight.ready
 
   return (
     <div
@@ -99,29 +101,11 @@ export function KnightCard({ knight, onClick, activity, card, showTable, queue }
       aria-label={`Open ${knight.name} details`}
       className={`bg-roundtable-slate border border-roundtable-steel rounded-xl p-5 hover:border-roundtable-gold/30 transition-all cursor-pointer group relative ${FOCUS_RING}`}
     >
-      {/* Suspended overlay */}
-      {suspended && (
-        <div className="absolute top-2 left-2 bg-red-500 text-white text-xs font-bold px-2 py-1 rounded-md shadow-lg z-10">
-          SUSPENDED
-        </div>
-      )}
-
-      {/* Runtime badge */}
-      {knight.runtime && (
-        <div className={`absolute top-2 right-2 text-xs font-medium px-2 py-1 rounded-md border ${
-          knight.runtime === 'sandbox' 
-            ? 'bg-purple-500/20 text-purple-400 border-purple-500/30' 
-            : 'bg-blue-500/20 text-blue-400 border-blue-500/30'
-        }`}>
-          {knight.runtime}
-        </div>
-      )}
-
       <div className="flex items-start justify-between mb-4">
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 min-w-0">
           <span className="text-2xl">{config.emoji}</span>
-          <div>
-            <h3 className="font-bold text-white capitalize">{knight.name}</h3>
+          <div className="min-w-0">
+            <h3 className="font-bold text-white capitalize break-words">{knight.name}</h3>
             {showTable && <TableBadge table={knight.table} />}
             <p className={`text-sm ${config.color}`}>{config.title}</p>
             {modelShortName && (
@@ -132,18 +116,29 @@ export function KnightCard({ knight, onClick, activity, card, showTable, queue }
             )}
           </div>
         </div>
-        <div className="flex flex-col items-end gap-1">
+        <div className="flex flex-col items-end gap-1 shrink-0 max-w-[50%]" data-testid="knight-status-area">
           <div className="flex items-center gap-2">
-            <span className={`w-2.5 h-2.5 rounded-full ${KNIGHT_STATUS_DOT[knight.status]} animate-pulse`} />
-            <span className="text-xs text-gray-400 capitalize">{knight.status === 'scaled-to-zero' ? 'scaled to zero' : knight.status}</span>
+            <span data-testid="knight-status-dot" className={`w-2.5 h-2.5 rounded-full ${display.dot} ${display.pulse ? 'animate-pulse' : ''}`} />
+            <span className={`text-xs ${display.text}`}>{display.label}</span>
           </div>
-          {knight.phase && (
-            <span className={`text-xs px-2 py-0.5 rounded border ${phaseColor(knight.phase)}`}>
-              {knight.phase}
-            </span>
-          )}
-          {card && !suspended && <CardStateBadge card={card} fallbackMax={knight.concurrency} />}
-          {knight.isolation && <IsolationBadge isolation={knight.isolation} />}
+          <div className="flex flex-wrap justify-end gap-1">
+            {knight.runtime && (
+              <span className={`text-xs font-medium px-2 py-0.5 rounded border ${
+                knight.runtime === 'sandbox'
+                  ? 'bg-purple-500/20 text-purple-400 border-purple-500/30'
+                  : 'bg-blue-500/20 text-blue-400 border-blue-500/30'
+              }`}>
+                {knight.runtime}
+              </span>
+            )}
+            {knight.phase && display.showPhase && (
+              <span className={`text-xs px-2 py-0.5 rounded border ${phaseColor(knight.phase)}`}>
+                {knight.phase}
+              </span>
+            )}
+            {card && !suspended && <CardStateBadge card={card} fallbackMax={knight.concurrency} />}
+            {knight.isolation && <IsolationBadge isolation={knight.isolation} />}
+          </div>
         </div>
       </div>
 
@@ -160,9 +155,9 @@ export function KnightCard({ knight, onClick, activity, card, showTable, queue }
       <div className="grid grid-cols-3 gap-3 text-center">
         <div className="bg-roundtable-navy/50 rounded-lg p-2">
           <div className="flex items-center justify-center gap-1 text-gray-400 mb-1">
-            {knight.ready ? <Wifi className="w-3 h-3" /> : <WifiOff className="w-3 h-3" />}
+            {knight.ready ? <Wifi className="w-3 h-3" /> : asleep ? <Moon className="w-3 h-3" /> : <WifiOff className="w-3 h-3" />}
           </div>
-          <p className="text-xs text-gray-400">{knight.ready ? 'Ready' : 'Not Ready'}</p>
+          <p className="text-xs text-gray-400">{knight.ready ? 'Ready' : asleep ? 'Asleep' : 'Not Ready'}</p>
         </div>
         <div className="bg-roundtable-navy/50 rounded-lg p-2">
           <div className="flex items-center justify-center gap-1 text-gray-400 mb-1">
