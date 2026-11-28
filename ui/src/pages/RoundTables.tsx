@@ -122,6 +122,7 @@ export function RoundTablesPage() {
 
                   {/* Expand toggle */}
                   {hasDetail && (
+                    // eslint-disable-next-line no-restricted-syntax -- a disclosure header that expands the card
                     <button
                       onClick={() => toggleCard(rt.name)}
                       aria-expanded={expanded}

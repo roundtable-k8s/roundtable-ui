@@ -36,6 +36,7 @@ export function ChainCard({ chain, focused = false }: { chain: Chain; focused?: 
 
   return (
     <div ref={cardRef} className={`bg-roundtable-slate border rounded-xl overflow-hidden ${focused ? 'border-roundtable-gold/50' : 'border-roundtable-steel'}`}>
+      {/* eslint-disable-next-line no-restricted-syntax -- a clickable card header (disclosure) */}
       <button
         onClick={() => setExpanded(e => !e)}
         aria-expanded={expanded}
@@ -134,6 +135,7 @@ export function ChainCard({ chain, focused = false }: { chain: Chain; focused?: 
           {steps.length > 0 && <RunCostTable chain={view} />}
           {steps.length > 0 && (
             <div className="mt-3">
+              {/* eslint-disable-next-line no-restricted-syntax -- a disclosure header (Timeline) */}
               <button type="button" aria-expanded={showTimeline} onClick={() => setShowTimeline(v => !v)}
                 className="text-xs text-gray-400 hover:text-white flex items-center gap-1">
                 {showTimeline ? <ChevronDown className="w-3 h-3" /> : <ChevronRight className="w-3 h-3" />}
@@ -152,6 +154,7 @@ export function ChainCard({ chain, focused = false }: { chain: Chain; focused?: 
             {steps.map(step => {
               const cfg = getKnightConfig(step.knight)
               return (
+                // eslint-disable-next-line no-restricted-syntax -- a step filter chip toggle (aria-pressed)
                 <button key={step.name}
                   onClick={() => setSelectedStep(selectedStep === step.name ? null : step.name)}
                   aria-pressed={selectedStep === step.name}

@@ -2,7 +2,7 @@ import { apiGet, apiGetText, ApiError } from '../lib/api'
 import { formatDay, formatNumber } from '../lib/format'
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { BookOpen, Calendar, FileText, ChevronLeft, ChevronRight, Clock } from 'lucide-react'
-import { Spinner, EmptyState, PageHeader, ErrorBanner } from '../components/ui'
+import { Spinner, EmptyState, PageHeader, ErrorBanner, Button } from '../components/ui'
 import { SafeMarkdown } from '../components/SafeMarkdown'
 import { useVisibleInterval } from '../hooks/useVisibleInterval'
 
@@ -143,6 +143,7 @@ export function BriefingsPage() {
             )}
             <div className="space-y-1 max-h-[70vh] overflow-y-auto">
               {briefings.map((b) => (
+                // eslint-disable-next-line no-restricted-syntax -- a selectable list row
                 <button
                   key={entryKey(b)}
                   onClick={() => setSelected(b)}
@@ -181,14 +182,15 @@ export function BriefingsPage() {
             <div>
               {/* Date navigation */}
               <div className="flex items-center gap-3 mb-4">
-                <button
+                <Button
+                  tone="ghost"
+                  size="icon"
                   onClick={() => older && setSelected(older)}
                   disabled={!older}
-                  className="p-2 rounded-lg hover:bg-roundtable-steel/50 text-gray-400 hover:text-white transition-colors disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:bg-transparent disabled:hover:text-gray-400"
                   title="Older briefing"
                 >
                   <ChevronLeft className="w-5 h-5" />
-                </button>
+                </Button>
                 
                 <div className="flex items-center gap-3 flex-1">
                   <Calendar className="w-5 h-5 text-roundtable-gold" />
@@ -197,14 +199,15 @@ export function BriefingsPage() {
                   </h2>
                 </div>
                 
-                <button
+                <Button
+                  tone="ghost"
+                  size="icon"
                   onClick={() => newer && setSelected(newer)}
                   disabled={!newer}
-                  className="p-2 rounded-lg hover:bg-roundtable-steel/50 text-gray-400 hover:text-white transition-colors disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:bg-transparent disabled:hover:text-gray-400"
                   title="Newer briefing"
                 >
                   <ChevronRight className="w-5 h-5" />
-                </button>
+                </Button>
               </div>
 
               {/* Metadata bar */}
@@ -237,12 +240,9 @@ export function BriefingsPage() {
                 ) : contentError ? (
                   <div className="space-y-4">
                     <ErrorBanner>Failed to load briefing: {contentError.message}</ErrorBanner>
-                    <button
-                      onClick={() => setRetryCount((n) => n + 1)}
-                      className="px-3 py-1.5 rounded-lg text-sm bg-roundtable-steel/50 text-gray-300 hover:text-white transition-colors"
-                    >
+                    <Button onClick={() => setRetryCount((n) => n + 1)}>
                       Retry
-                    </button>
+                    </Button>
                   </div>
                 ) : (
                   <div className="prose prose-invert prose-sm max-w-none 

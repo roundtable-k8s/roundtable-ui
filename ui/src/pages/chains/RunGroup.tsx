@@ -1,3 +1,4 @@
+import { Button } from '../../components/ui'
 import { apiGet } from '../../lib/api'
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { ChevronDown, ChevronRight, Repeat } from 'lucide-react'
@@ -73,6 +74,7 @@ export function RunGroup({ group, focusChain, focusDetail, refreshToken }: {
 
   return (
     <section aria-label={`runs of ${group.template}`} className="bg-roundtable-slate border border-roundtable-steel rounded-xl overflow-hidden">
+      {/* eslint-disable-next-line no-restricted-syntax -- a clickable group header (disclosure) */}
       <button
         type="button"
         onClick={() => setOpen(o => !o)}
@@ -94,14 +96,9 @@ export function RunGroup({ group, focusChain, focusDetail, refreshToken }: {
             <ChainCard key={`${c.namespace}/${c.name}`} chain={c} focused={c.name === focusChain} />
           ))}
           {loaded && remaining > 0 && (
-            <button
-              type="button"
-              onClick={() => load(runs.length, GROUP_PAGE_SIZE)}
-              disabled={loading}
-              className="text-xs px-3 py-1.5 rounded-lg border border-roundtable-steel text-gray-300 hover:text-white hover:border-gray-500 disabled:opacity-50"
-            >
+            <Button size="sm" onClick={() => load(runs.length, GROUP_PAGE_SIZE)} disabled={loading}>
               {loading ? 'Loading…' : `Load more (${remaining} more)`}
-            </button>
+            </Button>
           )}
         </div>
       )}

@@ -69,6 +69,7 @@ export function FanOutProgress({ step }: { step: ChainStep & { fanOut: ChainFanO
   ].join(' · ')
   return (
     <div>
+      {/* eslint-disable-next-line no-restricted-syntax -- a disclosure header that expands the step items */}
       <button
         type="button"
         onClick={() => setOpen(o => !o)}

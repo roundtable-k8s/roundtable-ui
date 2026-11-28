@@ -7,7 +7,7 @@ import { useMissions } from '../hooks/useMissions'
 import { MissionCard } from '../components/MissionCard'
 import { MissionPhaseBadge } from '../components/MissionPhaseBadge'
 import { MissionWizard } from './MissionWizard'
-import { PageHeader, RefreshButton, StatCard, ListState } from '../components/ui'
+import { PageHeader, RefreshButton, StatCard, ListState, Button } from '../components/ui'
 import { countLabel, formatCost } from '../lib/format'
 
 const PHASE_FILTERS = [
@@ -55,13 +55,10 @@ export function MissionsPage() {
     <div>
       {/* Header */}
       <PageHeader icon={Target} title="Missions" subtitle={loading || (error && missions.length === 0) ? undefined : countLabel(filteredMissions.length, missions.length, 'missions')}>
-        <button
-          onClick={() => setShowWizard(true)}
-          className="flex items-center gap-2 px-3 py-1.5 text-sm bg-roundtable-gold/20 border border-roundtable-gold/30 text-roundtable-gold rounded-lg hover:bg-roundtable-gold/30 transition-colors"
-        >
+        <Button tone="gold" onClick={() => setShowWizard(true)}>
           <Plus className="w-4 h-4" />
           New Mission
-        </button>
+        </Button>
         <RefreshButton onClick={refresh} loading={loading} />
       </PageHeader>
 
@@ -87,6 +84,7 @@ export function MissionsPage() {
           <span className="text-xs text-gray-500">Phase:</span>
           <div className="flex flex-wrap gap-2">
             {PHASE_FILTERS.map((phase) => (
+              // eslint-disable-next-line no-restricted-syntax -- a phase filter chip toggle (aria-pressed)
               <button
                 key={phase}
                 onClick={() => setPhaseFilter(phase)}
@@ -106,14 +104,15 @@ export function MissionsPage() {
         {/* Active Filters Count */}
         {(phaseFilter !== 'All') && (
           <div className="ml-auto">
-            <button
+            <Button
+              tone="ghost"
+              size="sm"
               onClick={() => {
                 setPhaseFilter('All')
               }}
-              className="text-xs text-gray-400 hover:text-roundtable-gold transition-colors"
             >
               Clear filters ({filteredMissions.length} shown)
-            </button>
+            </Button>
           </div>
         )}
       </div>
@@ -125,14 +124,15 @@ export function MissionsPage() {
           <div className="text-center py-12">
             <Filter className="w-12 h-12 text-gray-600 mx-auto mb-3" />
             <p className="text-gray-500">No missions match your filters.</p>
-            <button
+            <Button
+              tone="link"
+              className="mt-2"
               onClick={() => {
                 setPhaseFilter('All')
               }}
-              className="text-sm text-roundtable-gold hover:text-yellow-300 mt-2"
             >
               Clear filters
-            </button>
+            </Button>
           </div>
         )}
 

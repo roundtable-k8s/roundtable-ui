@@ -3,7 +3,7 @@ import { useTables } from '../hooks/useTables'
 import { validateMissionForm, firstInvalidStep, stepOfField } from '../lib/missionForm'
 import { Target, Plus, X, ArrowLeft, Rocket, Brain, Settings } from 'lucide-react'
 import { apiPost } from '../lib/api'
-import { Modal, ErrorBanner, Field, TextInput, TextArea, SelectInput } from '../components/ui'
+import { Modal, ErrorBanner, Field, TextInput, TextArea, SelectInput, Button } from '../components/ui'
 
 interface MissionForm {
   name: string
@@ -165,6 +165,7 @@ export function MissionWizard({ onClose, onCreated }: MissionWizardProps) {
             const blocked = invalidStep >= 0 && i > invalidStep
             return (
               <li key={s.title} className="flex-1">
+                {/* eslint-disable-next-line no-restricted-syntax -- a step-indicator tab, not an action button */}
                 <button
                   type="button"
                   onClick={() => setStep(i)}
@@ -308,21 +309,18 @@ export function MissionWizard({ onClose, onCreated }: MissionWizardProps) {
                     className="flex-1"
                   />
                   {form.knights.length > 1 && (
-                    <button onClick={() => removeKnight(idx)} aria-label="Remove knight" className="text-gray-500 hover:text-red-400">
+                    <Button tone="ghost" size="icon" onClick={() => removeKnight(idx)} aria-label="Remove knight">
                       <X className="w-4 h-4" />
-                    </button>
+                    </Button>
                   )}
                 </div>
                   {fieldError(`knights.${idx}`)}
                 </div>
               ))}
               {shown('knights') && <p id="wiz-err-knights" className="text-xs text-red-400">{errors.knights}</p>}
-              <button
-                onClick={addKnight}
-                className="flex items-center gap-1 text-sm text-roundtable-gold hover:text-yellow-300"
-              >
+              <Button tone="link" onClick={addKnight}>
                 <Plus className="w-4 h-4" /> Add Knight
-              </button>
+              </Button>
             </>
           )}
 
@@ -537,31 +535,28 @@ export function MissionWizard({ onClose, onCreated }: MissionWizardProps) {
 
         {/* Footer */}
         <div className="flex items-center justify-between p-6 border-t border-roundtable-steel">
-          <button
-            onClick={() => step > 0 ? setStep(step - 1) : onClose()}
-            className="flex items-center gap-1 text-sm text-gray-400 hover:text-white"
-          >
+          <Button tone="ghost" onClick={() => step > 0 ? setStep(step - 1) : onClose()}>
             <ArrowLeft className="w-4 h-4" />
             {step > 0 ? 'Back' : 'Cancel'}
-          </button>
+          </Button>
 
           {step < 3 ? (
-            <button
+            <Button
+              tone="gold"
               onClick={() => setStep(step + 1)}
               disabled={!steps[step].valid}
-              className="px-4 py-2 bg-roundtable-gold/20 border border-roundtable-gold/30 text-roundtable-gold rounded-lg text-sm font-medium hover:bg-roundtable-gold/30 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               Next
-            </button>
+            </Button>
           ) : (
-            <button
+            <Button
+              tone="gold"
               onClick={handleSubmit}
               disabled={submitting || invalidStep >= 0}
-              className="flex items-center gap-2 px-4 py-2 bg-roundtable-gold/20 border border-roundtable-gold/30 text-roundtable-gold rounded-lg text-sm font-medium hover:bg-roundtable-gold/30 disabled:opacity-50"
             >
               <Rocket className="w-4 h-4" />
               {submitting ? 'Dispatching...' : 'Dispatch Mission'}
-            </button>
+            </Button>
           )}
         </div>
     </Modal>

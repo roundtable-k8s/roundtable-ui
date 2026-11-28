@@ -1,7 +1,7 @@
 import { BarChart3 } from 'lucide-react'
 import type { KnightSessionStats } from '../../hooks/useKnightSession'
 import type { Knight } from '../../hooks/useFleet'
-import { StatCard } from '../../components/ui'
+import { StatCard, Button } from '../../components/ui'
 import { formatCost, formatNumber } from '../../lib/format'
 
 interface Props {
@@ -37,10 +37,9 @@ export function KnightStatsBar({ stats, selectedKnight, knights, config, onFleet
         <StatCard label="Tokens" value={formatNumber(stats.session.tokens.total)} />
         <StatCard label="Cost" value={formatCost(stats.session.cost)} color="text-roundtable-gold" />
         <div className="bg-roundtable-slate border border-roundtable-steel rounded-lg p-3 flex items-center justify-center">
-          <button onClick={onFleetComparison}
-            className="text-xs text-gray-400 hover:text-roundtable-gold flex items-center gap-1">
+          <Button tone="ghost" size="sm" onClick={onFleetComparison}>
             <BarChart3 className="w-4 h-4" /> Fleet Comparison
-          </button>
+          </Button>
         </div>
       </div>
     )}

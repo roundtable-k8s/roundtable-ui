@@ -12,7 +12,7 @@ import { isFinalStatus, type GatewayTask, type PullRequestRef } from '../lib/gat
 import { taskRows, type TableInfo } from '../lib/tables'
 import { useToast } from '../components/Toast'
 import { TraceLink } from '../components/TraceLink'
-import { PageHeader, EmptyState, ErrorBanner, TableBadge, Badge } from '../components/ui'
+import { PageHeader, EmptyState, ErrorBanner, TableBadge, Badge, Button } from '../components/ui'
 import type { Tone } from '../lib/tone'
 import { formatTimestampOrDate, formatSecondsLadder } from '../lib/format'
 import { sanitizeText, safeUrl } from '../lib/untrusted'
@@ -257,13 +257,13 @@ export function TasksPage() {
                 placeholder={effective ? `Send a quest to ${config.emoji} ${effective} (${domain})...` : 'Waiting for fleet…'}
                 className="flex-1 min-w-0 bg-roundtable-navy border border-roundtable-steel rounded-lg px-4 py-2 text-white placeholder-gray-500 focus:border-roundtable-gold/50 focus:outline-none"
               />
-              <button
+              <Button
+                tone="gold"
                 onClick={dispatch}
                 disabled={dispatching || !task.trim() || !selected}
-                className="px-6 py-2 bg-roundtable-gold/20 hover:bg-roundtable-gold/30 border border-roundtable-gold/30 rounded-lg text-roundtable-gold font-medium transition-colors disabled:opacity-50"
               >
                 {dispatching ? '...' : 'Dispatch'}
-              </button>
+              </Button>
             </div>
           </div>
         </div>

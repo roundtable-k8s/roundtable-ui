@@ -255,9 +255,9 @@ export function RunHistory({ namespace, name, selected, onSelect }: {
               <td className="px-3 py-2">
                 <div className="flex flex-col items-start gap-1">
                   {r.run && r.resultAvailable ? (
-                    <button className="text-roundtable-gold hover:underline" onClick={() => onSelect(r.run!)} aria-label={`View result of ${r.run}`}>
+                    <Button tone="link" size="sm" onClick={() => onSelect(r.run!)} aria-label={`View result of ${r.run}`}>
                       View
-                    </button>
+                    </Button>
                   ) : <span className="text-gray-600">—</span>}
                   <TraceLink traceId={r.traceId} />
                 </div>
@@ -302,10 +302,12 @@ export function RunResultViewer({ namespace, name, run, onClose }: {
         </h3>
         <div className="flex items-center gap-2">
           <div role="group" aria-label="result format" className="inline-flex overflow-hidden rounded-lg border border-roundtable-steel text-xs">
+            {/* eslint-disable-next-line no-restricted-syntax -- a segmented toggle (Rendered/Raw) */}
             <button className={`px-3 py-1 ${!raw ? 'bg-roundtable-gold/20 text-roundtable-gold' : 'text-gray-400'}`} aria-pressed={!raw} onClick={() => setRaw(false)}>Rendered</button>
+            {/* eslint-disable-next-line no-restricted-syntax -- a segmented toggle (Rendered/Raw) */}
             <button className={`px-3 py-1 ${raw ? 'bg-roundtable-gold/20 text-roundtable-gold' : 'text-gray-400'}`} aria-pressed={raw} onClick={() => setRaw(true)}>Raw</button>
           </div>
-          <button onClick={onClose} className="text-gray-400 hover:text-white" aria-label="Close result"><X className="w-4 h-4" /></button>
+          <Button tone="ghost" size="icon" onClick={onClose} aria-label="Close result"><X className="w-4 h-4" /></Button>
         </div>
       </div>
       {error && <ErrorBanner>Failed to load the result: {sanitizeText(error)}</ErrorBanner>}
@@ -407,7 +409,9 @@ function ScheduleDetailBody({ namespace, name }: { namespace: string; name: stri
           <NextRuns namespace={data.namespace} name={data.name} suspended={data.suspended} />
           <ScheduleActions s={data} onChanged={refresh} onDeleted={() => navigate('/schedules')} />
           <div role="tablist" className="mb-4 flex border-b border-roundtable-steel">
+            {/* eslint-disable-next-line no-restricted-syntax -- a tab */}
             <button role="tab" aria-selected={tab === 'runs'} className={tabCls('runs')} onClick={() => setTab('runs')}>Run history</button>
+            {/* eslint-disable-next-line no-restricted-syntax -- a tab */}
             <button role="tab" aria-selected={tab === 'yaml'} className={tabCls('yaml')} onClick={() => setTab('yaml')}>YAML</button>
           </div>
           {tab === 'runs' && (

@@ -49,6 +49,7 @@ export function KnightPicker(p: Props) {
 
       <div className="flex rounded-lg border border-roundtable-steel overflow-hidden">
         {(['timeline', 'tree', 'tools'] as const).map(v => (
+          // eslint-disable-next-line no-restricted-syntax -- a segmented view tab
           <button key={v} onClick={() => p.onViewChange(v)}
             className={`px-4 py-2 text-sm font-medium transition-colors ${
               view === v ? 'bg-roundtable-gold/20 text-roundtable-gold' : 'bg-roundtable-slate text-gray-400 hover:text-white'

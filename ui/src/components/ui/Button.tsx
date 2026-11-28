@@ -2,19 +2,22 @@ import type { ButtonHTMLAttributes, ReactNode } from 'react'
 import { Link, type LinkProps } from 'react-router-dom'
 import { Modal } from './index'
 
-export type ButtonTone = 'gold' | 'gray' | 'red' | 'green' | 'amber'
-export type ButtonSize = 'sm' | 'md'
+export type ButtonTone = 'gold' | 'gray' | 'red' | 'green' | 'amber' | 'ghost' | 'link'
+export type ButtonSize = 'sm' | 'md' | 'icon'
 
-const BASE = 'inline-flex items-center rounded-lg border font-medium transition-colors disabled:opacity-50'
+const BASE = 'inline-flex items-center rounded-lg border font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-roundtable-gold/50'
 const SIZES: Record<ButtonSize, string> = {
   sm: 'gap-1 px-2 py-1 text-xs',
   md: 'gap-1.5 px-3 py-1.5 text-sm',
+  icon: 'p-2 text-sm',
 }
 const TONES: Record<ButtonTone, string> = {
   gold: 'border-roundtable-gold/30 bg-roundtable-gold/10 text-roundtable-gold hover:bg-roundtable-gold/20',
   gray: 'border-roundtable-steel bg-roundtable-navy text-gray-300 hover:text-white',
   red: 'border-red-500/30 bg-red-500/10 text-red-300 hover:bg-red-500/20',
   green: 'border-green-500/30 bg-green-500/10 text-green-300 hover:bg-green-500/20',
+  ghost: 'border-transparent text-gray-400 hover:text-white',
+  link: 'border-transparent text-roundtable-gold hover:underline',
   amber: 'border-amber-500/30 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20',
 }
 

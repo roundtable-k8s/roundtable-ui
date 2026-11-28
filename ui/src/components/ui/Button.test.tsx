@@ -15,6 +15,12 @@ describe('Button', () => {
     render(<Button tone={tone}>x</Button>)
     expect(screen.getByRole('button').className).toContain(cls)
   })
+  it('ghost and link tones are borderless; icon size is square padded', () => {
+    render(<><Button tone="ghost">g</Button><Button tone="link">l</Button><Button size="icon" aria-label="x" /></>)
+    expect(screen.getByRole('button', { name: 'g' }).className).toContain('border-transparent')
+    expect(screen.getByRole('button', { name: 'l' }).className).toContain('hover:underline')
+    expect(screen.getByRole('button', { name: 'x' }).className).toContain('p-2')
+  })
   it('LinkButton renders a link', () => {
     render(<MemoryRouter><LinkButton to="/a" tone="gold">Open</LinkButton></MemoryRouter>)
     expect(screen.getByRole('link', { name: 'Open' })).toHaveAttribute('href', '/a')

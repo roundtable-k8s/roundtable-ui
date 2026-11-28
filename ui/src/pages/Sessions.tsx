@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { TreePine, ServerOff } from 'lucide-react'
 import { buildKnightConfigFromFleet } from '../lib/knights'
 import { useFleet } from '../hooks/useFleet'
-import { Spinner, ErrorBanner, EmptyState, PageHeader, RefreshButton } from '../components/ui'
+import { Spinner, ErrorBanner, EmptyState, PageHeader, RefreshButton, Button } from '../components/ui'
 import { sanitizeText } from '../lib/untrusted'
 import { useSessionData } from './sessions/useSessionData'
 import { KnightPicker } from './sessions/KnightPicker'
@@ -32,7 +32,7 @@ export function PodGoneNotice({ pod, onBack }: { pod: string; onBack?: () => voi
         </p>
       </div>
       {onBack && (
-        <button onClick={onBack} className="text-roundtable-gold hover:underline shrink-0">← Back to live</button>
+        <Button tone="link" size="sm" className="shrink-0" onClick={onBack}>← Back to live</Button>
       )}
     </div>
   )
@@ -71,7 +71,7 @@ export function SessionsPage() {
     return (
       <div className="space-y-3">
         <ErrorBanner>Could not load the fleet: {sanitizeText(fleetError)}</ErrorBanner>
-        <button onClick={refreshFleet} className="text-sm underline text-roundtable-gold hover:text-white">Retry</button>
+        <Button tone="link" onClick={refreshFleet}>Retry</Button>
       </div>
     )
   }
