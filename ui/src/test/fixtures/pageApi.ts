@@ -178,6 +178,38 @@ export function pageSessionStats(k: Knight) {
   }
 }
 
+/** Part 3 (#743): the manifest the ScheduleForm edit story is filled from (an API-managed schedule: the form refuses Git-managed ones). */
+export function pageScheduleManifest(s: Schedule = pageSchedules()[1]) {
+  return {
+    apiVersion: 'ai.roundtable.io/v1alpha1', kind: 'Trigger',
+    metadata: { name: s.name, namespace: s.namespace },
+    spec: {
+      roundTableRef: { name: s.table },
+      source: { schedule: { cron: s.cron, timeZone: s.timeZone } },
+      target: { chainRef: { name: s.target.chain ?? s.name } },
+      concurrency: { policy: 'Forbid' },
+    },
+  }
+}
+
+/** Part 3 (#743): the gateway's cron preview, the next five fire times from PAGE_NOW. */
+export function pageSchedulePreview() {
+  const times = [1, 2, 3, 4, 5].map((d) => {
+    const t = new Date(PAGE_NOW + (19 + 24 * (d - 1)) * 3600 * 1000).toISOString()
+    return { time: t, local: t.replace('T', ' ').replace(/:00\.000Z$/, ' UTC') }
+  })
+  return { times, timeZone: 'UTC' }
+}
+
+/** Part 3 (#743): endpoints of the form and live pages (MissionWizard, ScheduleForm, Tasks, Sessions, Chat, Live). */
+function formAndLiveRoutes(): StubRoutes {
+  return {
+    '/api/config': { json: { fleetPrefix: 'fleet-a', namespace: 'roundtable' } },
+    '/api/schedules/preview': () => ({ json: pageSchedulePreview() }),
+    '/api/tables': () => ({ json: { tables: TABLES.map((name, i) => ({ name, prefix: `fleet-${'ab'[i]}` })) } }),
+  }
+}
+
 
 // ---------- lists and details (part 2) ----------
 
@@ -245,7 +277,6 @@ export function pageGatewayRuns(): GatewayRun[] {
 /** Detail endpoints of every fixture mission and schedule, plus the list pages' extra endpoints. */
 function listAndDetailRoutes(): StubRoutes {
   const routes: StubRoutes = {
-    '/api/config': { json: {} },
     '/api/chain-groups': () => ({ json: pageChainGroups() }),
     '/api/triggers': () => ({ json: pageTriggers() }),
     '/api/queues/history': () => ({ json: pageQueueHistory() }),
@@ -260,7 +291,8 @@ function listAndDetailRoutes(): StubRoutes {
     routes[base] = () => ({ json: s })
     routes[`${base}/next`] = () => ({ json: { times: [1, 2, 3, 4, 5].map((d) => ({ time: ago(-68400 - (d - 1) * 86400), local: ago(-68400 - (d - 1) * 86400) })), timeZone: s.timeZone } })
     routes[`${base}/runs`] = () => ({ json: { runs: pageScheduleRuns() } })
-    routes[`${base}/manifest`] = { text: `apiVersion: ai.roundtable.io/v1alpha1\nkind: Trigger\nmetadata:\n  name: ${s.name}\n  namespace: ${s.namespace}\n` }
+    // ScheduleForm asks for ?format=json, ScheduleDetail shows the YAML text
+    routes[`${base}/manifest`] = (url: string) => url.includes('format=json') ? { json: pageScheduleManifest(s) } : { text: `apiVersion: ai.roundtable.io/v1alpha1\nkind: Trigger\nmetadata:\n  name: ${s.name}\n  namespace: ${s.namespace}\n` }
     for (const r of pageScheduleRuns().filter((r) => r.run)) {
       routes[`${base}/runs/${r.run}`] = () => ({ json: {
         schedule: s.name, target: 'tristan', run: r.run, phase: r.outcome === 'failed' ? 'Failed' : 'Succeeded', done: true,
@@ -274,6 +306,7 @@ function listAndDetailRoutes(): StubRoutes {
 /** Every endpoint the page stories request, answered with the fixture fleet. */
 export function loadedRoutes(): StubRoutes {
   return {
+    ...formAndLiveRoutes(),
     '/api/fleet': () => ({ json: pageKnights }),
     '/api/cards': () => ({ json: pageCards }),
     '/api/roundtables': () => ({ json: pageRoundTables }),
@@ -313,6 +346,7 @@ export function emptyRoutes(): StubRoutes {
     '/api/briefings': { json: [] },
     '/api/queues': { json: [] },
     '/api/chat/knights': { json: { knights: [] } },
+    '/api/tables': { json: { tables: [] } },
     '/api/chain-groups': { json: [] },
     '/api/triggers': { json: [] },
     '/api/queues/history': { json: [] },

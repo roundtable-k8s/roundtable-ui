@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import type { Decorator } from '@storybook/react'
 import { Route, Routes } from 'react-router-dom'
+import { ToastProvider } from '../components/Toast'
 import { WebSocketContext, type WebSocketState } from '../hooks/useWebSocket'
 import { installStubFetch, type StubRoutes } from './storyFetch'
 import { PAGE_NOW, pageRoutes, type PageState } from './fixtures/pageApi'
@@ -92,6 +93,7 @@ export function pageStory({ state, url = '/', path, routes, now = PAGE_NOW }: Pa
   const decorators: Decorator[] = [
     (Story) => (path ? <Routes><Route path={path} element={<Story />} /></Routes> : <Story />),
     (Story) => <StubbedFetch routes={stubRoutes}><Story /></StubbedFetch>,
+    (Story) => <ToastProvider><Story /></ToastProvider>,
     (Story) => <IdleSocket><Story /></IdleSocket>,
     (Story) => <FixedNow now={now}><Story /></FixedNow>,
   ]
