@@ -105,7 +105,8 @@ function collectTextBoxes() {
       ancestors.push(idOf(e))
       if (layer === -1 && isOverlay(e)) layer = idOf(e)
     }
-    items.push({ id: idOf(el), text: el.textContent, rect: { x: x1, y: y1, width: x2 - x1, height: y2 - y1 }, ancestors, layer })
+    const cls = (typeof el.className === 'string' ? el.className : '').split(/\s+/).filter(Boolean).slice(0, 4).join('.')
+    items.push({ id: idOf(el), desc: `${el.tagName.toLowerCase()}${cls ? '.' + cls : ''} <${el.parentElement.tagName.toLowerCase()}>`, text: el.textContent, rect: { x: x1, y: y1, width: x2 - x1, height: y2 - y1 }, ancestors, layer })
   }
   return items
 }
@@ -163,7 +164,8 @@ const RULES = {
   },
   async 'no-overlap'({ page }) {
     const items = await page.evaluate(collectTextBoxes)
-    return findOverlaps(items).map(([a, b]) => `"${label(a.text)}" overlaps "${label(b.text)}"`)
+    const box = (i) => `${i.desc} [${Math.round(i.rect.x)},${Math.round(i.rect.y)} ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}]`
+    return findOverlaps(items).map(([a, b]) => `"${label(a.text)}" overlaps "${label(b.text)}"` + (process.env.LAYOUT_CHECK_DEBUG ? ` :: ${box(a)} vs ${box(b)}` : ''))
   },
   async 'no-horizontal-overflow'({ page, width }) {
     const docWidth = await page.evaluate(() => Math.max(document.documentElement.scrollWidth, document.body.scrollWidth))

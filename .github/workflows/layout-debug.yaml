@@ -1,0 +1,16 @@
+name: layout-debug
+on:
+  push:
+    branches: [rt/725-story-layout-check]
+jobs:
+  debug:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22', cache: npm, cache-dependency-path: ui/package-lock.json }
+      - working-directory: ui
+        run: npm ci && npx playwright install --with-deps --only-shell chromium && npm run build-storybook
+      - working-directory: ui
+        run: LAYOUT_CHECK_DEBUG=1 npm run check:layout || true
