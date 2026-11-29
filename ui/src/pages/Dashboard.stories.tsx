@@ -2,12 +2,12 @@ import type { Meta, StoryObj } from '@storybook/react'
 import { DashboardPage } from './Dashboard'
 import { pageStory } from '../test/pageStory'
 
-const meta: Meta<typeof DashboardPage> = {
+const meta: Meta = {
   title: 'Pages/Dashboard',
   component: DashboardPage,
 }
 export default meta
-type Story = StoryObj<typeof DashboardPage>
+type Story = StoryObj
 
 export const Loaded: Story = pageStory({ state: 'loaded', url: '/' })
 export const Empty: Story = pageStory({ state: 'empty', url: '/' })
