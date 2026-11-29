@@ -20,10 +20,37 @@ function respond(reply: StubReply, signal?: AbortSignal | null): Promise<Respons
   return Promise.resolve(new Response(reply.body ?? '', { status: reply.status }))
 }
 
+/** Paths requested without a stub since the last `takeUnstubbedRequests()`; the story smoke test fails on any. */
+const unstubbed: string[] = []
+
+/** Returns and clears the requests no stub answered. */
+export function takeUnstubbedRequests(): string[] {
+  return unstubbed.splice(0)
+}
+
+/** A request no stub answers: recorded (the jsdom story test fails on it) and rejected, never sent to the network. */
+function unstubbedFetch(input: RequestInfo | URL): Promise<Response> {
+  const url = typeof input === 'string' ? input : input instanceof URL ? input.pathname + input.search : input.url
+  const path = url.split(/[?#]/, 1)[0]
+  unstubbed.push(path)
+  return Promise.reject(new TypeError(`story made an unstubbed request to ${path}; add it to stubFetch (.storybook/preview.tsx installs a loud default)`))
+}
+
+/** Global story decorator: every story starts with a fetch that fails loudly instead of reaching the network. */
+export const noNetwork: Decorator = (Story, context) => {
+  // Once per story: a re-render of this outer decorator must not undo the story's own stubFetch.
+  if (installedFor !== context.id) {
+    installedFor = context.id
+    window.fetch = unstubbedFetch as typeof fetch
+  }
+  return <Story />
+}
+let installedFor: string | undefined
+
 /**
  * Story decorator for components that fetch their own data: replaces window.fetch with a stub
  * answering `routes` (no network), and clears the shared polled-fetch cache so each story
- * starts from its own responses. Unlisted URLs answer 404.
+ * starts from its own responses. Unlisted URLs fail loudly (see `unstubbedFetch`).
  */
 export function stubFetch(routes: StubRoutes): Decorator {
   return (Story) => {
@@ -32,7 +59,7 @@ export function stubFetch(routes: StubRoutes): Decorator {
       const url = typeof input === 'string' ? input : input instanceof URL ? input.pathname + input.search : input.url
       const path = url.split(/[?#]/, 1)[0]
       const route = routes[path]
-      if (route === undefined) return respond({ status: 404, body: `no stub for ${path}` })
+      if (route === undefined) return unstubbedFetch(input)
       return respond(typeof route === 'function' ? route(url) : route, init?.signal)
     }) as typeof fetch
     return <Story />

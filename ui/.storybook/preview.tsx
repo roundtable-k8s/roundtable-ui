@@ -1,9 +1,11 @@
 import type { Preview } from '@storybook/react'
 import { MemoryRouter } from 'react-router-dom'
+import { noNetwork } from '../src/test/storyFetch'
 import '../src/index.css'
 
 const preview: Preview = {
   decorators: [
+    noNetwork,
     (Story) => (
       <MemoryRouter>
         <Story />

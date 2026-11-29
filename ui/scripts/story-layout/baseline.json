@@ -338,17 +338,7 @@
   {
    "story": "components-knightdetaildrawer--offline-knight",
    "width": 1280,
-   "rule": "console-error"
-  },
-  {
-   "story": "components-knightdetaildrawer--offline-knight",
-   "width": 1280,
    "rule": "contrast"
-  },
-  {
-   "story": "components-knightdetaildrawer--offline-knight",
-   "width": 360,
-   "rule": "console-error"
   },
   {
    "story": "components-knightdetaildrawer--offline-knight",
@@ -358,17 +348,7 @@
   {
    "story": "components-knightdetaildrawer--open",
    "width": 1280,
-   "rule": "console-error"
-  },
-  {
-   "story": "components-knightdetaildrawer--open",
-   "width": 1280,
    "rule": "contrast"
-  },
-  {
-   "story": "components-knightdetaildrawer--open",
-   "width": 360,
-   "rule": "console-error"
   },
   {
    "story": "components-knightdetaildrawer--open",
@@ -378,17 +358,7 @@
   {
    "story": "components-knightdetaildrawer--sandbox-knight",
    "width": 1280,
-   "rule": "console-error"
-  },
-  {
-   "story": "components-knightdetaildrawer--sandbox-knight",
-   "width": 1280,
    "rule": "contrast"
-  },
-  {
-   "story": "components-knightdetaildrawer--sandbox-knight",
-   "width": 360,
-   "rule": "console-error"
   },
   {
    "story": "components-knightdetaildrawer--sandbox-knight",
@@ -398,17 +368,7 @@
   {
    "story": "components-knightdetaildrawer--suspended-with-agent-card",
    "width": 1280,
-   "rule": "console-error"
-  },
-  {
-   "story": "components-knightdetaildrawer--suspended-with-agent-card",
-   "width": 1280,
    "rule": "contrast"
-  },
-  {
-   "story": "components-knightdetaildrawer--suspended-with-agent-card",
-   "width": 360,
-   "rule": "console-error"
   },
   {
    "story": "components-knightdetaildrawer--suspended-with-agent-card",
@@ -418,17 +378,7 @@
   {
    "story": "components-knightdetaildrawer--with-agent-card",
    "width": 1280,
-   "rule": "console-error"
-  },
-  {
-   "story": "components-knightdetaildrawer--with-agent-card",
-   "width": 1280,
    "rule": "contrast"
-  },
-  {
-   "story": "components-knightdetaildrawer--with-agent-card",
-   "width": 360,
-   "rule": "console-error"
   },
   {
    "story": "components-knightdetaildrawer--with-agent-card",
@@ -438,17 +388,7 @@
   {
    "story": "components-knightdetaildrawer--with-full-crd-data",
    "width": 1280,
-   "rule": "console-error"
-  },
-  {
-   "story": "components-knightdetaildrawer--with-full-crd-data",
-   "width": 1280,
    "rule": "contrast"
-  },
-  {
-   "story": "components-knightdetaildrawer--with-full-crd-data",
-   "width": 360,
-   "rule": "console-error"
   },
   {
    "story": "components-knightdetaildrawer--with-full-crd-data",
@@ -458,17 +398,7 @@
   {
    "story": "components-knightdetaildrawer--with-workspace-snapshots",
    "width": 1280,
-   "rule": "console-error"
-  },
-  {
-   "story": "components-knightdetaildrawer--with-workspace-snapshots",
-   "width": 1280,
    "rule": "contrast"
-  },
-  {
-   "story": "components-knightdetaildrawer--with-workspace-snapshots",
-   "width": 360,
-   "rule": "console-error"
   },
   {
    "story": "components-knightdetaildrawer--with-workspace-snapshots",
@@ -478,17 +408,7 @@
   {
    "story": "components-knightdetaildrawer--without-agent-card",
    "width": 1280,
-   "rule": "console-error"
-  },
-  {
-   "story": "components-knightdetaildrawer--without-agent-card",
-   "width": 1280,
    "rule": "contrast"
-  },
-  {
-   "story": "components-knightdetaildrawer--without-agent-card",
-   "width": 360,
-   "rule": "console-error"
   },
   {
    "story": "components-knightdetaildrawer--without-agent-card",
@@ -1544,66 +1464,6 @@
    "story": "components-taskactivitypanel--with-hint-only",
    "width": 360,
    "rule": "contrast"
-  },
-  {
-   "story": "components-tracelink--default",
-   "width": 1280,
-   "rule": "console-error"
-  },
-  {
-   "story": "components-tracelink--default",
-   "width": 360,
-   "rule": "console-error"
-  },
-  {
-   "story": "components-tracelink--invalid-trace-id",
-   "width": 1280,
-   "rule": "console-error"
-  },
-  {
-   "story": "components-tracelink--invalid-trace-id",
-   "width": 360,
-   "rule": "console-error"
-  },
-  {
-   "story": "components-tracelink--narrow-row",
-   "width": 1280,
-   "rule": "console-error"
-  },
-  {
-   "story": "components-tracelink--narrow-row",
-   "width": 360,
-   "rule": "console-error"
-  },
-  {
-   "story": "components-tracelink--no-trace-id",
-   "width": 1280,
-   "rule": "console-error"
-  },
-  {
-   "story": "components-tracelink--no-trace-id",
-   "width": 360,
-   "rule": "console-error"
-  },
-  {
-   "story": "components-tracelink--not-configured",
-   "width": 1280,
-   "rule": "console-error"
-  },
-  {
-   "story": "components-tracelink--not-configured",
-   "width": 360,
-   "rule": "console-error"
-  },
-  {
-   "story": "components-tracelink--small",
-   "width": 1280,
-   "rule": "console-error"
-  },
-  {
-   "story": "components-tracelink--small",
-   "width": 360,
-   "rule": "console-error"
   },
   {
    "story": "primitives-badge--strengths",

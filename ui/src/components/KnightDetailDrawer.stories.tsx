@@ -1,12 +1,31 @@
-import type { Meta, StoryObj } from '@storybook/react'
+import type { Decorator, Meta, StoryObj } from '@storybook/react'
 import { KnightDetailDrawer } from './KnightDetailDrawer'
 import type { Knight } from '../hooks/useFleet'
 import { galahadCard, patsyCard } from '../test/fixtures/cards'
+import { stubFetch } from '../test/storyFetch'
+
+// The drawer loads the knight's detail, session stats, recent activity, events and tasks itself;
+// answer them with fixtures (the story's own knight as the detail) so no story reaches the network.
+const stubDrawerApi: Decorator = (Story, context) => {
+  const knight = context.args.knight as Knight | null
+  const name = encodeURIComponent(knight?.name ?? 'none')
+  return stubFetch({
+    [`/api/fleet/${name}`]: { json: knight ?? {} },
+    [`/api/fleet/${name}/session`]: (url) => url.includes('type=stats')
+      ? { json: { knight: knight?.name, supported: true, session: { sessionId: 's-1', userMessages: 12, assistantMessages: 14, toolCalls: 30, totalMessages: 26, tokens: { input: 12000, output: 3400, total: 15400 }, cost: 0.42 }, runtime: { uptime: 3600, activeTasks: 0, model: 'claude-sonnet-4-20250514' } } }
+      : { json: { entries: [] } },
+    [`/api/fleet/${name}/events`]: { json: [] },
+    '/api/gateway/tasks': { json: { tasks: [] } },
+    '/api/schedules': { json: { schedules: [] } },
+    '/api/config': { json: {} },
+  })(Story, context)
+}
 
 const meta: Meta<typeof KnightDetailDrawer> = {
   title: 'Components/KnightDetailDrawer',
   component: KnightDetailDrawer,
   tags: ['autodocs'],
+  decorators: [stubDrawerApi],
   parameters: {
     layout: 'fullscreen',
   },
