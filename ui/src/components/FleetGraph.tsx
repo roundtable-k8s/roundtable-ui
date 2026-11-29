@@ -77,11 +77,11 @@ export function KnightNode({ data }: NodeProps<Node<KnightNodeData>>) {
         )}
       </div>
       <span className="text-xs text-gray-300 mt-1 capitalize font-medium">{data.label}</span>
-      <span className="text-[10px] text-gray-500">
+      <span className="text-[10px] text-gray-400">
         {data.status !== 'online' ? data.status || 'offline' : data.busy ? 'busy' : 'online'}
       </span>
       {data.recentTasks > 0 && (
-        <span className="text-[10px] text-gray-500">{data.recentTasks} tasks</span>
+        <span className="text-[10px] text-gray-400">{data.recentTasks} tasks</span>
       )}
       <Handle type="source" position={Position.Bottom} className="!bg-transparent !border-0 !w-0 !h-0" />
     </div>
@@ -112,7 +112,7 @@ function HubNode({ data }: NodeProps<Node<HubNodeData>>) {
         <span className="text-3xl">🔥</span>
       </div>
       <span className="text-xs text-gray-300 mt-1 font-bold">Tim</span>
-      <span className="text-[10px] text-gray-500">{data.totalMessages} msgs</span>
+      <span className="text-[10px] text-gray-400">{data.totalMessages} msgs</span>
       <Handle type="source" position={Position.Bottom} className="!bg-transparent !border-0 !w-0 !h-0" />
     </div>
   )
@@ -398,8 +398,8 @@ export function FleetGraph({ knights, events, connected, knightStatuses = NO_STA
     return (
       <div className="w-full h-[600px] min-h-[480px] bg-roundtable-navy rounded-xl border border-roundtable-steel overflow-hidden flex items-center justify-center">
         <div className="text-center">
-          <p className="text-gray-500 mb-2">No knights in fleet</p>
-          <p className="text-xs text-gray-600">Waiting for knight data...</p>
+          <p className="text-gray-400 mb-2">No knights in fleet</p>
+          <p className="text-xs text-gray-400">Waiting for knight data...</p>
         </div>
       </div>
     )
@@ -426,7 +426,7 @@ export function FleetGraph({ knights, events, connected, knightStatuses = NO_STA
       </ReactFlow>
 
       {/* Legend */}
-      <div className="absolute bottom-3 left-3 flex items-center gap-3 text-[10px] text-gray-500 bg-roundtable-navy/80 backdrop-blur px-3 py-1.5 rounded-lg border border-roundtable-steel/50">
+      <div className="absolute bottom-3 left-3 flex items-center gap-3 text-[10px] text-gray-400 bg-roundtable-navy/80 backdrop-blur px-3 py-1.5 rounded-lg border border-roundtable-steel/50">
         <span className="flex items-center gap-1">
           <span className="w-2 h-2 rounded-full bg-[#334155]" /> Idle
         </span>

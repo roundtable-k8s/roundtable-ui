@@ -25,7 +25,7 @@ export function ChainTimeline({ chain, now: nowProp, selected, onSelect }: {
   const now = nowProp ?? (running ? tick : Date.now())
   const rows = timelineRows(chain, now)
   const byName = new Map((chain.steps ?? []).map(s => [s.name, s]))
-  if (rows.length === 0) return <p className="text-xs text-gray-500">No steps.</p>
+  if (rows.length === 0) return <p className="text-xs text-gray-400">No steps.</p>
   return (
     <div className="space-y-1" role="list" aria-label="Chain run timeline">
       {rows.map(row => {

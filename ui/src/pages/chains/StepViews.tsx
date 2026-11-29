@@ -80,8 +80,8 @@ export function FanOutProgress({ step }: { step: ChainStep & { fanOut: ChainFanO
         <div className="flex items-center gap-2 text-xs text-gray-400 mb-1">
           {open ? <ChevronDown className="w-3 h-3" /> : <ChevronRight className="w-3 h-3" />}
           <span>{summary} of {c.total}</span>
-          {c.omitted > 0 && <span className="text-gray-500">({c.omitted} finished not listed)</span>}
-          {step.maxParallel ? <span className="ml-auto text-gray-500">max {step.maxParallel} parallel</span> : null}
+          {c.omitted > 0 && <span className="text-gray-400">({c.omitted} finished not listed)</span>}
+          {step.maxParallel ? <span className="ml-auto text-gray-400">max {step.maxParallel} parallel</span> : null}
         </div>
         <div
           role="progressbar"
@@ -99,7 +99,7 @@ export function FanOutProgress({ step }: { step: ChainStep & { fanOut: ChainFanO
       {open && (
         <table aria-label={`${step.name} items`} className="w-full text-xs mt-2">
           <thead>
-            <tr className="text-gray-500 text-left">
+            <tr className="text-gray-400 text-left">
               <th scope="col" className="px-2 py-1 font-normal">#</th>
               <th scope="col" className="px-2 py-1 font-normal">Phase</th>
               <th scope="col" className="px-2 py-1 font-normal">Pod</th>
@@ -124,7 +124,7 @@ export function FanOutProgress({ step }: { step: ChainStep & { fanOut: ChainFanO
             ))}
             {c.omitted > 0 && (
               <tr className="border-t border-roundtable-steel/30">
-                <td colSpan={8} className="px-2 py-1 text-gray-500 italic">
+                <td colSpan={8} className="px-2 py-1 text-gray-400 italic">
                   {c.omitted} more finished item{c.omitted === 1 ? '' : 's'} not listed
                 </td>
               </tr>
@@ -173,12 +173,12 @@ export function LoopRounds({ loop }: { loop: ChainLoop }) {
         <Repeat className="w-3 h-3 text-roundtable-gold" />
         <span className="text-roundtable-gold font-semibold">{loopLabel(loop)}</span>
         {loop.outcome && <span className="text-gray-400">· {loop.outcome}</span>}
-        {loop.onExhausted && <span className="text-gray-500 ml-auto">on exhausted: {loop.onExhausted}</span>}
+        {loop.onExhausted && <span className="text-gray-400 ml-auto">on exhausted: {loop.onExhausted}</span>}
       </div>
       {current && current.steps.length > 0 && <LoopBodySteps steps={current.steps} />}
       {past.length > 0 && (
         <details className="mt-1">
-          <summary className="text-xs text-gray-500 cursor-pointer">Past rounds ({past.length})</summary>
+          <summary className="text-xs text-gray-400 cursor-pointer">Past rounds ({past.length})</summary>
           <ol className="mt-1 space-y-1">
             {past.map(r => (
               <li key={r.iteration} aria-label={`round ${r.iteration}`}>

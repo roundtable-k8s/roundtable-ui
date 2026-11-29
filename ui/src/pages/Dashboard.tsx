@@ -250,15 +250,15 @@ export function DashboardPage({ defaultCostExpanded = false }: { defaultCostExpa
                   <div key={knight.name} className={`flex items-center gap-2 px-3 py-2 rounded-lg ${isOnline ? 'bg-green-500/5' : 'bg-gray-500/5'}`}>
                     <span className={`w-2 h-2 rounded-full ${isOnline ? 'bg-green-500' : 'bg-gray-600'}`} />
                     <span className="text-sm">{cfg.emoji}</span>
-                    <span className={`text-sm truncate ${isOnline ? 'text-gray-300' : 'text-gray-600'}`}>{knight.name}</span>
-                    <span className={`ml-auto text-xs ${isOnline ? 'text-green-400' : 'text-gray-500'}`}>{isOnline ? 'online' : 'offline'}</span>
+                    <span className={`text-sm truncate ${isOnline ? 'text-gray-300' : 'text-gray-400'}`}>{knight.name}</span>
+                    <span className={`ml-auto text-xs ${isOnline ? 'text-green-400' : 'text-gray-400'}`}>{isOnline ? 'online' : 'offline'}</span>
                   </div>
                 )
               })}
             </div>
           )}
           {knights.length > FLEET_PANEL_MAX && (
-            <p className="mt-2 text-xs text-gray-500">+{knights.length - FLEET_PANEL_MAX} more — see View all</p>
+            <p className="mt-2 text-xs text-gray-400">+{knights.length - FLEET_PANEL_MAX} more — see View all</p>
           )}
         </div>
 
@@ -304,7 +304,7 @@ export function DashboardPage({ defaultCostExpanded = false }: { defaultCostExpa
           </div>
           {chains.length === 0 ? (
             // A failed load is not "no chains": the error banner above says what went wrong.
-            chainsError ? <p className="text-sm text-gray-500">Chains could not be loaded.</p> : <EmptyState title="No chains configured" />
+            chainsError ? <p className="text-sm text-gray-400">Chains could not be loaded.</p> : <EmptyState title="No chains configured" />
           ) : (
             <div className="space-y-2">
               {chains.map(chain => (
@@ -312,9 +312,9 @@ export function DashboardPage({ defaultCostExpanded = false }: { defaultCostExpa
                   <span className="text-sm text-gray-300">{chain.name}</span>
                   <div className="flex items-center gap-2">
                     {chain.schedule && !chain.suspend && chain.nextScheduledAt && (
-                      <span className="text-xs text-gray-500">next {until(chain.nextScheduledAt)}</span>
+                      <span className="text-xs text-gray-400">next {until(chain.nextScheduledAt)}</span>
                     )}
-                    <span className="text-xs text-gray-500">{(chain.steps || []).length} steps</span>
+                    <span className="text-xs text-gray-400">{(chain.steps || []).length} steps</span>
                     <PhaseBadge phase={chain.phase || 'Pending'} />
                   </div>
                 </div>
@@ -340,7 +340,7 @@ export function DashboardPage({ defaultCostExpanded = false }: { defaultCostExpa
                   <span>{e.type === 'task' ? '📤' : '📥'}</span>
                   <span>{cfg?.emoji || '🤖'}</span>
                   <span className="text-gray-400 truncate flex-1">{knight || domain || e.type}</span>
-                  <span className="text-gray-600">{formatTimestampOrDate(e.timestamp)}</span>
+                  <span className="text-gray-400">{formatTimestampOrDate(e.timestamp)}</span>
                 </div>
               )
             }) })()}

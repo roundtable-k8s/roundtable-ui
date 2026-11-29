@@ -64,7 +64,7 @@ export function KnightCardSection({ entry, fallbackMax }: { entry: CardEntry; fa
       </div>
       {card.skills.length > 0 && (
         <div className="mt-3 space-y-2">
-          <p className="text-xs text-gray-500">Skills ({card.skills.length})</p>
+          <p className="text-xs text-gray-400">Skills ({card.skills.length})</p>
           {card.skills.map((skill) => (
             <div key={skill.id ?? skill.name} className="bg-roundtable-slate border border-roundtable-steel/50 rounded-lg px-3 py-2">
               <div className="flex items-center justify-between gap-2 flex-wrap">
@@ -133,7 +133,7 @@ export function KnightIsolationSection({ isolation: iso }: { isolation: KnightIs
         <CardRow label="RuntimeClass">
           {iso.runtimeClassName
             ? <Chip>{sanitizeText(iso.runtimeClassName)}</Chip>
-            : <span className="text-xs text-gray-500">{iso.runtimeOptOut ? 'none (cluster default runtime)' : 'not reported'}</span>}
+            : <span className="text-xs text-gray-400">{iso.runtimeOptOut ? 'none (cluster default runtime)' : 'not reported'}</span>}
         </CardRow>
         {warning && (
           <p data-testid="hostname-warning" className="text-xs text-amber-300 flex items-start gap-1.5">
@@ -151,12 +151,12 @@ export function KnightIsolationSection({ isolation: iso }: { isolation: KnightIs
             <CardRow label="Allowed hosts">
               {hostLabels.length > 0
                 ? <span className="flex flex-wrap justify-end gap-1">{hostLabels.map((h, i) => <Chip key={`${i}-${h}`}>{sanitizeText(h)}</Chip>)}</span>
-                : <span className="text-xs text-gray-500">none (DNS, NATS and the baseline only)</span>}
+                : <span className="text-xs text-gray-400">none (DNS, NATS and the baseline only)</span>}
             </CardRow>
             <CardRow label="Allowed ports">
               {egress.allowedPorts.length > 0
                 ? <span className="flex flex-wrap justify-end gap-1">{egress.allowedPorts.map((p) => <Chip key={p}>{p}</Chip>)}</span>
-                : <span className="text-xs text-gray-500">—</span>}
+                : <span className="text-xs text-gray-400">—</span>}
             </CardRow>
             <CardRow label="Allowed services">
               {egress.allowedServices.length > 0
@@ -168,10 +168,10 @@ export function KnightIsolationSection({ isolation: iso }: { isolation: KnightIs
                     })}
                   </span>
                 )
-                : <span className="text-xs text-gray-500">none</span>}
+                : <span className="text-xs text-gray-400">none</span>}
             </CardRow>
-            {egress.source === 'table' && <p className="text-[11px] text-gray-500">Allowlist inherited from the RoundTable default.</p>}
-            {egress.source === 'default' && <p className="text-[11px] text-gray-500">No allowlist set: the operator default applies.</p>}
+            {egress.source === 'table' && <p className="text-[11px] text-gray-400">Allowlist inherited from the RoundTable default.</p>}
+            {egress.source === 'default' && <p className="text-[11px] text-gray-400">No allowlist set: the operator default applies.</p>}
           </>
           )
         })()}

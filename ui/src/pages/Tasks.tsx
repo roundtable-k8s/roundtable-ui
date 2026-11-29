@@ -255,7 +255,7 @@ export function TasksPage() {
                 onChange={(e) => setTask(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && !e.nativeEvent.isComposing && dispatch()}
                 placeholder={effective ? `Send a quest to ${config.emoji} ${effective} (${domain})...` : 'Waiting for fleet…'}
-                className="flex-1 min-w-0 bg-roundtable-navy border border-roundtable-steel rounded-lg px-4 py-2 text-white placeholder-gray-500 focus:border-roundtable-gold/50 focus:outline-none"
+                className="flex-1 min-w-0 bg-roundtable-navy border border-roundtable-steel rounded-lg px-4 py-2 text-white placeholder-gray-400 focus:border-roundtable-gold/50 focus:outline-none"
               />
               <Button
                 tone="gold"
@@ -267,7 +267,7 @@ export function TasksPage() {
             </div>
           </div>
         </div>
-        <p className="text-xs text-gray-500">
+        <p className="text-xs text-gray-400">
           Dispatching to <span className="text-roundtable-gold font-mono">{effective || '—'}</span>
           {domain && <> (domain <span className="font-mono">{domain}</span>)</>} through the invoke gateway, which routes to the knight's own table.
         </p>
@@ -295,13 +295,13 @@ export function TasksPage() {
                     {r.unavailable ? 'status unavailable' : r.status}
                   </Badge>
                 </div>
-                <div className="flex items-center gap-1 text-gray-500 text-xs">
+                <div className="flex items-center gap-1 text-gray-400 text-xs">
                   <Clock className="w-3 h-3" />
                   {formatTimestampOrDate(r.timestamp)}
                 </div>
               </div>
               <p className="text-gray-300 text-sm">{r.task}</p>
-              <p className="text-gray-500 text-xs mt-1 font-mono">{r.taskId}</p>
+              <p className="text-gray-400 text-xs mt-1 font-mono">{r.taskId}</p>
               <TraceLink traceId={r.traceId} />
               {r.output && (
                 <pre data-testid="dispatch-output" className="mt-2 text-sm text-gray-200 bg-roundtable-navy rounded p-3 whitespace-pre-wrap break-words max-h-64 overflow-auto">{sanitizeText(r.output)}</pre>
@@ -339,18 +339,18 @@ export function TasksPage() {
               <div className="flex items-center gap-2 min-w-0">
                 <span className={
                   r.type === 'task'
-                    ? 'text-xs bg-blue-500/20 text-blue-400 px-2 py-0.5 rounded'
+                    ? 'text-xs bg-blue-500/20 text-blue-300 px-2 py-0.5 rounded'
                     : r.success
                       ? 'text-xs bg-green-500/20 text-green-400 px-2 py-0.5 rounded'
-                      : 'text-xs bg-red-500/20 text-red-400 px-2 py-0.5 rounded'
+                      : 'text-xs bg-red-500/20 text-red-300 px-2 py-0.5 rounded'
                 }>
                   {r.type === 'task' ? 'task' : r.success ? 'done' : 'failed'}
                 </span>
                 {r.knight && <span className="font-medium text-white capitalize">{r.knight}</span>}
                 {!tableFilter && <TableBadge table={r.table} />}
-                <span className="text-gray-500 text-xs font-mono truncate">{r.taskId}</span>
+                <span className="text-gray-400 text-xs font-mono truncate">{r.taskId}</span>
               </div>
-              <div className="flex items-center gap-1 text-gray-500 text-xs shrink-0">
+              <div className="flex items-center gap-1 text-gray-400 text-xs shrink-0">
                 <Clock className="w-3 h-3" />
                 {formatTimestampOrDate(r.timestamp)}
               </div>

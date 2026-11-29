@@ -34,7 +34,7 @@ function StatusBadge({ status }: { status: RunningStatus }) {
 }
 
 function ChainCell({ task }: { task: RunningTask }) {
-  if (!task.chainName) return <span className="text-gray-600">—</span>
+  if (!task.chainName) return <span className="text-gray-400">—</span>
   return (
     <Link
       to={chainHref(task.chainName)}
@@ -69,7 +69,7 @@ function RunningExtra({ task, now }: { task: RunningTask; now: number }) {
     <dl className="mt-1.5 grid grid-cols-3 gap-x-3 gap-y-1.5 text-sm" aria-label="Running status">
       {rows.map(([k, v]) => (
         <div key={k} className="contents">
-          <dt className="text-gray-500">{k}</dt>
+          <dt className="text-gray-400">{k}</dt>
           <dd className="col-span-2 text-gray-200 tabular-nums">{v}</dd>
         </div>
       ))}

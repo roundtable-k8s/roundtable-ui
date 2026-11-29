@@ -64,9 +64,9 @@ export function QueuesTable({ queues, history, showTable = false }: {
               <tr key={q.knight} className="border-b border-roundtable-steel/50 last:border-0 align-top" data-testid={`queue-row-${q.knight}`}>
                 <td className="px-4 py-3">
                   <div className="font-medium text-white">{q.knight} {showTable && <TableBadge table={q.table} />}</div>
-                  <div className="text-xs text-gray-500 font-mono">{q.consumer}</div>
+                  <div className="text-xs text-gray-400 font-mono">{q.consumer}</div>
                   {q.error && <div className="text-xs text-red-400 mt-1">{q.error}</div>}
-                  {!q.error && !q.consumerFound && <div className="text-xs text-gray-500 mt-1">No consumer yet</div>}
+                  {!q.error && !q.consumerFound && <div className="text-xs text-gray-400 mt-1">No consumer yet</div>}
                   {warnings.length > 0 && (
                     <div className="flex flex-wrap gap-1 mt-2">
                       {warnings.map(w => <WarningBadge key={w.kind} w={w} />)}
@@ -81,17 +81,17 @@ export function QueuesTable({ queues, history, showTable = false }: {
                 </td>
                 <td className="px-4 py-3 text-right tabular-nums text-gray-200">
                   {q.freeSlots}
-                  <span className="text-gray-500"> / {q.concurrency * q.readyReplicas}</span>
+                  <span className="text-gray-400"> / {q.concurrency * q.readyReplicas}</span>
                 </td>
                 <td className="px-4 py-3 text-right tabular-nums text-gray-200" title={`${q.readyReplicas} ready of ${q.replicas}`}>
                   {q.replicas}
-                  <span className="text-gray-500"> / {max ?? '—'}</span>
+                  <span className="text-gray-400"> / {max ?? '—'}</span>
                 </td>
                 <td className="px-4 py-3">
                   {h ? (
                     <QueueSparkline knight={q.knight} samples={h.samples} events={h.events} />
                   ) : (
-                    <span className="text-xs text-gray-500">No history</span>
+                    <span className="text-xs text-gray-400">No history</span>
                   )}
                   {grafana && (
                     <a
@@ -135,7 +135,7 @@ export function QueuesPage() {
       </PageHeader>
 
       {historyError && !error && (
-        <p className="mb-4 text-xs text-gray-500">Scaling history unavailable: {historyError}</p>
+        <p className="mb-4 text-xs text-gray-400">Scaling history unavailable: {historyError}</p>
       )}
 
       <ListState loading={loading} error={error} count={queues.length} what="queues" icon={Inbox} onRetry={refresh}
@@ -143,7 +143,7 @@ export function QueuesPage() {
         <QueuesTable queues={queues} history={history} showTable={!table} />
       </ListState>
 
-      <p className="mt-3 text-xs text-gray-500">
+      <p className="mt-3 text-xs text-gray-400">
         Warnings: oldest wait over {formatWait(OLDEST_WAIT_WARN_SECONDS)}, or tasks pending with no free slots while replicas are at max.
         History is sampled every 15 s and kept in memory for 6 h.
       </p>

@@ -39,7 +39,7 @@ export function KnightRecentWork({ knight, table }: { knight: string; table?: st
             ))}
           </ul>
         </ListState>
-        {tasksQ.error && tasksQ.errorStatus === 503 && <p className="text-xs text-gray-500">The gateway is not configured on this dashboard.</p>}
+        {tasksQ.error && tasksQ.errorStatus === 503 && <p className="text-xs text-gray-400">The gateway is not configured on this dashboard.</p>}
       </div>
       <div>
         <h3 className="text-sm font-semibold text-gray-300 mb-2">Schedules</h3>
@@ -56,7 +56,7 @@ export function KnightRecentWork({ knight, table }: { knight: string; table?: st
             ))}
           </ul>
         </ListState>
-        {schedQ.error && schedQ.errorStatus === 503 && <p className="text-xs text-gray-500">The gateway is not configured on this dashboard.</p>}
+        {schedQ.error && schedQ.errorStatus === 503 && <p className="text-xs text-gray-400">The gateway is not configured on this dashboard.</p>}
       </div>
     </section>
   )

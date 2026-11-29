@@ -176,7 +176,7 @@ export default function App() {
             className="w-full flex items-center gap-2 px-3 py-2 rounded-lg border border-roundtable-steel bg-roundtable-navy text-sm text-gray-400 hover:text-gray-200">
             <Search className="w-4 h-4" aria-hidden="true" />
             <span>Search</span>
-            <kbd className="ml-auto text-xs text-gray-500">Ctrl K</kbd>
+            <kbd className="ml-auto text-xs text-gray-400">Ctrl K</kbd>
           </button>
         </div>
         <div className="p-6 border-b border-roundtable-steel hidden md:block">
@@ -206,7 +206,7 @@ export default function App() {
                 <Icon className="w-5 h-5" />
                 <span className="font-medium">{label}</span>
                 {path === '/failed' && (openDeadLetters.count > 0 || openDeadLetters.error) && (
-                  <span className="ml-auto px-2 py-0.5 rounded-full text-xs bg-red-500/20 text-red-400" aria-label={deadBadge.title} title={deadBadge.title}>
+                  <span className="ml-auto px-2 py-0.5 rounded-full text-xs bg-red-500/20 text-red-300" aria-label={deadBadge.title} title={deadBadge.title}>
                     {deadBadge.text}
                   </span>
                 )}
@@ -216,11 +216,11 @@ export default function App() {
         </div>
 
         <div className="p-4 border-t border-roundtable-steel">
-          <p className="text-xs text-gray-500 text-center">
+          <p className="text-xs text-gray-400 text-center">
             ⚔️ Round Table
           </p>
           {version?.version && (
-            <p className="text-xs text-gray-500 text-center mt-1" data-testid="build-version">
+            <p className="text-xs text-gray-400 text-center mt-1" data-testid="build-version">
               v{version.version}{version.commit ? ` (${version.commit.slice(0, 7)})` : ''}
             </p>
           )}

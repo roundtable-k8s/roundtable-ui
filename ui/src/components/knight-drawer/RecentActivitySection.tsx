@@ -13,11 +13,11 @@ export function RecentActivitySection({ recent, recentLoading }: { recent: Sessi
       {recentLoading && (
         <div className="text-center py-4">
           <div className="flex justify-center mb-2"><Spinner size="sm" /></div>
-          <p className="text-gray-500 text-xs">Loading activity...</p>
+          <p className="text-gray-400 text-xs">Loading activity...</p>
         </div>
       )}
       {!recentLoading && recent.length === 0 && (
-        <p className="text-gray-500 text-sm text-center py-4">Send a task to see activity here</p>
+        <p className="text-gray-400 text-sm text-center py-4">Send a task to see activity here</p>
       )}
       <div className="space-y-1.5 max-h-[400px] overflow-y-auto">
         {recent.map((entry) => (

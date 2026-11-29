@@ -133,7 +133,7 @@ export function PodLogsViewer({ knightName }: Props) {
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center gap-2 text-xs">
-        <label className="flex items-center gap-1 text-gray-500">
+        <label className="flex items-center gap-1 text-gray-400">
           Pod
           <select
             aria-label="Pod"
@@ -153,7 +153,7 @@ export function PodLogsViewer({ knightName }: Props) {
           </select>
         </label>
         {containers.length > 1 && (
-          <label className="flex items-center gap-1 text-gray-500">
+          <label className="flex items-center gap-1 text-gray-400">
             Container
             <select
               aria-label="Container"
@@ -168,11 +168,11 @@ export function PodLogsViewer({ knightName }: Props) {
             </select>
           </label>
         )}
-        <label className="flex items-center gap-1 text-gray-500" title="Logs of the previous (crashed) container instance">
+        <label className="flex items-center gap-1 text-gray-400" title="Logs of the previous (crashed) container instance">
           <input type="checkbox" checked={previous} onChange={(e) => setPrevious(e.target.checked)} />
           Previous
         </label>
-        <span className="ml-auto text-gray-500">Last 100 lines{selected === ALL_PODS ? ' per pod' : ''}</span>
+        <span className="ml-auto text-gray-400">Last 100 lines{selected === ALL_PODS ? ' per pod' : ''}</span>
         <Button
           tone="link"
           size="sm"
@@ -189,7 +189,7 @@ export function PodLogsViewer({ knightName }: Props) {
       {loading ? (
         <div className="text-center py-4">
           <div className="flex justify-center mb-2"><Spinner size="sm" /></div>
-          <p className="text-gray-500 text-xs">Loading logs...</p>
+          <p className="text-gray-400 text-xs">Loading logs...</p>
         </div>
       ) : logsError ? (
         <pre data-testid="pod-logs" className="text-xs text-red-400 font-mono whitespace-pre-wrap break-words">
@@ -198,7 +198,7 @@ export function PodLogsViewer({ knightName }: Props) {
       ) : logs?.kind === 'all' ? (
         <pre data-testid="pod-logs" className="text-xs text-gray-300 font-mono overflow-x-auto max-h-[300px] overflow-y-auto whitespace-pre-wrap break-words">
           {logs.skipped.map((p) => (
-            <span key={`skip-${p}`} className="block text-gray-500">
+            <span key={`skip-${p}`} className="block text-gray-400">
               <span className={podColor(podIndex.get(p) ?? 0)}>[{shortPodName(p, knightName)}]</span> skipped: no container &quot;{logs.container}&quot;
             </span>
           ))}

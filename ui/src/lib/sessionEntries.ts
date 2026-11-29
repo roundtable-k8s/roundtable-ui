@@ -11,12 +11,12 @@ const NEUTRAL_TONE: EntryTone = { card: 'border-gray-500/30 bg-gray-500/5', badg
 
 // Single colour map for session entry types (shared by the Sessions page and the knight drawer).
 const entryTones: Record<string, EntryTone> = {
-  user: { card: 'border-blue-500/30 bg-blue-500/5', badge: 'bg-blue-500/20 text-blue-400' },
+  user: { card: 'border-blue-500/30 bg-blue-500/5', badge: 'bg-blue-500/20 text-blue-300' },
   assistant: { card: 'border-green-500/30 bg-green-500/5', badge: 'bg-green-500/20 text-green-400' },
-  tool_use: { card: 'border-purple-500/30 bg-purple-500/5', badge: 'bg-purple-500/20 text-purple-400' },
+  tool_use: { card: 'border-purple-500/30 bg-purple-500/5', badge: 'bg-purple-500/20 text-purple-300' },
   tool_result: { card: 'border-amber-500/30 bg-amber-500/5', badge: 'bg-amber-500/20 text-amber-400' },
   thinking: NEUTRAL_TONE,
-  compaction: { card: 'border-red-500/30 bg-red-500/5', badge: 'bg-red-500/20 text-red-400' },
+  compaction: { card: 'border-red-500/30 bg-red-500/5', badge: 'bg-red-500/20 text-red-300' },
 }
 
 export const entryTypeIcons: Record<string, string> = {

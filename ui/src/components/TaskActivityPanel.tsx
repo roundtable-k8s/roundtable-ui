@@ -65,7 +65,7 @@ function Header({ taskId, s, now, finished }: { taskId: string; s: ActivitySumma
     <dl className="grid grid-cols-3 gap-x-3 gap-y-1.5 text-sm" aria-label="Task details">
       {rows.map(([k, v]) => (
         <div key={k} className="contents">
-          <dt className="text-gray-500">{k}</dt>
+          <dt className="text-gray-400">{k}</dt>
           <dd className="col-span-2 text-gray-200 tabular-nums">{v}</dd>
         </div>
       ))}
@@ -91,7 +91,7 @@ function ToolItem({ item, taskFinished }: { item: Extract<TimelineItem, { kind: 
     >
       <div className="flex items-center gap-2 text-xs">
         {!fin && !running ? (
-          <Wrench className="w-3.5 h-3.5 text-gray-500" aria-hidden />
+          <Wrench className="w-3.5 h-3.5 text-gray-400" aria-hidden />
         ) : running ? (
           <Loader2 className="w-3.5 h-3.5 text-blue-400 animate-spin" aria-label="running" />
         ) : isError ? (
@@ -102,10 +102,10 @@ function ToolItem({ item, taskFinished }: { item: Extract<TimelineItem, { kind: 
         <span className={`font-medium ${isError ? 'text-red-300' : 'text-gray-200'}`}>{sanitizeText(item.tool)}</span>
         {isError && <span className="text-red-400">error</span>}
         {truncated && <TruncatedBadge />}
-        <span className="ml-auto text-gray-500 tabular-nums">
+        <span className="ml-auto text-gray-400 tabular-nums">
           {running ? 'running…' : fin ? formatMs(fin.durationMs) : 'no finish event'}
         </span>
-        {at && <span className="text-gray-600 tabular-nums whitespace-nowrap">{formatTimestamp(at)}</span>}
+        {at && <span className="text-gray-400 tabular-nums whitespace-nowrap">{formatTimestamp(at)}</span>}
       </div>
       {item.started?.argsSummary && (
         <UntrustedText text={item.started.argsSummary} className="mt-1 text-xs text-gray-400 whitespace-pre-wrap break-all" collapseAfter={300} />
@@ -113,7 +113,7 @@ function ToolItem({ item, taskFinished }: { item: Extract<TimelineItem, { kind: 
       {fin?.outputPreview && (
         <UntrustedText
           text={fin.outputPreview}
-          className={`mt-1 text-xs whitespace-pre-wrap break-all border-l-2 pl-2 ${isError ? 'text-red-300/90 border-red-500/40' : 'text-gray-500 border-roundtable-steel'}`}
+          className={`mt-1 text-xs whitespace-pre-wrap break-all border-l-2 pl-2 ${isError ? 'text-red-300/90 border-red-500/40' : 'text-gray-400 border-roundtable-steel'}`}
           collapseAfter={300}
         />
       )}
@@ -144,8 +144,8 @@ function TimelineRow({ item, taskFinished }: { item: TimelineItem; taskFinished:
         <li data-kind="started" className="flex items-center gap-2 text-xs text-blue-300 px-1">
           <Play className="w-3.5 h-3.5" aria-hidden />
           Task started{item.event.pod ? <> on <code>{sanitizeText(item.event.pod)}</code></> : null}
-          {item.event.queuedFor != null && <span className="text-gray-500">(queued {formatMs(item.event.queuedFor)})</span>}
-          {item.event.ts && <span className="ml-auto text-gray-600 tabular-nums">{formatTimestamp(item.event.ts)}</span>}
+          {item.event.queuedFor != null && <span className="text-gray-400">(queued {formatMs(item.event.queuedFor)})</span>}
+          {item.event.ts && <span className="ml-auto text-gray-400 tabular-nums">{formatTimestamp(item.event.ts)}</span>}
         </li>
       )
     case 'message':
@@ -155,12 +155,12 @@ function TimelineRow({ item, taskFinished }: { item: TimelineItem; taskFinished:
             <Bot className="w-3.5 h-3.5 text-green-400" aria-hidden />
             <span className="font-medium text-green-300">Assistant</span>
             {item.event.truncated && <TruncatedBadge />}
-            {item.event.ts && <span className="ml-auto text-gray-600 tabular-nums">{formatTimestamp(item.event.ts)}</span>}
+            {item.event.ts && <span className="ml-auto text-gray-400 tabular-nums">{formatTimestamp(item.event.ts)}</span>}
           </div>
           {item.event.preview ? (
             <UntrustedText text={item.event.preview} className="text-sm text-gray-200 whitespace-pre-wrap break-words" collapseAfter={600} />
           ) : (
-            <p className="text-xs text-gray-500 italic">No preview (content capture is off for this knight)</p>
+            <p className="text-xs text-gray-400 italic">No preview (content capture is off for this knight)</p>
           )}
         </li>
       )
@@ -173,8 +173,8 @@ function TimelineRow({ item, taskFinished }: { item: TimelineItem; taskFinished:
           {ok ? <CheckCircle2 className="w-3.5 h-3.5" aria-hidden /> : <XCircle className="w-3.5 h-3.5" aria-hidden />}
           Task {ok ? 'finished' : 'failed'}
           {!ok && item.event.errorClass && <span>({sanitizeText(item.event.errorClass)})</span>}
-          {item.event.durationMs != null && <span className="text-gray-500">in {formatMs(item.event.durationMs)}</span>}
-          {item.event.ts && <span className="ml-auto text-gray-600 tabular-nums">{formatTimestamp(item.event.ts)}</span>}
+          {item.event.durationMs != null && <span className="text-gray-400">in {formatMs(item.event.durationMs)}</span>}
+          {item.event.ts && <span className="ml-auto text-gray-400 tabular-nums">{formatTimestamp(item.event.ts)}</span>}
         </li>
       )
     }
@@ -219,7 +219,7 @@ function AfterFinish({ taskId, s }: { taskId: string; s: ActivitySummary }) {
             />
           </div>
         ) : (
-          <p className="text-xs text-gray-500">
+          <p className="text-xs text-gray-400">
             The result is not in the recent feed yet. See <Link to="/flow" className="text-roundtable-gold hover:underline">Message Flow</Link>.
           </p>
         )}
@@ -234,7 +234,7 @@ function AfterFinish({ taskId, s }: { taskId: string; s: ActivitySummary }) {
               Open full session transcript
             </Link>
           ) : podAlive === false ? (
-            <span className="text-gray-500">
+            <span className="text-gray-400">
               Session transcript unavailable: pod {s.pod ? <code>{sanitizeText(s.pod)}</code> : 'of this task'} is no longer the knight's pod.
             </span>
           ) : null}
@@ -330,11 +330,11 @@ export function TaskActivityPanel({ taskId, hint, extra, onClose }: TaskActivity
               <p role="alert" className="mb-3 text-xs text-red-400">Activity stream: {sanitizeText(state.error)}</p>
             )}
             {!connected && !state.loaded ? (
-              <p className="text-sm text-gray-500">Waiting for the live connection…</p>
+              <p className="text-sm text-gray-400">Waiting for the live connection…</p>
             ) : !state.loaded ? (
-              <p className="text-sm text-gray-500" role="status">Loading activity…</p>
+              <p className="text-sm text-gray-400" role="status">Loading activity…</p>
             ) : items.length === 0 ? (
-              <p className="text-sm text-gray-500">No activity yet. Events appear here as the knight works.</p>
+              <p className="text-sm text-gray-400">No activity yet. Events appear here as the knight works.</p>
             ) : (
               <ol className="space-y-2" aria-label="Activity timeline">
                 {items.map((item) => <TimelineRow key={item.key} item={item} taskFinished={state.finished} />)}

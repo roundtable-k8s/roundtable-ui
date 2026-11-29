@@ -59,7 +59,7 @@ describe('MissionPhaseBadge', () => {
   it('renders Expired phase with correct styles', () => {
     const { container } = render(<MissionPhaseBadge phase="Expired" />)
     const badge = container.querySelector('span')
-    expect(badge).toHaveClass('bg-gray-500/20', 'text-gray-500', 'border-gray-500/30')
+    expect(badge).toHaveClass('bg-gray-500/20', 'text-gray-400', 'border-gray-500/30')
   })
 
   it('falls back to Pending styles for unknown phase', () => {

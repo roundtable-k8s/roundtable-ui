@@ -98,9 +98,9 @@ export function BriefingsPage() {
         <div className="w-full md:w-64 md:shrink-0">
           <div className="bg-roundtable-slate border border-roundtable-steel rounded-xl p-4">
             <h2 className="text-sm font-medium text-gray-400 mb-3">Archives</h2>
-            {loading && <p className="text-gray-500 text-sm">Loading...</p>}
+            {loading && <p className="text-gray-400 text-sm">Loading...</p>}
             {!loading && !listError && briefings.length === 0 && (
-              <p className="text-gray-500 text-xs">No briefings yet</p>
+              <p className="text-gray-400 text-xs">No briefings yet</p>
             )}
             <div className="space-y-1 max-h-[70vh] overflow-y-auto">
               {briefings.map((b) => (
@@ -115,7 +115,7 @@ export function BriefingsPage() {
                   }`}
                 >
                   <span>📜 {b.name.replace('.md', '')}</span>
-                  <span className="block text-xs text-gray-500 truncate" title={b.dir}>{b.dir}</span>
+                  <span className="block text-xs text-gray-400 truncate" title={b.dir}>{b.dir}</span>
                 </button>
               ))}
             </div>
@@ -173,7 +173,7 @@ export function BriefingsPage() {
 
               {/* Metadata bar */}
               {!contentLoading && !contentError && content && (
-                <div className="flex items-center gap-4 mb-4 text-xs text-gray-500">
+                <div className="flex items-center gap-4 mb-4 text-xs text-gray-400">
                   <span className="flex items-center gap-1">
                     <FileText className="w-3 h-3" />
                     {formatNumber(wordCount)} words

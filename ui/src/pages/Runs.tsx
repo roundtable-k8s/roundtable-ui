@@ -19,14 +19,14 @@ const SOURCE_OPTIONS = ['all', ...RUN_SOURCES] as const
 const SOURCE_TONES: Record<string, Tone> = { gateway: 'blue', trigger: 'purple', pickup: 'emerald' }
 
 function SourceBadge({ source }: { source?: string }) {
-  if (!source) return <span className="text-gray-600">—</span>
+  if (!source) return <span className="text-gray-400">—</span>
   return (
     <Badge tone={SOURCE_TONES[source] ?? 'gray'} className="font-medium">{sanitizeText(source)}</Badge>
   )
 }
 
 function IssueCell({ run }: { run: GatewayRun }) {
-  if (!run.issue) return <span className="text-gray-600">—</span>
+  if (!run.issue) return <span className="text-gray-400">—</span>
   const num = Number.isInteger(run.issue.number) ? `#${run.issue.number}` : ''
   const label = `${sanitizeText(run.issue.repo)}${num}`
   const href = issueUrl(run.issue)
@@ -60,10 +60,10 @@ export function RunsTable({ runs }: { runs: GatewayRun[] }) {
               <td className="px-4 py-2">
                 {r.chain
                   ? <Link to={`/chains?chain=${encodeURIComponent(r.chain)}`} className="text-roundtable-gold hover:underline">{sanitizeText(r.chain)}</Link>
-                  : <span className="text-gray-600">—</span>}
-                <UntrustedText text={r.run} as="div" className="text-xs text-gray-500 font-mono" />
+                  : <span className="text-gray-400">—</span>}
+                <UntrustedText text={r.run} as="div" className="text-xs text-gray-400 font-mono" />
               </td>
-              <td className="px-4 py-2">{r.phase ? <PhaseBadge phase={sanitizeText(r.phase)} /> : <span className="text-gray-600">—</span>}</td>
+              <td className="px-4 py-2">{r.phase ? <PhaseBadge phase={sanitizeText(r.phase)} /> : <span className="text-gray-400">—</span>}</td>
               <td className="px-4 py-2"><SourceBadge source={r.source} /></td>
               <td className="px-4 py-2 tabular-nums text-gray-300 whitespace-nowrap">{runAge(r)}</td>
               <td className="px-4 py-2"><IssueCell run={r} /></td>

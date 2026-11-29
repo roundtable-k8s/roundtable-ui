@@ -8,7 +8,7 @@ export function ToolStatsBar({ toolStats }: { toolStats: { total: number; byName
         <div className="flex flex-wrap gap-2">
           {toolStats.byName.slice(0, 10).map(([name, count]) => (
             <span key={name} className="text-xs bg-purple-500/10 text-purple-400 border border-purple-500/20 px-2 py-1 rounded-full font-mono">
-              {name} <span className="text-gray-500">×{count}</span>
+              {name} <span className="text-gray-400">×{count}</span>
             </span>
           ))}
         </div>

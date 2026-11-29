@@ -178,7 +178,7 @@ export function MissionWizard({ onClose, onCreated }: MissionWizardProps) {
                       ? 'bg-roundtable-gold/20 text-roundtable-gold border border-roundtable-gold/30'
                       : i < step
                       ? 'bg-green-500/10 text-green-400 border border-green-500/20'
-                      : 'bg-roundtable-steel/30 text-gray-500 border border-roundtable-steel'
+                      : 'bg-roundtable-steel/30 text-gray-400 border border-roundtable-steel'
                   }`}
                 >
                   {s.title}
@@ -250,7 +250,7 @@ export function MissionWizard({ onClose, onCreated }: MissionWizardProps) {
                     Meta-Mission (let planner generate execution plan)
                   </label>
                 </div>
-                <p className="text-xs text-gray-500 mt-1 ml-6">
+                <p className="text-xs text-gray-400 mt-1 ml-6">
                   When enabled, a planner knight will automatically generate chains and knights from your objective.
                 </p>
               </div>

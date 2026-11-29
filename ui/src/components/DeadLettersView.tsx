@@ -26,8 +26,8 @@ interface Props {
 }
 
 const stateStyle: Record<string, string> = {
-  open: 'bg-red-500/20 text-red-400',
-  retried: 'bg-blue-500/20 text-blue-400',
+  open: 'bg-red-500/20 text-red-300',
+  retried: 'bg-blue-500/20 text-blue-300',
   resolved: 'bg-gray-500/20 text-gray-400',
 }
 
@@ -275,7 +275,7 @@ export function DeadLettersView({ entries, loading, error, onRetry, onLoadDetail
                   <td className="p-3 text-gray-300">{e.chainName ? `${e.chainName}${e.stepName ? ` / ${e.stepName}` : ''}` : '—'}</td>
                   <td className="p-3">
                     <span className={`px-2 py-0.5 rounded text-xs ${stateStyle[e.state] ?? stateStyle.resolved}`}>{e.state}</span>
-                    {e.state === 'resolved' && <div className="text-xs text-gray-500 mt-1">A later success arrived</div>}
+                    {e.state === 'resolved' && <div className="text-xs text-gray-400 mt-1">A later success arrived</div>}
                   </td>
                   <td className="p-3 text-right">
                     {retryButton(e)}
@@ -296,12 +296,12 @@ export function DeadLettersView({ entries, loading, error, onRetry, onLoadDetail
               <Button tone="ghost" onClick={() => setSelected(null)}>Close</Button>
             </div>
             <dl className="grid grid-cols-2 gap-2 text-sm text-gray-300">
-              <dt className="text-gray-500">Knight</dt><dd>{selected.knight}</dd>
-              <dt className="text-gray-500">Reason</dt><dd>{selected.reason}</dd>
-              <dt className="text-gray-500">State</dt><dd>{selected.state}</dd>
-              <dt className="text-gray-500">Attempt</dt><dd>{selected.attempt}</dd>
-              {selected.chainName && <><dt className="text-gray-500">Chain</dt><dd>{selected.chainName}{selected.stepName ? ` / ${selected.stepName}` : ''}</dd></>}
-              {selected.retriedAs && <><dt className="text-gray-500">Retried as</dt><dd><Link className="text-roundtable-gold hover:underline" to={`/running?task=${encodeURIComponent(selected.retriedAs)}`}>{selected.retriedAs}</Link></dd></>}
+              <dt className="text-gray-400">Knight</dt><dd>{selected.knight}</dd>
+              <dt className="text-gray-400">Reason</dt><dd>{selected.reason}</dd>
+              <dt className="text-gray-400">State</dt><dd>{selected.state}</dd>
+              <dt className="text-gray-400">Attempt</dt><dd>{selected.attempt}</dd>
+              {selected.chainName && <><dt className="text-gray-400">Chain</dt><dd>{selected.chainName}{selected.stepName ? ` / ${selected.stepName}` : ''}</dd></>}
+              {selected.retriedAs && <><dt className="text-gray-400">Retried as</dt><dd><Link className="text-roundtable-gold hover:underline" to={`/running?task=${encodeURIComponent(selected.retriedAs)}`}>{selected.retriedAs}</Link></dd></>}
             </dl>
             {earlier.length > 0 && (
               <div data-testid="earlier-attempts">
@@ -309,7 +309,7 @@ export function DeadLettersView({ entries, loading, error, onRetry, onLoadDetail
                 <ol className="space-y-2 text-sm text-gray-300">
                   {earlier.map((p) => (
                     <li key={`${p.table ?? ''}/${p.taskId}`} className="flex flex-wrap gap-x-2">
-                      <span className="text-gray-500">Attempt {p.attempt}:</span>
+                      <span className="text-gray-400">Attempt {p.attempt}:</span>
                       <span>{p.reason}</span>
                       {errorExcerpt(p.error) && <UntrustedText as="span" text={errorExcerpt(p.error)} className="text-gray-400 break-all" />}
                     </li>
@@ -317,7 +317,7 @@ export function DeadLettersView({ entries, loading, error, onRetry, onLoadDetail
                 </ol>
               </div>
             )}
-            {earlierError && <p className="text-sm text-gray-500">Earlier attempts could not be loaded: {sanitizeText(earlierError)}</p>}
+            {earlierError && <p className="text-sm text-gray-400">Earlier attempts could not be loaded: {sanitizeText(earlierError)}</p>}
             {selected.state === 'resolved' && <p className="text-sm text-gray-400">A later success arrived for this task.</p>}
             <div>{retryButton(selected)}</div>
             <TraceLink traceId={selected.traceId} />

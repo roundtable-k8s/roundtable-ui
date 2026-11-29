@@ -237,7 +237,7 @@ export function FleetPage() {
                     <span>{cfg?.emoji || '🤖'}</span>
                     <span className="text-gray-300 capitalize">{knight || 'unknown'}</span>
                     <span className="text-red-400 truncate flex-1">{resultFailureReason(data) || 'Task failed'}</span>
-                    <span className="text-gray-600 flex-shrink-0">{formatTimestampOrDate(e.timestamp)}</span>
+                    <span className="text-gray-400 flex-shrink-0">{formatTimestampOrDate(e.timestamp)}</span>
                   </div>
                 )
               }) })()}
@@ -261,14 +261,14 @@ export function FleetPage() {
       {!loading && (
         <div className="mb-4 flex flex-wrap items-center gap-2" role="search" aria-label="Filter knights by name and status">
           <div className="relative">
-            <Search className="w-4 h-4 text-gray-500 absolute left-2.5 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-gray-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
             <input
               type="search"
               aria-label="Filter by name"
               value={q}
               onChange={(e) => setParam('q', e.target.value)}
               placeholder="Filter by name…"
-              className="bg-roundtable-navy border border-roundtable-steel rounded-lg pl-8 pr-3 py-1.5 text-sm text-white placeholder-gray-500 focus:border-roundtable-gold/50 focus:outline-none w-56"
+              className="bg-roundtable-navy border border-roundtable-steel rounded-lg pl-8 pr-3 py-1.5 text-sm text-white placeholder-gray-400 focus:border-roundtable-gold/50 focus:outline-none w-56"
             />
           </div>
           <select
@@ -299,7 +299,7 @@ export function FleetPage() {
           >
             {SORT_OPTIONS.map(([v, label]) => <option key={v} value={v}>Sort: {label}</option>)}
           </select>
-          <span className="text-xs text-gray-500" data-testid="fleet-count">{visibleKnights.length}/{knights.length}</span>
+          <span className="text-xs text-gray-400" data-testid="fleet-count">{visibleKnights.length}/{knights.length}</span>
         </div>
       )}
 
@@ -349,7 +349,7 @@ export function FleetPage() {
         </div>
       )}
       {!loading && knights.length > 0 && visibleKnights.length === 0 && (
-        <p className="text-center text-gray-500 text-sm py-10">
+        <p className="text-center text-gray-400 text-sm py-10">
           {notIsolatedOnly || q || status || loadFilter ? 'No knight matches these filters.' : 'No knight has a skill matching this filter.'}
         </p>
       )}

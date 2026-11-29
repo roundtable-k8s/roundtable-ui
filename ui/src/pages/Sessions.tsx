@@ -85,7 +85,7 @@ export function SessionsPage() {
   return (
     <div>
       <PageHeader icon={TreePine} title="Session Explorer">
-        <span className="text-sm text-gray-500 font-normal">({knights.length} knights)</span>
+        <span className="text-sm text-gray-400 font-normal">({knights.length} knights)</span>
         <RefreshButton onClick={d.fetchData} loading={d.loading} />
       </PageHeader>
 

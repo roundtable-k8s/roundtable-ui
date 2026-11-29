@@ -29,16 +29,16 @@ export function TreeNodeView({ node, depth = 0 }: { node: SessionTreeNode & { ch
         <div className="flex items-center gap-2 min-w-0 flex-1" style={{ paddingLeft: indent }}>
           {hasChildren ? (
             expanded
-              ? <ChevronDown className="w-3 h-3 text-gray-500 shrink-0" />
-              : <ChevronRight className="w-3 h-3 text-gray-500 shrink-0" />
+              ? <ChevronDown className="w-3 h-3 text-gray-400 shrink-0" />
+              : <ChevronRight className="w-3 h-3 text-gray-400 shrink-0" />
           ) : <span className="w-3 shrink-0" />}
           <span className="shrink-0">{entryTypeIcons[node.type] || '●'}</span>
           <span className="text-gray-300 truncate">{node.summary || node.label || node.type}</span>
         </div>
         {node.childrenCount > 0 && (
-          <span className="text-xs text-gray-600 shrink-0">{node.childrenCount}</span>
+          <span className="text-xs text-gray-400 shrink-0">{node.childrenCount}</span>
         )}
-        <span className="text-xs text-gray-600 shrink-0 whitespace-nowrap tabular-nums">{formatTimestampOrDate(node.timestamp)}</span>
+        <span className="text-xs text-gray-400 shrink-0 whitespace-nowrap tabular-nums">{formatTimestampOrDate(node.timestamp)}</span>
       </div>
       {expanded && hasChildren && (
         <div>

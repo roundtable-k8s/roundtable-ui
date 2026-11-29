@@ -67,7 +67,7 @@ export function CostDetailsPanel({
               <Button size="sm" onClick={onDownloadCsv} aria-label="Download CSV" icon={<Download className="w-3.5 h-3.5" />}>
                 Download CSV
               </Button>
-              <span className="text-xs text-gray-500" data-testid="cost-coverage">Task figures: {eventsCoverage}</span>
+              <span className="text-xs text-gray-400" data-testid="cost-coverage">Task figures: {eventsCoverage}</span>
             </div>
           </div>
 
@@ -92,7 +92,7 @@ export function CostDetailsPanel({
                             <span className="text-gray-300 capitalize">{knight}</span>
                           </div>
                           <div className="flex items-center gap-3">
-                            <span className="text-gray-500 text-xs">{tasks} tasks</span>
+                            <span className="text-gray-400 text-xs">{tasks} tasks</span>
                             {failures > 0 && <span className="text-red-400 text-xs">{failures} failed</span>}
                             <span className="text-roundtable-gold font-medium">{formatCost(cost)}</span>
                           </div>
@@ -177,7 +177,7 @@ export function CostDetailsPanel({
                         </td>
                         <td className="py-2 text-right text-gray-400 text-xs">{row.runs}</td>
                         <td className="py-2">
-                          <span className="text-gray-500 text-xs">{row.latest ? formatTimestamp(row.latest) : '—'}</span>
+                          <span className="text-gray-400 text-xs">{row.latest ? formatTimestamp(row.latest) : '—'}</span>
                         </td>
                         <td className="py-2 text-right text-roundtable-gold font-medium text-sm">
                           <CostTag
@@ -228,13 +228,13 @@ export function CostDetailsPanel({
                             <span className="text-gray-400 text-xs font-mono truncate max-w-[200px] block">{task.taskId}</span>
                           </td>
                           <td className="py-2">
-                            <span className="text-gray-500 text-xs">{formatTimestamp(task.timestamp)}</span>
+                            <span className="text-gray-400 text-xs">{formatTimestamp(task.timestamp)}</span>
                           </td>
                           <td className="py-2 text-right">
                             <span className="text-roundtable-gold font-medium text-sm">{formatCost(task.cost)}</span>
                           </td>
                           <td className="py-2 text-center">
-                            <span className={`text-xs px-2 py-0.5 rounded-full ${task.success ? 'bg-green-500/20 text-green-400' : 'bg-red-500/20 text-red-400'}`}>
+                            <span className={`text-xs px-2 py-0.5 rounded-full ${task.success ? 'bg-green-500/20 text-green-400' : 'bg-red-500/20 text-red-300'}`}>
                               {task.success ? 'Success' : 'Failed'}
                             </span>
                           </td>

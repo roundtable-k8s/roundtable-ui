@@ -113,7 +113,7 @@ export function CommandPalette({ onClose, pages, table, sources: given, failed: 
               className={`flex items-center gap-3 px-3 py-2 rounded-lg cursor-pointer ${i === sel ? 'bg-roundtable-gold/10' : ''}`}>
               <span className={`px-2 py-0.5 rounded text-xs ${BADGE[r.kind]}`}>{r.kind}</span>
               <span className="text-white truncate">{r.label}</span>
-              <span className="ml-auto text-xs text-gray-500 truncate">{r.sub}</span>
+              <span className="ml-auto text-xs text-gray-400 truncate">{r.sub}</span>
             </li>
           ))}
         </ul>
