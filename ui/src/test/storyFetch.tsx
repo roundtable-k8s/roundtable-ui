@@ -54,14 +54,19 @@ let installedFor: string | undefined
  */
 export function stubFetch(routes: StubRoutes): Decorator {
   return (Story) => {
-    resetPolledStore()
-    window.fetch = ((input: RequestInfo | URL, init?: RequestInit) => {
-      const url = typeof input === 'string' ? input : input instanceof URL ? input.pathname + input.search : input.url
-      const path = url.split(/[?#]/, 1)[0]
-      const route = routes[path]
-      if (route === undefined) return unstubbedFetch(input)
-      return respond(typeof route === 'function' ? route(url) : route, init?.signal)
-    }) as typeof fetch
+    installStubFetch(routes)
     return <Story />
   }
+}
+
+/** What stubFetch does on each render: clear the polled-fetch cache and answer fetch from `routes`. */
+export function installStubFetch(routes: StubRoutes) {
+  resetPolledStore()
+  window.fetch = ((input: RequestInfo | URL, init?: RequestInit) => {
+    const url = typeof input === 'string' ? input : input instanceof URL ? input.pathname + input.search : input.url
+    const path = url.split(/[?#]/, 1)[0]
+    const route = routes[path]
+    if (route === undefined) return unstubbedFetch(input)
+    return respond(typeof route === 'function' ? route(url) : route, init?.signal)
+  }) as typeof fetch
 }

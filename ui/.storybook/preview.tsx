@@ -6,8 +6,9 @@ import '../src/index.css'
 const preview: Preview = {
   decorators: [
     noNetwork,
-    (Story) => (
-      <MemoryRouter>
+    // A story can start at a URL (page stories with route params): parameters.router.initialEntries.
+    (Story, { parameters }) => (
+      <MemoryRouter initialEntries={(parameters.router as { initialEntries?: string[] } | undefined)?.initialEntries}>
         <Story />
       </MemoryRouter>
     ),

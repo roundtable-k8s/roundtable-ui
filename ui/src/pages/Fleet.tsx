@@ -195,7 +195,7 @@ export function FleetPage() {
         <div className="mb-6">
           <ErrorBanner>
             <p>⚠️ {error}</p>
-            <p className="text-red-400/60 text-sm mt-1">Check that the dashboard API is reachable and look at its pod logs.</p>
+            <p className="text-red-300 text-sm mt-1">Check that the dashboard API is reachable and look at its pod logs.</p>
           </ErrorBanner>
         </div>
       )}
@@ -227,7 +227,7 @@ export function FleetPage() {
 
         return (
           <div className="bg-red-900/10 border border-red-500/20 rounded-xl p-4 mb-6">
-            <h3 className="text-sm font-medium text-red-400 mb-3">⚠️ Recent Failures ({errors.length})</h3>
+            <h2 className="text-sm font-medium text-red-400 mb-3">⚠️ Recent Failures ({errors.length})</h2>
             <div className="space-y-2">
               {(() => { const keys = eventListKeys(errors); return errors.map((e, i) => {
                 const { knight, data } = parseEvent(e)
@@ -325,7 +325,8 @@ export function FleetPage() {
         </div>
       )}
 
-      {/* Knight grid */}
+      {/* Knight grid; the hidden heading keeps the cards' h3 names in heading order. */}
+      {!loading && <h2 className="sr-only">Knights</h2>}
       {!loading && (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
           {visibleKnights.slice(0, limit).map((knight) => (
