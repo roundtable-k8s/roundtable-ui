@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react'
+import { expect, userEvent, within } from '@storybook/test'
 import { Collapsible } from './index'
 
 const meta: Meta<typeof Collapsible> = {
@@ -12,3 +13,19 @@ type Story = StoryObj<typeof Collapsible>
 
 export const Closed: Story = {}
 export const Open: Story = { args: { defaultOpen: true } }
+
+/** Clicking the header toggles the body; aria-expanded follows. */
+export const Toggles: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const header = canvas.getByRole('button', { name: 'Details' })
+    await expect(header).toHaveAttribute('aria-expanded', 'false')
+    await expect(canvas.queryByText('Hidden until opened.')).not.toBeInTheDocument()
+    await userEvent.click(header)
+    await expect(header).toHaveAttribute('aria-expanded', 'true')
+    await expect(canvas.getByText('Hidden until opened.')).toBeVisible()
+    await userEvent.click(header)
+    await expect(header).toHaveAttribute('aria-expanded', 'false')
+    await expect(canvas.queryByText('Hidden until opened.')).not.toBeInTheDocument()
+  },
+}

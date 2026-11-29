@@ -1,5 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react'
-import { Drawer } from './index'
+import { useState } from 'react'
+import { expect, fn, userEvent, within } from '@storybook/test'
+import { Button, Drawer } from './index'
 
 const meta: Meta<typeof Drawer> = {
   title: 'Primitives/Drawer',
@@ -13,3 +15,30 @@ type Story = StoryObj<typeof Drawer>
 
 export const Open: Story = {}
 export const Narrow: Story = { args: { widthClass: 'w-80' } }
+
+function WithTrigger(args: Parameters<typeof Drawer>[0]) {
+  const [open, setOpen] = useState(false)
+  return (
+    <div className="p-6">
+      <Button onClick={() => setOpen(true)}>Open drawer</Button>
+      {open && <Drawer {...args} onClose={() => { args.onClose(); setOpen(false) }} />}
+    </div>
+  )
+}
+
+/** Opened from a button: focus moves into the drawer, Escape closes it and focus returns to the button. */
+export const FocusAndEscape: Story = {
+  args: { onClose: fn() },
+  render: (args) => <WithTrigger {...args} />,
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement)
+    const trigger = canvas.getByRole('button', { name: 'Open drawer' })
+    await userEvent.click(trigger)
+    const dialog = canvas.getByRole('dialog', { name: 'Knight details' })
+    await expect(dialog).toContainElement(document.activeElement as HTMLElement)
+    await userEvent.keyboard('{Escape}')
+    await expect(args.onClose).toHaveBeenCalledTimes(1)
+    await expect(canvas.queryByRole('dialog')).not.toBeInTheDocument()
+    await expect(trigger).toHaveFocus()
+  },
+}
