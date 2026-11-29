@@ -255,7 +255,7 @@ function reportToGitHub(failures) {
     g.widths.add(f.width)
     groups.set(k, g)
   }
-  const compact = [...groups].map(([k, g]) => `${k} x${g.n} @${[...g.widths].join('/')} e.g. ${label(g.first, 90)}`)
+  const compact = process.env.LAYOUT_CHECK_DEBUG ? lines : [...groups].map(([k, g]) => `${k} x${g.n} @${[...g.widths].join('/')} e.g. ${label(g.first, 90)}`)
   const chunks = []
   let cur = []
   let size = 0
