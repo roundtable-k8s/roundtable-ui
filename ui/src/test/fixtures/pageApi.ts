@@ -228,7 +228,7 @@ export function pageQueueHistory(): KnightQueueHistory[] {
     replicas: p > 4 ? 3 : 1, readyReplicas: p > 4 ? 3 : 1, desiredReplicas: p > 4 ? 3 : 1, maxReplicas: 3,
   }))
   return [
-    { knight: 'lancelot', intervalSeconds: 300, retentionSeconds: 3600, samples: samples([0, 1, 3, 5, 6, 7, 7]), events: [{ t: ago(1200), direction: 'up', from: 1, to: 3 } as KnightQueueHistory['events'][number]] },
+    { knight: 'lancelot', intervalSeconds: 300, retentionSeconds: 3600, samples: samples([0, 1, 3, 5, 6, 7, 7]), events: [{ t: ago(1200), direction: 'up', from: 1, to: 3, source: 'hpa', reason: 'queue backlog' } as KnightQueueHistory['events'][number]] },
     { knight: 'galahad', intervalSeconds: 300, retentionSeconds: 3600, samples: samples([0, 0, 1, 1, 0, 1, 1]), events: [] },
   ]
 }

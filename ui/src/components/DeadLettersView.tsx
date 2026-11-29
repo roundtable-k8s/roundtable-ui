@@ -1,4 +1,4 @@
-import { activatable, FOCUS_RING } from '../lib/activatable'
+import { FOCUS_RING } from '../lib/activatable'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Skull, RotateCcw } from 'lucide-react'
@@ -258,16 +258,21 @@ export function DeadLettersView({ entries, loading, error, onRetry, onLoadDetail
             </thead>
             <tbody>
               {rows.map((e) => (
-                <tr key={entryKey(e)} data-testid="dead-letter-row" {...activatable(() => open(e))}
-                  aria-label={`Open dead letter ${e.taskId}`}
-                  className={`${FOCUS_RING} border-b border-roundtable-steel/50 cursor-pointer hover:bg-roundtable-steel/30`}>
+                <tr key={entryKey(e)} data-testid="dead-letter-row" onClick={() => open(e)}
+                  className={`border-b border-roundtable-steel/50 cursor-pointer hover:bg-roundtable-steel/30`}>
                   <td className="p-3" onClick={(ev) => ev.stopPropagation()}>
                     {selectable(e) && (
                       <input type="checkbox" aria-label={`Select ${e.taskId}`} checked={checked.has(entryKey(e))} disabled={bulkRunning}
                         onChange={() => toggle(e)} />
                     )}
                   </td>
-                  <td className="p-3 whitespace-nowrap text-gray-300">{formatTimestampOrDate(deadLetterTime(e))}</td>
+                  <td className="p-3 whitespace-nowrap text-gray-300">
+                    {/* The row opens on click for the mouse; this button is its keyboard and screen-reader entry (a row that is itself a button cannot hold the checkbox and Retry). */}
+                    {/* eslint-disable-next-line no-restricted-syntax -- a text-sized row entry, not a styled Button */}
+                    <button type="button" aria-label={`Open dead letter ${e.taskId}`} className={`${FOCUS_RING} rounded text-left`}>
+                      {formatTimestampOrDate(deadLetterTime(e))}
+                    </button>
+                  </td>
                   <td className="p-3 text-white">{e.knight}</td>
                   <td className="p-3 text-gray-300">{e.reason}</td>
                   <td className="p-3 text-gray-400 max-w-xs truncate">{sanitizeText(errorExcerpt(e.error))}</td>
