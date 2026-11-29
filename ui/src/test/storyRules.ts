@@ -141,11 +141,26 @@ export async function checkStory(
   ctx: RuleContext,
   skip: RuleName[] = [],
 ): Promise<string[]> {
+  // The test config loads the Tailwind stylesheet (css: true), which makes each
+  // jsdom getComputedStyle call slow, and axe calls it for every node: with it
+  // the story suite takes minutes. jsdom does not lay out, so the styles add
+  // little beyond `display: none`; detach them while the rules run.
+  const doc = ctx.root.ownerDocument
+  const sheets = Array.from(doc.querySelectorAll('style, link[rel="stylesheet"]'))
+  const marks = sheets.map((s) => {
+    const mark = doc.createComment('story-rules: stylesheet detached')
+    s.replaceWith(mark)
+    return mark
+  })
   const failures: string[] = []
-  for (const name of ruleNames) {
-    if (skip.includes(name)) continue
-    const violations = await storyRules[name](ctx)
-    for (const v of violations) failures.push(`"${story}" breaks ${name}: ${v}`)
+  try {
+    for (const name of ruleNames) {
+      if (skip.includes(name)) continue
+      const violations = await storyRules[name](ctx)
+      for (const v of violations) failures.push(`"${story}" breaks ${name}: ${v}`)
+    }
+  } finally {
+    marks.forEach((m, i) => (m.isConnected ? m.replaceWith(sheets[i]) : doc.head.appendChild(sheets[i])))
   }
   return failures
 }
