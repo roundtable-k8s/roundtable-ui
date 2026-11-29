@@ -9,6 +9,7 @@ const meta: Meta<typeof KnightDetailDrawer> = {
   tags: ['autodocs'],
   parameters: {
     layout: 'fullscreen',
+    rules: { skip: { renders: 'the drawer fetches /api/knights/... and the static build has no API, so every story logs a 404' } },
   },
 }
 export default meta

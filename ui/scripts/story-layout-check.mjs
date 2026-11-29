@@ -89,8 +89,9 @@ function collectTextBoxes() {
       }
     }
     if (!(x2 > x1 && y2 > y1) || x2 - x1 <= 1 || y2 - y1 <= 1) continue
-    // Clip to the nearest ancestor that hides overflow, so hidden text is not counted.
-    for (let e = el.parentElement; e && e !== document.body; e = e.parentElement) {
+    // Clip to the element itself and to ancestors that hide overflow, so hidden
+    // (ellipsised or scrolled-away) text is not counted.
+    for (let e = el; e && e !== document.body; e = e.parentElement) {
       const cs = getComputedStyle(e)
       if (cs.overflowX !== 'visible' || cs.overflowY !== 'visible') {
         const r = e.getBoundingClientRect()
@@ -243,11 +244,21 @@ function reportToGitHub(failures) {
     const md = [`### Layout check: ${failures.length} failure(s) (${head})`, '', ...lines.map((l) => `- \`${l.replace(/`/g, "'")}\``), '']
     fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, md.join('\n'))
   }
+  // Annotations: one line per story and rule (GitHub shows only a handful of annotations).
+  const groups = new Map()
+  for (const f of failures) {
+    const k = `${f.story} [${f.rule}]`
+    const g = groups.get(k) || { n: 0, widths: new Set(), first: f.msg }
+    g.n++
+    g.widths.add(f.width)
+    groups.set(k, g)
+  }
+  const compact = [...groups].map(([k, g]) => `${k} x${g.n} @${[...g.widths].join('/')} e.g. ${label(g.first, 90)}`)
   const chunks = []
   let cur = []
   let size = 0
-  for (const l of lines) {
-    if (size + l.length > 12000 && cur.length) {
+  for (const l of compact) {
+    if (size + l.length > 50000 && cur.length) {
       chunks.push(cur)
       cur = []
       size = 0
