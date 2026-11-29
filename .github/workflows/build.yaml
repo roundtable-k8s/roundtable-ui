@@ -154,8 +154,9 @@ jobs:
         working-directory: ui
         run: echo "version=$(node -p "require('playwright/package.json').version")" >> "$GITHUB_OUTPUT"
 
-      - name: Cache Playwright browser
-        uses: actions/cache@v4
+      - name: Restore Playwright browser cache
+        id: pwcache
+        uses: actions/cache/restore@v4
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ steps.pw.outputs.version }}-chromium-shell
@@ -188,6 +189,14 @@ jobs:
       - name: Layout check
         working-directory: ui
         run: npm run check:layout
+
+      # Saved even when the check is red, so a failing run does not redownload Chromium.
+      - name: Save Playwright browser cache
+        if: always() && steps.pwcache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.pw.outputs.version }}-chromium-shell
 
       - name: Upload screenshots of failing stories
         if: failure()

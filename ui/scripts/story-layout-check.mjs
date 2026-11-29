@@ -37,7 +37,7 @@ function serve(dir) {
   const server = http.createServer((req, res) => {
     const url = new URL(req.url, 'http://x')
     let file = path.join(dir, decodeURIComponent(url.pathname))
-    if (!file.startsWith(dir)) return res.writeHead(403).end()
+    if (file !== dir && !file.startsWith(dir + path.sep)) return res.writeHead(403).end()
     if (fs.existsSync(file) && fs.statSync(file).isDirectory()) file = path.join(file, 'index.html')
     if (!fs.existsSync(file)) return res.writeHead(404).end()
     res.writeHead(200, { 'content-type': TYPES[path.extname(file)] || 'application/octet-stream' })
@@ -228,6 +228,41 @@ async function checkStory(context, base, story, width) {
   return { failures, skips }
 }
 
+// Workflow-command escaping: data escapes % and newlines; properties also escape : and ,
+const escData = (t) => t.replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A')
+const escProp = (t) => escData(t).replace(/:/g, '%3A').replace(/,/g, '%2C')
+
+// Failures go to the step summary in full and to annotations in chunks
+// (GitHub caps an annotation message at 64KB and shows 10 per step).
+function reportToGitHub(failures) {
+  const counts = {}
+  for (const f of failures) counts[f.rule] = (counts[f.rule] || 0) + 1
+  const head = Object.entries(counts).map(([r, n]) => `${r}: ${n}`).join(', ')
+  const lines = failures.map((f) => `${f.story} @${f.width} [${f.rule}] ${f.msg}`)
+  if (process.env.GITHUB_STEP_SUMMARY) {
+    const md = [`### Layout check: ${failures.length} failure(s) (${head})`, '', ...lines.map((l) => `- \`${l.replace(/`/g, "'")}\``), '']
+    fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, md.join('\n'))
+  }
+  const chunks = []
+  let cur = []
+  let size = 0
+  for (const l of lines) {
+    if (size + l.length > 12000 && cur.length) {
+      chunks.push(cur)
+      cur = []
+      size = 0
+    }
+    cur.push(l)
+    size += l.length + 1
+  }
+  if (cur.length) chunks.push(cur)
+  chunks.slice(0, 9).forEach((c, i) => {
+    const title = `Layout check ${i + 1}/${chunks.length}: ${failures.length} failure(s) (${head})`
+    console.log(`::error title=${escProp(title)}::${escData(c.join('\n'))}`)
+  })
+  if (chunks.length > 9) console.log(`::error title=${escProp('Layout check')}::${escData(`${chunks.length - 9} more chunk(s) not annotated; see the job summary`)}`)
+}
+
 async function main() {
   if (!fs.existsSync(path.join(STATIC_DIR, 'index.json'))) {
     console.error(`No Storybook build at ${STATIC_DIR}; run npm run build-storybook first.`)
@@ -265,16 +300,7 @@ async function main() {
   for (const f of failures) console.log(`FAIL ${f.story} @${f.width} [${f.rule}] ${f.msg}`)
   const secs = ((Date.now() - started) / 1000).toFixed(1)
   console.log(`${stories.length} stories x ${WIDTHS.length} widths checked in ${secs}s: ${failures.length} failure(s)`)
-  if (failures.length && process.env.GITHUB_ACTIONS) {
-    // One annotation with every failure, so they are readable on the PR checks page.
-    const esc = (t) => t.replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A')
-    const counts = {}
-    for (const f of failures) counts[f.rule] = (counts[f.rule] || 0) + 1
-    const head = Object.entries(counts).map(([r, n]) => `${r}: ${n}`).join(', ')
-    // GitHub drops annotations over 64KB; keep well under it.
-    const body = failures.map((f) => `${f.story} @${f.width} [${f.rule}] ${label(f.msg, 140)}`).join('\n').slice(0, 15000)
-    console.log(`::error title=Layout check: ${failures.length} failure(s) (${head})::${esc(body)}`)
-  }
+  if (failures.length && process.env.GITHUB_ACTIONS) reportToGitHub(failures)
   if (failures.length) {
     console.log(`Screenshots of failing stories: ${path.relative(process.cwd(), OUT_DIR)}/`)
     process.exit(1)
