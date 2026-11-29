@@ -89,9 +89,9 @@ describe('DeadLettersView', () => {
     expect(onRetry).toHaveBeenCalledWith(chain, true)
   })
 
-  it('greys resolved entries with a note and no Retry button', () => {
+  it('marks resolved entries with a note, readable (no opacity) and no Retry button', () => {
     setup([resolved])
-    expect(screen.getByTestId('dead-letter-row').className).toContain('opacity-50')
+    expect(screen.getByTestId('dead-letter-row').className).not.toContain('opacity-50')
     expect(screen.getByText('A later success arrived')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Retry/ })).toBeNull()
   })

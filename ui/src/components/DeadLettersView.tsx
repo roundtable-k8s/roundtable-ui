@@ -260,7 +260,7 @@ export function DeadLettersView({ entries, loading, error, onRetry, onLoadDetail
               {rows.map((e) => (
                 <tr key={entryKey(e)} data-testid="dead-letter-row" {...activatable(() => open(e))}
                   aria-label={`Open dead letter ${e.taskId}`}
-                  className={`${FOCUS_RING} border-b border-roundtable-steel/50 cursor-pointer hover:bg-roundtable-steel/30 ${e.state === 'resolved' ? 'opacity-50' : ''}`}>
+                  className={`${FOCUS_RING} border-b border-roundtable-steel/50 cursor-pointer hover:bg-roundtable-steel/30`}>
                   <td className="p-3" onClick={(ev) => ev.stopPropagation()}>
                     {selectable(e) && (
                       <input type="checkbox" aria-label={`Select ${e.taskId}`} checked={checked.has(entryKey(e))} disabled={bulkRunning}

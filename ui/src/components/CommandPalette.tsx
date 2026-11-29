@@ -16,7 +16,7 @@ type Named = { name: string; namespace?: string }
 
 const BADGE: Record<string, string> = {
   page: 'bg-gray-500/20 text-gray-300',
-  knight: 'bg-roundtable-gold/20 text-roundtable-gold',
+  knight: 'bg-roundtable-gold/10 text-roundtable-gold',
   chain: 'bg-sky-500/20 text-sky-300',
   schedule: 'bg-purple-500/20 text-purple-300',
   mission: 'bg-emerald-500/20 text-emerald-300',
