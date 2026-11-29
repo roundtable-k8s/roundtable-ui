@@ -147,16 +147,6 @@
   },
   {
    "story": "components-deadlettersview--failed-chain-step",
-   "width": 1280,
-   "rule": "no-clipped-text"
-  },
-  {
-   "story": "components-deadlettersview--failed-chain-step",
-   "width": 360,
-   "rule": "no-clipped-text"
-  },
-  {
-   "story": "components-deadlettersview--failed-chain-step",
    "width": 360,
    "rule": "no-horizontal-overflow"
   },
@@ -164,16 +154,6 @@
    "story": "components-deadlettersview--open-lost-entry",
    "width": 1280,
    "rule": "contrast"
-  },
-  {
-   "story": "components-deadlettersview--open-lost-entry",
-   "width": 1280,
-   "rule": "no-clipped-text"
-  },
-  {
-   "story": "components-deadlettersview--open-lost-entry",
-   "width": 360,
-   "rule": "no-clipped-text"
   },
   {
    "story": "components-deadlettersview--open-lost-entry",
@@ -187,18 +167,8 @@
   },
   {
    "story": "components-deadlettersview--resolved-entry",
-   "width": 1280,
-   "rule": "no-clipped-text"
-  },
-  {
-   "story": "components-deadlettersview--resolved-entry",
    "width": 360,
    "rule": "contrast"
-  },
-  {
-   "story": "components-deadlettersview--resolved-entry",
-   "width": 360,
-   "rule": "no-clipped-text"
   },
   {
    "story": "components-deadlettersview--resolved-entry",
