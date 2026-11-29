@@ -130,7 +130,8 @@ function collectClipCandidates() {
   const out = []
   for (const el of root.querySelectorAll('*')) {
     if (el.closest('svg, [aria-hidden="true"], .react-flow')) continue
-    if (!el.textContent.trim() || el.clientWidth === 0) continue
+    // clientWidth <= 1: visually hidden text (sr-only), meant to be clipped
+    if (!el.textContent.trim() || el.clientWidth <= 1) continue
     // Only elements with their own text: a clipped container is reported via its text.
     if (![...el.childNodes].some((c) => c.nodeType === 3 && c.textContent.trim())) continue
     const cs = getComputedStyle(el)
