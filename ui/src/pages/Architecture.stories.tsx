@@ -9,7 +9,7 @@ const meta: Meta<typeof ArchitecturePage> = {
 export default meta
 type Story = StoryObj<typeof ArchitecturePage>
 
+// No Empty story: the page has no list of its own; with empty answers it looks like Loaded.
 export const Loaded: Story = pageStory({ state: 'loaded', url: '/architecture' })
-export const Empty: Story = pageStory({ state: 'empty', url: '/architecture' })
 export const Loading: Story = pageStory({ state: 'loading', url: '/architecture' })
 export const Error: Story = pageStory({ state: 'error', url: '/architecture' })

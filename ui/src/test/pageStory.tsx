@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import type { Decorator } from '@storybook/react'
 import { Route, Routes } from 'react-router-dom'
 import { WebSocketContext, type WebSocketState } from '../hooks/useWebSocket'
-import { stubFetch, type StubRoutes } from './storyFetch'
+import { installStubFetch, type StubRoutes } from './storyFetch'
 import { PAGE_NOW, pageRoutes, type PageState } from './fixtures/pageApi'
 
 /**
@@ -20,6 +20,16 @@ function FixedNow({ now, children }: { now: number; children: ReactNode }) {
     Date.now = () => now
     return () => { Date.now = realNow }
   }, [now])
+  return <>{children}</>
+}
+
+/**
+ * Installs the stubbed fetch once per mount. (stubFetch re-installs on every render of its
+ * decorator, which clears the polled-fetch cache and aborts the page's first load when the
+ * decorator renders twice, so a polled page would never leave "Loading".)
+ */
+function StubbedFetch({ routes, children }: { routes: StubRoutes; children: ReactNode }) {
+  useState(() => installStubFetch(routes))
   return <>{children}</>
 }
 
@@ -78,9 +88,10 @@ export interface PageStoryOptions {
 
 /** Story `decorators` + `parameters` for a page in one state. Spread into the story object. */
 export function pageStory({ state, url = '/', path, routes, now = PAGE_NOW }: PageStoryOptions) {
+  const stubRoutes = pageRoutes(state, routes)
   const decorators: Decorator[] = [
     (Story) => (path ? <Routes><Route path={path} element={<Story />} /></Routes> : <Story />),
-    stubFetch(pageRoutes(state, routes)),
+    (Story) => <StubbedFetch routes={stubRoutes}><Story /></StubbedFetch>,
     (Story) => <IdleSocket><Story /></IdleSocket>,
     (Story) => <FixedNow now={now}><Story /></FixedNow>,
   ]

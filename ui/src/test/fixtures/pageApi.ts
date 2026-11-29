@@ -149,6 +149,20 @@ export function pageTaskHistory() {
   }
 }
 
+/** Per-knight queue state (`/api/queues`). */
+export function pageQueues() {
+  const q = (knight: string, table: string, pending: number, extra: Record<string, unknown> = {}) => ({
+    knight, table, stream: `${table}-tasks`, consumer: `${knight}-consumer`, consumerFound: true, pending, ackPending: 0, redelivered: 0,
+    waiting: 0, delivered: { consumerSeq: 120, streamSeq: 340 }, ackFloor: { consumerSeq: 118, streamSeq: 338 }, oldestWaitSeconds: 0,
+    concurrency: 3, replicas: 1, readyReplicas: 1, freeSlots: 2, ...extra,
+  })
+  return [
+    q('galahad', 'personal', 0),
+    q('lancelot', 'work', 4, { ackPending: 5, oldestPendingAt: ago(420), oldestWaitSeconds: 420, freeSlots: 0 }),
+    q('tristan', 'work', 2, { readyReplicas: 0, freeSlots: 0, oldestPendingAt: ago(900), oldestWaitSeconds: 900 }),
+  ]
+}
+
 /** Every endpoint part 1's pages request, answered with the fixture fleet. */
 export function loadedRoutes(): StubRoutes {
   return {
@@ -162,6 +176,11 @@ export function loadedRoutes(): StubRoutes {
     '/api/missions': () => ({ json: pageMissions() }),
     '/api/tasks': () => ({ json: pageTaskHistory() }),
     '/api/briefings': () => ({ json: pageBriefings }),
+    '/api/health': { json: { status: 'ok', kubernetes: 'ok', nats: 'ok' } },
+    '/api/queues': () => ({ json: pageQueues() }),
+    '/api/chat/knights': () => ({
+      json: { knights: pageKnights.map((k) => ({ name: k.name, namespace: k.namespace, domain: k.domain, model: k.model, roundTable: k.table, phase: k.phase, ready: k.ready, suspended: k.suspend, queue: { pending: 0, inFlight: k.status === 'online' ? 1 : 0 } })) },
+    }),
     '/api/briefings/2026-11-27': { text: pageBriefingText },
     '/api/briefings/2026-11-26': { text: '# Briefing, 26 November 2026\n\nQuiet night.' },
   }
@@ -180,6 +199,8 @@ export function emptyRoutes(): StubRoutes {
     '/api/missions': { json: [] },
     '/api/tasks': { json: { results: [] } },
     '/api/briefings': { json: [] },
+    '/api/queues': { json: [] },
+    '/api/chat/knights': { json: { knights: [] } },
   }
   return { ...mapRoutes(loadedRoutes(), () => ({ status: 404 })), ...empty }
 }
