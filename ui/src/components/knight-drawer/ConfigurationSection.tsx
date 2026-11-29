@@ -16,9 +16,9 @@ export function ConfigurationSection({ knightDetail }: { knightDetail: Knight })
           </div>
         )}
         {knightDetail.model && (
-          <div className="flex justify-between text-sm items-center">
-            <span className="text-gray-400">Model</span>
-            <span className="text-xs px-2 py-0.5 rounded bg-blue-500/10 text-blue-300 border border-blue-500/20 font-mono">{knightDetail.model}</span>
+          <div className="flex justify-between gap-3 text-sm items-center">
+            <span className="text-gray-400 flex-shrink-0">Model</span>
+            <span className="text-xs px-2 py-0.5 rounded bg-blue-500/10 text-blue-300 border border-blue-500/20 font-mono break-all min-w-0">{knightDetail.model}</span>
           </div>
         )}
         {knightDetail.runtime && (

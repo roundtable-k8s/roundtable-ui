@@ -10,9 +10,9 @@ export function RuntimeSection({ runtime }: { runtime: NonNullable<KnightSession
         Runtime
       </h3>
       <div className="bg-roundtable-slate rounded-lg p-3 space-y-2">
-        <div className="flex justify-between text-sm">
-          <span className="text-gray-400">Model</span>
-          <span className="text-gray-200 font-mono text-xs">{runtime.model}</span>
+        <div className="flex justify-between gap-3 text-sm">
+          <span className="text-gray-400 flex-shrink-0">Model</span>
+          <span className="text-gray-200 font-mono text-xs break-all text-right min-w-0">{runtime.model}</span>
         </div>
         <div className="flex justify-between text-sm">
           <span className="text-gray-400">Uptime</span>

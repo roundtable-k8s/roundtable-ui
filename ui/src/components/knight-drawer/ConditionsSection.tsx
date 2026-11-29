@@ -29,7 +29,7 @@ export function ConditionsSection({ conditions }: { conditions: KnightCondition[
                   <td className="px-3 py-2">
                     <span className={`px-2 py-0.5 rounded-full border ${statusColor}`}>{cond.status}</span>
                   </td>
-                  <td className="px-3 py-2 text-gray-400 font-mono hidden sm:table-cell">{cond.reason || cond.message || '—'}</td>
+                  <td className="px-3 py-2 text-gray-400 font-mono hidden sm:table-cell break-all">{cond.reason || cond.message || '—'}</td>
                 </tr>
               )
             })}
