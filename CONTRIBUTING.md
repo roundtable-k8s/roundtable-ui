@@ -99,12 +99,13 @@ when you fix the last one for a rule, move it back to `error`.
 
 jsdom does not lay anything out, so the `ui-layout` CI job opens every story in
 headless Chromium at 1280px and 360px wide (`ui/scripts/story-layout-check.mjs`)
-and fails on any of these rules:
+and checks these rules:
 
 | Rule | Fails when |
 |---|---|
-| `renders` | Storybook shows its error page, or the page throws or logs a console error |
-| `no-overlap` | two visible pieces of text overlap by more than 3px, unless one contains the other or they are in different layers (an open modal or drawer covers the page on purpose) |
+| `renders` | Storybook shows its error page, or the page throws |
+| `console-error` | the story logs a console error (a failed `/api/...` fetch the story should stub, a React warning) |
+| `no-overlap` | two visible lines of text overlap by more than 3px, unless one contains the other or they are in different layers (an open modal or drawer covers the page on purpose) |
 | `no-horizontal-overflow` | the document is wider than the viewport |
 | `no-clipped-text` | text is wider than its box and `overflow` hides it, with no `title` and no `text-overflow: ellipsis` (deliberate truncation) |
 | `contrast` | axe-core's `color-contrast` rule reports a serious or critical violation |
@@ -116,13 +117,32 @@ cd ui
 npm run build-storybook
 npm run check:layout                                   # every story
 npm run check:layout -- --filter components-knightcard # stories whose id contains this
+LAYOUT_CHECK_DEBUG=1 npm run check:layout              # overlap lines name both elements and their boxes
 ```
 
 Each failure is one line naming the story, the width, the rule and the text
 involved; screenshots of failing stories go to `ui/layout-check-output/` (in CI,
 the `layout-check-screenshots` artifact).
 
-A story opts out of a rule with a reason, which the check prints on every run:
+#### The baseline
+
+Existing stories already have failures. They are listed in
+`ui/scripts/story-layout/baseline.json` as `{ story, width, rule }` entries.
+The job fails only on a failure that is **not** in the baseline, and prints how
+many baseline entries still fail. The list can only shrink:
+
+- Fixing a story makes its entry stale. The check reports it as `fixed`;
+  `npm run check:layout -- --update-baseline` (a full run, no `--filter`)
+  removes the stale entries. Commit the smaller file.
+- A new failure is never added by `--update-baseline`. Fix it. (The first
+  record was made with `--update-baseline --add-new`; do not use that flag to
+  silence a new fault.)
+- A baseline entry covers every message of that story, width and rule, so a
+  second fault of the same rule in a baselined story is not caught until the
+  entry is gone.
+
+A story may opt out of a rule only when the rule is wrong for it by design, with
+a reason that the check prints on every run:
 
 ```tsx
 export const Graph: Story = {
@@ -130,9 +150,8 @@ export const Graph: Story = {
 }
 ```
 
-Fix the layout rather than opting out where you can. The job runs on
-`${{ vars.UI_BROWSER_RUNNER || 'ubuntu-latest' }}`; set that repository
-variable to move it to another runner.
+The job runs on `${{ vars.UI_BROWSER_RUNNER || 'ubuntu-latest' }}`; set that
+repository variable to move it to another runner.
 
 ## What to Work On
 

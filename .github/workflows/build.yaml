@@ -124,7 +124,7 @@ jobs:
             ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ github.sha }}
             ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest
 
-  # Opens every story in headless Chromium and fails on overlap, horizontal
+  # Opens every story in headless Chromium and fails on new overlap, horizontal
   # overflow, clipped text and low contrast (ui/scripts/story-layout-check.mjs).
   # Not a required check yet. Move it to another runner by setting the
   # UI_BROWSER_RUNNER repository variable.

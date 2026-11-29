@@ -19,7 +19,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { createRequire } from 'node:module'
 import { chromium } from 'playwright'
-import { compareBaseline, formatBaseline, keyOf, parseBaseline, toEntries, updateBaseline } from './story-layout/baseline.mjs'
+import { compareBaseline, formatBaseline, keyOf, parseBaseline, updateBaseline } from './story-layout/baseline.mjs'
 import { findOverlaps, isClippedText, label, overflowsHorizontally, parseSkips, seriousContrast } from './story-layout/rules.mjs'
 
 const require = createRequire(import.meta.url)
@@ -294,12 +294,6 @@ function reportToGitHub(failures) {
   if (chunks.length > 9) console.log(`::error title=${escProp('Layout check')}::${escData(`${chunks.length - 9} more chunk(s) not annotated; see the job summary`)}`)
 }
 
-// Temporary: prints the entries as annotations so a baseline can be read back from CI.
-function emitBaseline(entries) {
-  const lines = entries.map((e) => `${e.story}|${e.width}|${e.rule}`)
-  for (const l of lines) console.log(`BASELINE ${l}`)
-}
-
 async function main() {
   if (!fs.existsSync(path.join(STATIC_DIR, 'index.json'))) {
     console.error(`No Storybook build at ${STATIC_DIR}; run npm run build-storybook first.`)
@@ -357,7 +351,6 @@ async function main() {
     if (!ADD_NEW && fresh.length) console.log(`${fresh.length} new failure(s) were not added; fix them`)
     process.exit(!ADD_NEW && fresh.length ? 1 : 0)
   }
-  if (process.env.LAYOUT_CHECK_EMIT_BASELINE) emitBaseline(toEntries(failures))
   if (fresh.length && process.env.GITHUB_ACTIONS) reportToGitHub(fresh)
   if (fresh.length) {
     console.log(`Screenshots of failing stories: ${path.relative(process.cwd(), OUT_DIR)}/`)
