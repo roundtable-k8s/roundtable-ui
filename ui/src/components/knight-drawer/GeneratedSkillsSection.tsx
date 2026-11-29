@@ -12,7 +12,7 @@ export function GeneratedSkillsSection({ generatedSkills }: { generatedSkills: N
       <div className="space-y-2">
         {generatedSkills.map((skill) => (
           <details key={skill.name} className="bg-roundtable-slate border border-roundtable-steel/50 rounded-lg">
-            <summary className="px-3 py-2 cursor-pointer text-xs text-gray-300 hover:text-roundtable-gold transition-colors">
+            <summary className="px-3 py-2 cursor-pointer text-xs text-gray-300 hover:text-roundtable-gold transition-colors break-all">
               {skill.name}
             </summary>
             <div className="px-3 pb-3">

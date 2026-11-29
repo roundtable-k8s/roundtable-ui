@@ -18,7 +18,8 @@ function SnapshotCopyButton({ name }: { name: string }) {
   )
 }
 
-export function SnapshotsSection({ knight, knightDetail, onDetail }: { knight: Knight; knightDetail: Knight; onDetail: (d: Knight) => void }) {
+/** `now` (ms) fixes the clock for snapshot ages; defaults to the current time. */
+export function SnapshotsSection({ knight, knightDetail, onDetail, now }: { knight: Knight; knightDetail: Knight; onDetail: (d: Knight) => void; now?: number }) {
   return (
     <div>
       <h3 className="text-sm font-medium text-gray-400 mb-3 flex items-center gap-2">
@@ -43,9 +44,9 @@ export function SnapshotsSection({ knight, knightDetail, onDetail }: { knight: K
       <ul className="bg-roundtable-slate border border-roundtable-steel/50 rounded-lg divide-y divide-roundtable-steel/30">
         {knightDetail.workspaceSnapshots!.map((snap) => (
           <li key={snap.name} className="px-3 py-2 flex items-center gap-2 text-xs">
-            <span className="font-mono text-gray-200 truncate">{sanitizeText(snap.name)}</span>
+            <span className="font-mono text-gray-200 truncate min-w-0">{sanitizeText(snap.name)}</span>
             <SnapshotCopyButton name={snap.name} />
-            <span className="ml-auto text-gray-500">{formatAge(snap.createdAt)}</span>
+            <span className="ml-auto text-gray-500">{formatAge(snap.createdAt, '—', now)}</span>
             <span className={`px-2 py-0.5 rounded-full border ${snap.readyToUse ? 'text-green-400 bg-green-500/10 border-green-500/20' : 'text-yellow-400 bg-yellow-500/10 border-yellow-500/20'}`}>
               {snap.readyToUse ? 'Ready' : 'Pending'}
             </span>
