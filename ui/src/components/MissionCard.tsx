@@ -57,11 +57,11 @@ export function MissionCard({ mission, onClick, showTable, href, onDeleted }: Mi
           <Target className="w-5 h-5 text-roundtable-gold" />
           <div>
             <div className="flex items-center gap-2">
-              <h3 className="font-bold text-white">
+              <h2 className="font-bold text-white">
                 {href
                   ? <Link to={href} onClick={(e) => e.stopPropagation()} className="hover:text-roundtable-gold focus:outline-none focus-visible:underline">{mission.name}</Link>
                   : mission.name}
-              </h3>
+              </h2>
               {showTable && <TableBadge table={mission.table} />}
               {mission.metaMission && (
                 <span className="text-xs px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-300 border border-purple-500/30 flex items-center gap-1">

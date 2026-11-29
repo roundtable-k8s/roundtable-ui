@@ -195,7 +195,7 @@ export function NextRuns({ namespace, name, suspended }: { namespace: string; na
   const times = data?.times ?? []
   return (
     <section aria-label="next runs" className="mb-4 rounded-xl border border-roundtable-steel bg-roundtable-slate p-4">
-      <h3 className="mb-2 text-sm font-semibold text-white">Next runs</h3>
+      <h2 className="mb-2 text-sm font-semibold text-white">Next runs</h2>
       {(suspended || data?.suspended) && <p className="mb-2 text-xs text-amber-300">suspended: these ticks will not fire</p>}
       {error && <p className="text-xs text-gray-400">Next runs unavailable: {sanitizeText(error)}</p>}
       {!error && data && times.length === 0 && <p className="text-xs text-gray-400">No upcoming runs.</p>}
@@ -288,10 +288,10 @@ export function RunResultViewer({ namespace, name, run, onClose }: {
   return (
     <section aria-label="run result" className="mt-4 rounded-xl border border-roundtable-steel bg-roundtable-slate p-4">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <h3 className="flex items-center gap-2 font-semibold text-white">
+        <h2 className="flex items-center gap-2 font-semibold text-white">
           Result of <code className="text-roundtable-gold">{run}</code>
           {result && <OutcomeBadge outcome={runResultOutcome(result)} />}
-        </h3>
+        </h2>
         <div className="flex items-center gap-2">
           <div role="group" aria-label="result format" className="inline-flex overflow-hidden rounded-lg border border-roundtable-steel text-xs">
             {/* eslint-disable-next-line no-restricted-syntax -- a segmented toggle (Rendered/Raw) */}

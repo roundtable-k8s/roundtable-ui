@@ -96,9 +96,9 @@ describe('DeadLettersView', () => {
     expect(screen.queryByRole('button', { name: /Retry/ })).toBeNull()
   })
 
-  it('opens the drawer from the keyboard with Enter on a row', async () => {
+  it('opens the drawer from the keyboard with Enter on the row open button', async () => {
     setup([lost])
-    screen.getByTestId('dead-letter-row').focus()
+    screen.getByRole('button', { name: `Open dead letter ${lost.taskId}` }).focus()
     await userEvent.keyboard('{Enter}')
     expect(await screen.findByRole('dialog')).toBeInTheDocument()
   })

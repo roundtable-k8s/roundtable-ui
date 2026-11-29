@@ -1,3 +1,9 @@
 {
- "entries": []
+ "entries": [
+  {
+   "story": "pages-schedules--loaded",
+   "width": 360,
+   "rule": "no-horizontal-overflow"
+  }
+ ]
 }
