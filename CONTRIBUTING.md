@@ -84,8 +84,8 @@ rest).
 - Look in Storybook before writing UI; reuse what is there.
 - A pattern used on two or more pages becomes a shared component.
 - A shared component ships with a story (`*.stories.tsx` next to it) that shows its states.
-- Stories are rendered by the test suite (`src/stories.smoke.test.tsx`, part of `npm test`); a story that throws or logs a React error fails CI. Storybook wraps every story in a `MemoryRouter` (`.storybook/preview.tsx`), so do not add your own.
-- A primitive with behaviour (it opens, closes, toggles, moves focus, copies, or calls a handler) has a story with a `play` function (from `@storybook/test`) that checks it, e.g. Escape closes a dialog and focus returns to the trigger, or a disabled button does not call `onClick`. Pass handlers as `fn()` in the story's `args` and assert on them. The smoke test runs every story's `play` after rendering it, so a broken interaction fails `npm test` with the story's name.
+- Stories are rendered by the test suite (the `stories.smoke*.test.tsx` files, one per story directory, part of `npm test`); a story that throws or breaks a story rule fails CI. Storybook wraps every story in a `MemoryRouter` (`.storybook/preview.tsx`), so do not add your own.
+- A primitive with behaviour (it opens, closes, toggles, moves focus, copies, or calls a handler) has a story with a `play` function (from `@storybook/test`) that checks it, e.g. Escape closes a dialog and focus returns to the trigger, or a disabled button does not call `onClick`. Pass handlers as `fn()` in the story's `args` and assert on them. The smoke test renders each story, checks the story rules on that first render, then runs its `play`, so a broken interaction fails `npm test` with the story's name.
 - Pages do not restyle a primitive with ad hoc classes; extend the primitive instead.
 - `npm run build-storybook` runs in CI, so a broken story fails the pull request.
 
@@ -94,6 +94,33 @@ rest).
 `eslint-plugin-storybook` recommended rules to `*.stories.tsx`; errors fail the lint. Rules set to
 `warn` in `ui/eslint.config.js` are tracked debt from existing code: do not add new warnings, and
 when you fix the last one for a rule, move it back to `error`.
+
+### Story rules
+
+Every story must pass these rules (`ui/src/test/storyRules.ts`), checked in jsdom after render:
+
+| Rule | Fails when |
+|------|-----------|
+| `no-console` | React logs an error or warning during render (unknown prop, missing `key`, update outside `act`). |
+| `axe` | `axe-core` reports a violation. Rules that need a real layout (colour contrast, target size) or a whole page (`<title>`, `lang`, landmarks) are disabled, each with a comment. |
+| `accessible-name` | A `button`, `a[href]`, `input`, `select`, `textarea` or element with an interactive `role` has no accessible name (an icon-only button needs `aria-label`). |
+| `no-nested-interactive` | An interactive element sits inside a button or link. |
+| `no-placeholder-text` | Rendered text contains `undefined`, `null`, `NaN`, `[object Object]` or `Invalid Date`. |
+| `img-alt` | An `img` has no `alt` (use `alt=""` for decorative images). |
+
+A failure names the story and the rule: `"./Foo.stories.tsx > Default" breaks accessible-name: ...`.
+
+**Adding a rule:** write one exported function in `storyRules.ts` that returns a list of violations, add it to `storyRules`, and add a unit test to `storyRules.test.tsx`. Every story then runs it; fix or opt out the stories that break it in the same pull request.
+
+**Opting out:** a story can skip a rule with a reason; the reason is required and the opt-outs are printed by the test run.
+
+```tsx
+export const Legacy: Story = {
+  parameters: { rules: { skip: ['no-nested-interactive'], reason: 'Row is a button that holds Retry; needs a row redesign (#123).' } },
+}
+```
+
+Opt out only when the story is right and the rule cannot tell (for example a story that shows a real error message containing "undefined"), or when the fix is a larger redesign tracked in an issue. Do not opt out to hide a missing label or a React warning; fix it.
 
 ## What to Work On
 
