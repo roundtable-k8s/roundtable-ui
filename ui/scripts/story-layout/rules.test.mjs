@@ -69,15 +69,20 @@ describe('seriousContrast', () => {
 })
 
 describe('parseSkips', () => {
-  it('reads rule reasons', () => {
-    const { skips, errors } = parseSkips({ rules: { skip: { 'no-overlap': 'graph nodes overlap by design' } } })
+  it('reads rule names and one reason', () => {
+    const { skips, errors } = parseSkips({ rules: { skip: ['no-overlap'], reason: 'graph nodes overlap by design' } })
     expect(errors).toEqual([])
     expect([...skips]).toEqual([['no-overlap', 'graph nodes overlap by design']])
   })
-  it('requires a reason and a known rule', () => {
-    const { skips, errors } = parseSkips({ rules: { skip: { 'no-overlap': ' ', bogus: 'x' } } })
+  it('requires a reason for a layout rule', () => {
+    const { skips, errors } = parseSkips({ rules: { skip: ['no-overlap'], reason: ' ' } })
     expect(skips.size).toBe(0)
-    expect(errors).toHaveLength(2)
+    expect(errors).toHaveLength(1)
+  })
+  it('ignores jsdom rule names', () => {
+    const { skips, errors } = parseSkips({ rules: { skip: ['axe', 'no-nested-interactive'] } })
+    expect(skips.size).toBe(0)
+    expect(errors).toEqual([])
   })
   it('is empty without parameters', () => expect(parseSkips(undefined).skips.size).toBe(0))
 })

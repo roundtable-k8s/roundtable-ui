@@ -48,7 +48,7 @@ export function ChainTimeline({ chain, now: nowProp, selected, onSelect }: {
                     const left = clampPct(row.widthPct ? ((r.startPct - (row.startPct ?? 0)) / row.widthPct) * 100 : 0)
                     const width = clampPct(row.widthPct ? (r.widthPct / row.widthPct) * 100 : 100)
                     return (
-                    <span key={r.iteration} data-testid={`round-${row.name}-${r.iteration}`}
+                    <span key={r.iteration} data-testid={`round-${row.name}-${r.iteration}`} role="img"
                       aria-label={`Round ${r.iteration}: ${formatSecondsLadder(r.durationMs / 1000)}`}
                       title={`Round ${r.iteration}: ${formatSecondsLadder(r.durationMs / 1000)}`}
                       className="absolute top-0 h-5 border-l border-r border-black/40 bg-white/20"

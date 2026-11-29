@@ -59,27 +59,27 @@ export function seriousContrast(violations) {
 }
 
 /**
- * Reads a story's `parameters.rules.skip`: an object mapping a rule name to the
- * reason it is skipped. Returns { skips: Map<rule, reason>, errors: string[] }.
+ * Reads a story's `parameters.rules`: `{ skip: [rule, ...], reason: '...' }`, the
+ * same shape the jsdom story rules (src/test/storyRules.ts) use. Names that are
+ * not layout rules belong to the jsdom rules and are ignored here. Returns
+ * { skips: Map<rule, reason>, errors: string[] }.
  */
 export function parseSkips(parameters) {
   const skips = new Map()
   const errors = []
-  const skip = parameters?.rules?.skip
-  if (skip == null) return { skips, errors }
-  if (typeof skip !== 'object' || Array.isArray(skip)) {
-    errors.push('parameters.rules.skip must be an object of { rule: reason }')
+  const rules = parameters?.rules
+  if (rules == null) return { skips, errors }
+  const skip = rules.skip ?? []
+  if (!Array.isArray(skip)) {
+    errors.push('parameters.rules.skip must be an array of rule names')
     return { skips, errors }
   }
-  for (const [rule, reason] of Object.entries(skip)) {
-    if (!RULE_NAMES.includes(rule)) {
-      errors.push(`unknown rule "${rule}" in parameters.rules.skip`)
-    } else if (typeof reason !== 'string' || reason.trim() === '') {
-      errors.push(`skip of "${rule}" needs a reason`)
-    } else {
-      skips.set(rule, reason.trim())
-    }
+  const mine = skip.filter((r) => RULE_NAMES.includes(r))
+  if (mine.length && !(typeof rules.reason === 'string' && rules.reason.trim())) {
+    errors.push(`skip of ${mine.join(', ')} needs a non-empty parameters.rules.reason`)
+    return { skips, errors }
   }
+  for (const r of mine) skips.set(r, rules.reason.trim())
   return { skips, errors }
 }
 

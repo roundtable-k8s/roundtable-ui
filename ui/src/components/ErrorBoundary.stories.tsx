@@ -32,6 +32,9 @@ export const Healthy: Story = {
 
 /** A caught error: the default fallback with its message, a link home and Reload. */
 export const Tripped: Story = {
+  parameters: {
+    rules: { skip: ['no-placeholder-text'], reason: 'Shows a real JavaScript error message, which contains the word "undefined".' },
+  },
   render: () => {
     const B = tripped(new Error("Cannot read properties of undefined (reading 'status')"))
     return <B><p>never shown</p></B>

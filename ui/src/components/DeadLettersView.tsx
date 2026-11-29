@@ -253,7 +253,7 @@ export function DeadLettersView({ entries, loading, error, onRetry, onLoadDetail
                 </th>
                 <th className="p-3">Time</th><th className="p-3">Knight</th><th className="p-3">Reason</th>
                 <th className="p-3">Error</th><th className="p-3">Attempt</th><th className="p-3">Chain / step</th>
-                <th className="p-3">State</th><th className="p-3" />
+                <th className="p-3">State</th><th className="p-3"><span className="sr-only">Actions</span></th>
               </tr>
             </thead>
             <tbody>
