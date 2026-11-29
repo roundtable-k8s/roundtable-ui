@@ -44,7 +44,7 @@ export function DeleteMission({ name, onDeleted, compact = false }: {
 
   return (
     // The card this may sit in is clickable; keep clicks here from navigating.
-    <div className="contents" onClick={(e) => e.stopPropagation()}>
+    <div className="contents" role="presentation" onClick={(e) => e.stopPropagation()}>
       <Button
         tone="red"
         size={compact ? 'sm' : 'md'}

@@ -368,7 +368,7 @@ export function Drawer({ onClose, children, label, widthClass = 'w-full max-w-xl
   useDialogBehavior(ref, onClose, true)
   return (
     <>
-      <div className="fixed inset-0 bg-black/50 z-40" onClick={onClose} />
+      <div className="fixed inset-0 bg-black/50 z-40" aria-hidden="true" onClick={onClose} />
       <div
         ref={ref}
         role="dialog"
