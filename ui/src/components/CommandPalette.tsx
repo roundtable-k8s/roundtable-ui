@@ -23,21 +23,29 @@ const BADGE: Record<string, string> = {
   trigger: 'bg-orange-500/20 text-orange-300',
 }
 
-export function CommandPalette({ onClose, pages, table }: {
+export function CommandPalette({ onClose, pages, table, sources: given, failed: givenFailed }: {
   onClose: () => void
   pages: { path: string; label: string }[]
   table: string
+  /** Lists to search instead of fetching them (stories); when absent the lists are fetched on open. */
+  sources?: Omit<PaletteSources, 'pages'>
+  /** With `sources`: the source names shown as "Could not load". */
+  failed?: string[]
 }) {
   const navigate = useNavigate()
   const [query, setQuery] = useState('')
   const [active, setActive] = useState(0)
-  const [sources, setSources] = useState<Omit<PaletteSources, 'pages'>>({})
-  const [loading, setLoading] = useState(true)
-  const [failed, setFailed] = useState<string[]>([])
+  const [fetched, setSources] = useState<Omit<PaletteSources, 'pages'>>({})
+  const [fetching, setLoading] = useState(!given)
+  const [fetchFailed, setFailed] = useState<string[]>([])
+  const sources = given ?? fetched
+  const loading = given ? false : fetching
+  const failed = given ? givenFailed ?? [] : fetchFailed
   const listRef = useRef<HTMLUListElement>(null)
 
   // Loaded on open (the palette is unmounted when closed); lists fetched in the last 30 s are reused.
   useEffect(() => {
+    if (given) return
     const controller = new AbortController()
     const signal = controller.signal
     const bad: string[] = []
@@ -56,7 +64,7 @@ export function CommandPalette({ onClose, pages, table }: {
       setLoading(false)
     })
     return () => controller.abort()
-  }, [table])
+  }, [table, given])
 
   const entries = useMemo(() => buildEntries({ ...sources, pages }), [sources, pages])
   const results = useMemo(() => rank(entries, query), [entries, query])

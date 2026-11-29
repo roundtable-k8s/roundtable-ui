@@ -4,7 +4,7 @@ import { useOpenDeadLetters } from '../hooks/useOpenDeadLetters'
 import { usePolledFetch } from '../hooks/usePolledFetch'
 import { useTableFilter } from '../hooks/useTableFilter'
 import { withTable } from '../lib/tables'
-import { glanceItems, type GlanceTone } from '../lib/glance'
+import { glanceItems, type GlanceItem, type GlanceTone } from '../lib/glance'
 import type { Knight } from '../hooks/useFleet'
 import type { ScheduleList } from '../lib/schedules'
 import type { KnightQueue } from '../lib/queues'
@@ -37,6 +37,11 @@ export function GlanceStrip({ knights }: { knights: Pick<Knight, 'status'>[] | n
     queues: queues.error || !Array.isArray(queues.data) ? null : queues.data,
   })
 
+  return <GlanceChips items={items} />
+}
+
+/** The strip's chips for already computed items (no fetching); GlanceStrip renders this. */
+export function GlanceChips({ items }: { items: GlanceItem[] }) {
   return (
     <ul aria-label="Fleet health at a glance" className="mb-6 flex flex-wrap gap-2">
       {items.map((i) => (

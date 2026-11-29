@@ -3,9 +3,15 @@ import { useConfig } from '../hooks/useConfig'
 import { traceUrl } from '../lib/trace'
 
 /** "View trace" link; renders nothing without a configured template or a trace ID. `size` sets the text size (default `sm`); `className` adds classes to the link. */
-export function TraceLink({ traceId, size = 'sm', className = '' }: { traceId?: string; size?: 'sm' | 'xs'; className?: string }) {
-  const { traceUrlTemplate } = useConfig()
-  const href = traceUrl(traceUrlTemplate, traceId)
+export function TraceLink({ traceId, size = 'sm', className = '', traceUrlTemplate }: {
+  traceId?: string
+  size?: 'sm' | 'xs'
+  className?: string
+  /** Viewer template to use instead of /api/config's (stories); when absent the configured one is used. */
+  traceUrlTemplate?: string
+}) {
+  const config = useConfig()
+  const href = traceUrl(traceUrlTemplate ?? config.traceUrlTemplate, traceId)
   if (!href) return null
   return (
     <a href={href} target="_blank" rel="noopener noreferrer"
