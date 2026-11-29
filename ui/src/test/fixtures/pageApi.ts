@@ -1,0 +1,199 @@
+/**
+ * Shared fixture fleet and stubbed API routes for page stories (#739).
+ *
+ * Every page story renders against the same fleet: knights across two
+ * RoundTables (`personal`, `work`), chains in every phase, a failed task and
+ * a long knight name, all timed against the fixed clock `PAGE_NOW`.
+ * `pageRoutes(state)` answers every endpoint the page stories request in one
+ * of four states; later parts extend `loadedRoutes` with their endpoints.
+ */
+import type { Knight } from '../../hooks/useFleet'
+import type { Mission } from '../../hooks/useMissions'
+import type { DeadLetter } from '../../lib/deadLetters'
+import type { RunningTask } from '../../lib/running'
+import type { Schedule } from '../../lib/schedules'
+import type { Chain, RoundTable } from '../../lib/types'
+import type { StubReply, StubRoutes } from '../storyFetch'
+import { galahadCard, patsyCard } from './cards'
+import { fanOutChain, prPipelineChain } from './chains'
+import { baseKnight, fullKnight, LONG_NAME } from './knightDrawer'
+
+/** Fixed "now" of every page story: 2026-11-27 09:00 UTC, so relative times never change. */
+export const PAGE_NOW = Date.parse('2026-11-27T09:00:00Z')
+
+/** RFC 3339 time `seconds` before PAGE_NOW. */
+export const ago = (seconds: number) => new Date(PAGE_NOW - seconds * 1000).toISOString()
+
+/** The four states a page story can show. */
+export type PageState = 'loaded' | 'empty' | 'loading' | 'error'
+
+export const TABLES = ['personal', 'work'] as const
+
+export const pageRoundTables: RoundTable[] = [
+  {
+    name: 'personal', namespace: 'roundtable', phase: 'Ready', knightsReady: 2, knightsTotal: 3, natsPrefix: 'fleet-a',
+    costBudgetUSD: '50.00', totalCost: '12.34', activeMissions: 1, totalTasksCompleted: 312,
+    policies: { costBudgetUSD: '50.00', maxConcurrentPlanTasks: 2, maxMissions: 3 },
+  },
+  {
+    name: 'work', namespace: 'roundtable-work', phase: 'Degraded', knightsReady: 1, knightsTotal: 2, natsPrefix: 'fleet-b',
+    costBudgetUSD: '100.00', totalCost: '87.10', activeMissions: 0, totalTasksCompleted: 1045,
+  },
+]
+
+export const pageKnights: Knight[] = [
+  { ...fullKnight, table: 'personal', natsPrefix: 'fleet-a', createdAt: ago(3 * 86400), startedAt: ago(3 * 86400) },
+  { ...baseKnight, name: 'patsy', domain: 'vault', table: 'personal', status: 'scaled-to-zero', ready: false, phase: 'Suspended', suspend: true, model: 'claude-haiku-4', natsPrefix: 'fleet-a' },
+  { ...baseKnight, name: LONG_NAME, domain: 'research', table: 'personal', status: 'starting', ready: false, phase: 'Provisioning', restarts: 4, natsPrefix: 'fleet-a' },
+  { ...fullKnight, name: 'lancelot', domain: 'review', table: 'work', tasksCompleted: 980, tasksFailed: 21, totalCost: '61.02', natsPrefix: 'fleet-b' },
+  { ...baseKnight, name: 'tristan', domain: 'infra', table: 'work', status: 'offline', ready: false, phase: 'Degraded', restarts: 12, natsPrefix: 'fleet-b' },
+]
+
+export const pageCards = [galahadCard, patsyCard]
+
+const step = (name: string, knight: string, phase: string, start: number | null, end: number | null, extra: Record<string, unknown> = {}) => ({
+  name, knight, domain: 'dev', phase, startTime: start === null ? null : ago(start), completionTime: end === null ? null : ago(end),
+  result: null, dependsOn: null, retryCount: 0, ...extra,
+})
+
+/** Chains in every phase, across both tables; built lazily so the fixed clock applies. */
+export function pageChains(): Chain[] {
+  return [
+    { ...fanOutChain(), table: 'personal', costUSD: '0.84' },
+    { ...prPipelineChain(), table: 'work', costUSD: '3.20' },
+    {
+      name: 'nightly-security-brief', namespace: 'roundtable', table: 'personal', phase: 'Succeeded', currentStep: '',
+      startTime: ago(5 * 3600), completionTime: ago(5 * 3600 - 420), costUSD: '0.42', runsCompleted: 30, runsFailed: 1,
+      steps: [step('scan', 'galahad', 'Succeeded', 5 * 3600, 5 * 3600 - 300), step('brief', 'patsy', 'Succeeded', 5 * 3600 - 300, 5 * 3600 - 420)],
+    },
+    {
+      name: 'deploy-roundtable-ui', namespace: 'roundtable-work', table: 'work', phase: 'Failed', currentStep: 'rollout',
+      startTime: ago(2 * 3600), completionTime: ago(2 * 3600 - 900), costUSD: '1.10',
+      steps: [step('build', 'tristan', 'Succeeded', 7200, 6900), step('rollout', 'tristan', 'Failed', 6900, 6300, { error: 'rollout timed out after 600s' })],
+    },
+    {
+      name: 'weekly-dependency-audit', namespace: 'roundtable', table: 'personal', phase: 'Pending', currentStep: '',
+      startTime: null, completionTime: null, schedule: '0 6 * * 1', nextScheduledAt: ago(-3 * 86400),
+      steps: [step('audit', 'galahad', 'Pending', null, null)],
+    },
+    {
+      name: 'research-digest', namespace: 'roundtable', table: 'personal', phase: 'Suspended', currentStep: '', suspend: true,
+      startTime: null, completionTime: null, steps: [step('digest', LONG_NAME, 'Pending', null, null)],
+    },
+  ]
+}
+
+export function pageRunning(): RunningTask[] {
+  return [
+    { taskId: 'task-run-1', table: 'personal', knight: 'galahad', pod: 'galahad-7f9c-aaaaa', slot: 1, concurrency: 3, runId: 'run-9', chainName: 'doc-sweep', stepName: 'review-each', model: 'claude-sonnet-4-20250514', status: 'running', startedAt: ago(65), lastHeartbeat: ago(4), turns: 7 },
+    { taskId: 'task-run-2', table: 'work', knight: 'lancelot', pod: 'lancelot-2b1d-bbbbb', slot: 2, concurrency: 5, chainName: 'pr-pipeline', stepName: 'implement', model: 'claude-opus-4', status: 'stale', startedAt: ago(1500), lastHeartbeat: ago(240), turns: 31 },
+    { taskId: 'task-run-3', table: 'work', knight: 'tristan', pod: 'tristan-0a1b-ccccc', status: 'lost', reason: 'pod deleted', startedAt: ago(3600), lastHeartbeat: ago(1800) },
+  ]
+}
+
+export function pageDeadLetters(): DeadLetter[] {
+  return [
+    { taskId: 'task-failed-1', table: 'work', knight: 'tristan', state: 'open', reason: 'failed', error: 'rollout timed out after 600s', attempt: 2, chainName: 'deploy-roundtable-ui', stepName: 'rollout', deadLetteredAt: ago(6300), updatedAt: ago(6300), task: { task: 'Roll out roundtable-ui v1.42 to the work cluster.' } },
+  ] as DeadLetter[]
+}
+
+export function pageSchedules(): Schedule[] {
+  return [
+    { name: 'nightly-security-brief', namespace: 'roundtable', table: 'personal', cron: '0 4 * * *', timeZone: 'UTC', description: 'At 04:00 every day', target: { kind: 'chain', summary: 'chain nightly-security-brief', chain: 'nightly-security-brief' }, suspended: false, nextRunAt: ago(-19 * 3600), lastRunAt: ago(5 * 3600), lastResult: { time: ago(5 * 3600), outcome: 'Succeeded', run: 'nightly-security-brief-x7k2' }, managedBy: 'git' },
+    { name: 'deploy-roundtable-ui', namespace: 'roundtable-work', table: 'work', cron: '0 7 * * *', timeZone: 'Europe/London', description: 'At 07:00 every day', target: { kind: 'chain', summary: 'chain deploy-roundtable-ui', chain: 'deploy-roundtable-ui' }, suspended: false, nextRunAt: ago(-22 * 3600), lastRunAt: ago(2 * 3600), lastResult: { time: ago(2 * 3600), outcome: 'Failed', run: 'deploy-roundtable-ui-p9q1' }, managedBy: 'api' },
+    { name: 'research-digest', namespace: 'roundtable', table: 'personal', cron: '30 8 * * 1-5', timeZone: 'UTC', target: { kind: 'knight', summary: `knight ${LONG_NAME}`, knight: LONG_NAME }, suspended: true, suspendedBy: 'spec', managedBy: 'other' },
+  ]
+}
+
+export function pageMissions(): Mission[] {
+  return [
+    {
+      name: 'harden-ingress', namespace: 'roundtable', table: 'personal', phase: 'Active', objective: 'Audit and tighten the ingress rules of every public service.',
+      startedAt: ago(7200), expiresAt: ago(-79200), knights: ['galahad', 'patsy'], chains: ['doc-sweep'], costBudgetUSD: '10.00', totalCost: '2.31',
+      ttlSeconds: 86400, timeoutSeconds: 3600, roundTableRef: 'personal',
+    },
+    {
+      name: 'migrate-ci', namespace: 'roundtable-work', table: 'work', phase: 'Failed', objective: 'Move CI from the old runners to the work cluster.',
+      startedAt: ago(86400), expiresAt: ago(3600), knights: ['lancelot', 'tristan'], chains: ['deploy-roundtable-ui'], costBudgetUSD: '20.00', totalCost: '19.70',
+      ttlSeconds: 86400, timeoutSeconds: 7200, roundTableRef: 'work',
+    },
+  ]
+}
+
+export const pageBriefings = [
+  { name: '2026-11-27.md', dir: 'Briefings' },
+  { name: '2026-11-26.md', dir: 'Briefings' },
+  { name: '2026-11-26.md', dir: 'Roundtable' },
+]
+
+export const pageBriefingText = `# Morning briefing, 27 November 2026
+
+## Fleet
+- 3 of 5 knights online; **tristan** is degraded after 12 restarts.
+- \`deploy-roundtable-ui\` failed at *rollout* (timed out after 600s).
+
+## Spend
+| Table | Today | Budget |
+| --- | --- | --- |
+| personal | $12.34 | $50.00 |
+| work | $87.10 | $100.00 |
+`
+
+/** Task history that seeds the event feed (`/api/tasks`). */
+export function pageTaskHistory() {
+  return {
+    results: [
+      { type: 'task', subject: 'fleet-a.tasks.security.galahad', table: 'personal', data: JSON.stringify({ task_id: 'task-run-1', from: 'doc-sweep' }), timestamp: ago(65) },
+      { type: 'result', subject: 'fleet-b.results.infra.tristan', table: 'work', data: JSON.stringify({ task_id: 'task-failed-1', knight: 'tristan', success: false, error: 'rollout timed out after 600s' }), timestamp: ago(6300) },
+    ],
+  }
+}
+
+/** Every endpoint part 1's pages request, answered with the fixture fleet. */
+export function loadedRoutes(): StubRoutes {
+  return {
+    '/api/fleet': () => ({ json: pageKnights }),
+    '/api/cards': () => ({ json: pageCards }),
+    '/api/roundtables': () => ({ json: pageRoundTables }),
+    '/api/chains': () => ({ json: pageChains() }),
+    '/api/running': () => ({ json: { tasks: pageRunning() } }),
+    '/api/dead-letters': () => ({ json: { deadLetters: pageDeadLetters(), total: 1 } }),
+    '/api/schedules': () => ({ json: { schedules: pageSchedules() } }),
+    '/api/missions': () => ({ json: pageMissions() }),
+    '/api/tasks': () => ({ json: pageTaskHistory() }),
+    '/api/briefings': () => ({ json: pageBriefings }),
+    '/api/briefings/2026-11-27': { text: pageBriefingText },
+    '/api/briefings/2026-11-26': { text: '# Briefing, 26 November 2026\n\nQuiet night.' },
+  }
+}
+
+/** The same endpoints with nothing in them. */
+export function emptyRoutes(): StubRoutes {
+  const empty: Record<string, StubReply> = {
+    '/api/fleet': { json: [] },
+    '/api/cards': { json: [] },
+    '/api/roundtables': { json: [] },
+    '/api/chains': { json: [] },
+    '/api/running': { json: { tasks: [] } },
+    '/api/dead-letters': { json: { deadLetters: [], total: 0 } },
+    '/api/schedules': { json: { schedules: [] } },
+    '/api/missions': { json: [] },
+    '/api/tasks': { json: { results: [] } },
+    '/api/briefings': { json: [] },
+  }
+  return { ...mapRoutes(loadedRoutes(), () => ({ status: 404 })), ...empty }
+}
+
+function mapRoutes(routes: StubRoutes, reply: (path: string) => StubReply): StubRoutes {
+  return Object.fromEntries(Object.keys(routes).map((path) => [path, reply(path)]))
+}
+
+/** The stubbed routes for one page state: `loading` never answers, `error` answers 502 (as on 2026-11-27). */
+export function pageRoutes(state: PageState, overrides: StubRoutes = {}): StubRoutes {
+  const base =
+    state === 'loaded' ? loadedRoutes()
+      : state === 'empty' ? emptyRoutes()
+        : state === 'loading' ? mapRoutes(loadedRoutes(), () => 'pending')
+          : mapRoutes(loadedRoutes(), () => ({ status: 502, body: 'Bad Gateway' }))
+  return { ...base, ...overrides }
+}

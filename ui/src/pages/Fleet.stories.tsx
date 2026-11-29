@@ -1,0 +1,15 @@
+import type { Meta, StoryObj } from '@storybook/react'
+import { FleetPage } from './Fleet'
+import { pageStory } from '../test/pageStory'
+
+const meta: Meta<typeof FleetPage> = {
+  title: 'Pages/Fleet',
+  component: FleetPage,
+}
+export default meta
+type Story = StoryObj<typeof FleetPage>
+
+export const Loaded: Story = pageStory({ state: 'loaded', url: '/fleet' })
+export const Empty: Story = pageStory({ state: 'empty', url: '/fleet' })
+export const Loading: Story = pageStory({ state: 'loading', url: '/fleet' })
+export const Error: Story = pageStory({ state: 'error', url: '/fleet' })
