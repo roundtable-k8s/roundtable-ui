@@ -25,7 +25,7 @@ export function SessionPicker({ sessions, groupedSessions, selectedSession, onSe
         value={selectedSession}
         onChange={e => onSelectSession(e.target.value)}
         aria-label="Session"
-        className="bg-roundtable-navy border border-roundtable-steel rounded-lg px-3 py-2 text-white max-w-xl flex-1">
+        className="bg-roundtable-navy border border-roundtable-steel rounded-lg px-3 py-2 text-white max-w-xl min-w-0 flex-1">
         <option value="live">🟢 Live (active session)</option>
         {groupedSessions.flatMap(run => run.pods.map(pg => (
           <optgroup key={`${run.runId ?? ''}|${pg.pod ?? ''}`} label={groupLabel(run.runId, pg.pod)}>

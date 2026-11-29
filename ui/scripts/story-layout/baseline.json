@@ -1,24 +1,3 @@
 {
- "entries": [
-  {
-   "story": "pages-chat--loaded",
-   "width": 360,
-   "rule": "no-horizontal-overflow"
-  },
-  {
-   "story": "pages-live--loaded",
-   "width": 360,
-   "rule": "no-horizontal-overflow"
-  },
-  {
-   "story": "pages-sessions--loaded",
-   "width": 360,
-   "rule": "no-horizontal-overflow"
-  },
-  {
-   "story": "pages-schedules--loaded",
-   "width": 360,
-   "rule": "no-horizontal-overflow"
-  }
- ]
+ "entries": []
 }

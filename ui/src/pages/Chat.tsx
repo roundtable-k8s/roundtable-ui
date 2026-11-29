@@ -139,13 +139,13 @@ export function ChatPage() {
         </ErrorBanner>
       )}
       <div className="flex flex-wrap items-end gap-3">
-        <label className="text-sm text-gray-400">
+        <label className="text-sm text-gray-400 min-w-0 max-w-full">
           Knight
           <select
             aria-label="Knight"
             value={selectedKey}
             onChange={(e) => pick(e.target.value)}
-            className="block mt-1 bg-roundtable-slate border border-roundtable-steel rounded px-3 py-2 text-gray-200"
+            className="block mt-1 max-w-full bg-roundtable-slate border border-roundtable-steel rounded px-3 py-2 text-gray-200"
           >
             <option value="">{ambiguous ? 'Pick the namespace' : 'Select a knight…'}</option>
             {knights.map((k) => (
