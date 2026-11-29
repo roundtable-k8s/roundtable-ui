@@ -6,6 +6,8 @@
 //   npm run build-storybook && npm run check:layout
 //
 // Options: --dir <storybook-static> --out <screenshot dir> --filter <id substring>
+//          --inject-overlap  self-test: draw an absolutely positioned badge over
+//                            the first text in each story; the run must fail.
 import http from 'node:http'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -24,6 +26,7 @@ const opt = (name, def) => {
 const STATIC_DIR = path.resolve(opt('dir', 'storybook-static'))
 const OUT_DIR = path.resolve(opt('out', 'layout-check-output'))
 const FILTER = opt('filter', '')
+const INJECT_OVERLAP = args.includes('--inject-overlap')
 const WIDTHS = [1280, 360]
 const HEIGHT = 800
 const CONCURRENCY = Number(process.env.LAYOUT_CHECK_CONCURRENCY || 4)
@@ -127,6 +130,23 @@ function collectClipCandidates() {
   return out
 }
 
+// Self-test: the knight card fault, a badge drawn on top of a line of text.
+function injectOverlap() {
+  const root = document.getElementById('storybook-root') || document.body
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
+  for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+    const el = n.parentElement
+    if (!n.textContent.trim() || !el || el.closest('svg')) continue
+    const r = el.getBoundingClientRect()
+    if (r.width < 10) continue
+    const badge = document.createElement('span')
+    badge.textContent = 'INJECTED BADGE'
+    Object.assign(badge.style, { position: 'absolute', left: `${r.left + window.scrollX}px`, top: `${r.top + window.scrollY}px`, background: '#000', color: '#fff', zIndex: 9999 })
+    root.appendChild(badge)
+    return
+  }
+}
+
 // ---------- rules ----------
 // Each rule: async ({ page, story, width, events }) => string[] (one message per fault).
 const RULES = {
@@ -184,6 +204,7 @@ async function checkStory(context, base, story, width) {
     await page.addStyleTag({ content: '*,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important}' })
     await page.evaluate(() => document.fonts.ready)
     await page.waitForTimeout(150)
+    if (INJECT_OVERLAP) await page.evaluate(injectOverlap)
     const params = await page.evaluate(() => {
       const p = window.__STORYBOOK_PREVIEW__?.currentRender?.story?.parameters?.rules
       return p ? JSON.parse(JSON.stringify({ rules: p })) : undefined

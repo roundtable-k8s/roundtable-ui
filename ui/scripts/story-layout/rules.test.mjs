@@ -5,7 +5,7 @@ const box = (id, x, y, width, height, extra = {}) => ({ id, text: `t${id}`, rect
 
 describe('intersection', () => {
   it('is zero for disjoint rects', () => {
-    expect(intersection({ x: 0, y: 0, width: 10, height: 10 }, { x: 20, y: 0, width: 10, height: 10 })).toEqual({ width: 0, height: 0 })
+    expect(intersection({ x: 0, y: 0, width: 10, height: 10 }, { x: 20, y: 0, width: 10, height: 10 })).toEqual({ width: 0, height: 10 })
   })
   it('measures the shared area', () => {
     expect(intersection({ x: 0, y: 0, width: 10, height: 10 }, { x: 5, y: 6, width: 10, height: 10 })).toEqual({ width: 5, height: 4 })

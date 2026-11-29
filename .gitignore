@@ -5,4 +5,3 @@ api/roundtable-ui
 *.exe
 .env
 .DS_Store
-ui/layout-check-output/
