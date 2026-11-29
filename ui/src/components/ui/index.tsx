@@ -169,12 +169,12 @@ export function StatCard({ label, value, total, color = 'text-white', icon, deta
   detail?: string
 }) {
   return (
-    <div className="bg-roundtable-slate border border-roundtable-steel rounded-xl p-4">
-      <div className="flex items-center justify-between">
+    <div className="min-w-0 bg-roundtable-slate border border-roundtable-steel rounded-xl p-4">
+      <div className="flex items-center justify-between gap-2">
         <p className="text-gray-400 text-xs">{label}</p>
         {icon && <span className={color}>{icon}</span>}
       </div>
-      <p className={`text-2xl font-bold mt-1 ${color}`}>
+      <p className={`text-2xl font-bold mt-1 break-words ${color}`}>
         {value}
         {total !== undefined && <span className="text-gray-500 text-lg">/{total}</span>}
       </p>

@@ -74,6 +74,10 @@ function collectTextBoxes() {
     for (let e = el; e; e = e.parentElement) {
       const cs = getComputedStyle(e)
       if (cs.display === 'none' || cs.visibility === 'hidden' || Number(cs.opacity) === 0) return false
+      // Content of a closed <details> is not rendered (only its <summary> is), yet Range rects
+      // still report layout boxes for it that pile up on the next element.
+      const p = e.parentElement
+      if (p && p.tagName === 'DETAILS' && !p.open && e.tagName !== 'SUMMARY') return false
     }
     return true
   }

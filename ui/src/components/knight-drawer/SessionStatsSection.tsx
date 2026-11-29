@@ -10,7 +10,7 @@ export function SessionStatsSection({ session }: { session: NonNullable<KnightSe
         <Activity className="w-4 h-4" />
         Session Stats
       </h3>
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-[repeat(2,minmax(0,1fr))] gap-3">
         <StatCard
           icon={<MessageSquare className="w-4 h-4" />}
           label="Messages"
