@@ -215,9 +215,10 @@ function useWebSocketConnection() {
   return { events, connected, error, historyError, clearEvents, subscribeTopic, send }
 }
 
-type WebSocketState = ReturnType<typeof useWebSocketConnection>
+export type WebSocketState = ReturnType<typeof useWebSocketConnection>
 
-const WebSocketContext = createContext<WebSocketState | null>(null)
+/** Exported so stories can supply a fake connection. */
+export const WebSocketContext = createContext<WebSocketState | null>(null)
 
 /**
  * Holds the app's single WebSocket connection and event feed (#127).
