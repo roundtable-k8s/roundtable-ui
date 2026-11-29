@@ -1,0 +1,256 @@
+#!/usr/bin/env node
+// Opens every Storybook story in headless Chromium at two widths and fails on
+// layout faults jsdom cannot see. Rules live in RULES below (one named
+// function each); pure helpers are in story-layout/rules.mjs.
+//
+//   npm run build-storybook && npm run check:layout
+//
+// Options: --dir <storybook-static> --out <screenshot dir> --filter <id substring>
+import http from 'node:http'
+import fs from 'node:fs'
+import path from 'node:path'
+import { createRequire } from 'node:module'
+import { chromium } from 'playwright'
+import { findOverlaps, isClippedText, label, overflowsHorizontally, parseSkips, seriousContrast } from './story-layout/rules.mjs'
+
+const require = createRequire(import.meta.url)
+const AXE_SOURCE = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8')
+
+const args = process.argv.slice(2)
+const opt = (name, def) => {
+  const i = args.indexOf(`--${name}`)
+  return i >= 0 ? args[i + 1] : def
+}
+const STATIC_DIR = path.resolve(opt('dir', 'storybook-static'))
+const OUT_DIR = path.resolve(opt('out', 'layout-check-output'))
+const FILTER = opt('filter', '')
+const WIDTHS = [1280, 360]
+const HEIGHT = 800
+const CONCURRENCY = Number(process.env.LAYOUT_CHECK_CONCURRENCY || 4)
+
+// ---------- static server ----------
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.woff': 'font/woff', '.ico': 'image/x-icon' }
+function serve(dir) {
+  const server = http.createServer((req, res) => {
+    const url = new URL(req.url, 'http://x')
+    let file = path.join(dir, decodeURIComponent(url.pathname))
+    if (!file.startsWith(dir)) return res.writeHead(403).end()
+    if (fs.existsSync(file) && fs.statSync(file).isDirectory()) file = path.join(file, 'index.html')
+    if (!fs.existsSync(file)) return res.writeHead(404).end()
+    res.writeHead(200, { 'content-type': TYPES[path.extname(file)] || 'application/octet-stream' })
+    fs.createReadStream(file).pipe(res)
+  })
+  return new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve(server)))
+}
+
+// ---------- in-page collectors (run in the browser) ----------
+function collectTextBoxes() {
+  const isOverlay = (el) => {
+    if (el.getAttribute('aria-modal') === 'true' || el.getAttribute('role') === 'dialog') return true
+    const cs = getComputedStyle(el)
+    if (cs.position !== 'fixed') return false
+    const r = el.getBoundingClientRect()
+    return r.width * r.height >= window.innerWidth * window.innerHeight * 0.5
+  }
+  const ids = new Map()
+  const idOf = (el) => {
+    if (!ids.has(el)) ids.set(el, ids.size)
+    return ids.get(el)
+  }
+  const visible = (el) => {
+    for (let e = el; e; e = e.parentElement) {
+      const cs = getComputedStyle(e)
+      if (cs.display === 'none' || cs.visibility === 'hidden' || Number(cs.opacity) === 0) return false
+    }
+    return true
+  }
+  const root = document.getElementById('storybook-root') || document.body
+  const items = []
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
+  const seen = new Set()
+  for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+    const el = n.parentElement
+    if (!el || seen.has(el) || !n.textContent.trim()) continue
+    if (el.closest('svg, script, style, [aria-hidden="true"], .react-flow')) continue
+    seen.add(el)
+    if (!visible(el)) continue
+    // Union of this element's own text node rects (not its padding/box).
+    let x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity
+    for (const c of el.childNodes) {
+      if (c.nodeType !== 3 || !c.textContent.trim()) continue
+      const range = document.createRange()
+      range.selectNodeContents(c)
+      for (const r of range.getClientRects()) {
+        if (r.width < 1 || r.height < 1) continue
+        x1 = Math.min(x1, r.left); y1 = Math.min(y1, r.top); x2 = Math.max(x2, r.right); y2 = Math.max(y2, r.bottom)
+      }
+    }
+    if (!(x2 > x1 && y2 > y1) || x2 - x1 <= 1 || y2 - y1 <= 1) continue
+    // Clip to the nearest ancestor that hides overflow, so hidden text is not counted.
+    for (let e = el.parentElement; e && e !== document.body; e = e.parentElement) {
+      const cs = getComputedStyle(e)
+      if (cs.overflowX !== 'visible' || cs.overflowY !== 'visible') {
+        const r = e.getBoundingClientRect()
+        x1 = Math.max(x1, r.left); y1 = Math.max(y1, r.top); x2 = Math.min(x2, r.right); y2 = Math.min(y2, r.bottom)
+      }
+    }
+    if (!(x2 > x1 && y2 > y1)) continue
+    const ancestors = []
+    let layer = -1
+    for (let e = el.parentElement; e; e = e.parentElement) {
+      ancestors.push(idOf(e))
+      if (layer === -1 && isOverlay(e)) layer = idOf(e)
+    }
+    items.push({ id: idOf(el), text: el.textContent, rect: { x: x1, y: y1, width: x2 - x1, height: y2 - y1 }, ancestors, layer })
+  }
+  return items
+}
+
+function collectClipCandidates() {
+  const root = document.getElementById('storybook-root') || document.body
+  const out = []
+  for (const el of root.querySelectorAll('*')) {
+    if (el.closest('svg, [aria-hidden="true"], .react-flow')) continue
+    if (!el.textContent.trim() || el.clientWidth === 0) continue
+    // Only elements with their own text: a clipped container is reported via its text.
+    if (![...el.childNodes].some((c) => c.nodeType === 3 && c.textContent.trim())) continue
+    const cs = getComputedStyle(el)
+    out.push({
+      text: el.textContent,
+      scrollWidth: el.scrollWidth,
+      clientWidth: el.clientWidth,
+      overflowX: cs.overflowX,
+      textOverflow: cs.textOverflow,
+      title: el.getAttribute('title') || el.closest('[title]')?.getAttribute('title') || '',
+    })
+  }
+  return out
+}
+
+// ---------- rules ----------
+// Each rule: async ({ page, story, width, events }) => string[] (one message per fault).
+const RULES = {
+  async renders({ page, events }) {
+    const out = []
+    if (await page.evaluate(() => document.body.classList.contains('sb-show-errordisplay'))) {
+      const msg = await page.evaluate(() => document.querySelector('#error-message')?.textContent || 'Storybook error page')
+      out.push(`error page: ${label(msg, 160)}`)
+    }
+    for (const e of events.pageErrors) out.push(`page error: ${label(e, 160)}`)
+    for (const e of events.consoleErrors) out.push(`console error: ${label(e, 160)}`)
+    return out
+  },
+  async 'no-overlap'({ page }) {
+    const items = await page.evaluate(collectTextBoxes)
+    return findOverlaps(items).map(([a, b]) => `"${label(a.text)}" overlaps "${label(b.text)}"`)
+  },
+  async 'no-horizontal-overflow'({ page, width }) {
+    const docWidth = await page.evaluate(() => Math.max(document.documentElement.scrollWidth, document.body.scrollWidth))
+    return overflowsHorizontally(docWidth, width) ? [`document is ${docWidth}px wide in a ${width}px viewport`] : []
+  },
+  async 'no-clipped-text'({ page }) {
+    const els = await page.evaluate(collectClipCandidates)
+    return els.filter(isClippedText).map((e) => `"${label(e.text)}" is clipped (${e.scrollWidth}px in ${e.clientWidth}px)`)
+  },
+  async contrast({ page }) {
+    await page.addScriptTag({ content: AXE_SOURCE })
+    const res = await page.evaluate(() =>
+      window.axe.run(document.getElementById('storybook-root') || document, { runOnly: { type: 'rule', values: ['color-contrast'] }, resultTypes: ['violations'] }),
+    )
+    return seriousContrast(res.violations).flatMap((v) =>
+      v.nodes.map((n) => `"${label(n.target.join(' '))}" ${label(n.any?.[0]?.message || v.help, 140)}`),
+    )
+  },
+}
+
+// ---------- runner ----------
+async function checkStory(context, base, story, width) {
+  const page = await context.newPage()
+  await page.setViewportSize({ width, height: HEIGHT })
+  const events = { pageErrors: [], consoleErrors: [] }
+  page.on('pageerror', (e) => events.pageErrors.push(String(e.message || e)))
+  page.on('console', (m) => {
+    if (m.type() === 'error') events.consoleErrors.push(m.text())
+  })
+  const failures = []
+  let skips = new Map()
+  try {
+    await page.goto(`${base}/iframe.html?id=${encodeURIComponent(story.id)}&viewMode=story`, { waitUntil: 'load' })
+    await page.waitForFunction(
+      () => document.body.classList.contains('sb-show-main') || document.body.classList.contains('sb-show-errordisplay'),
+      null,
+      { timeout: 15000 },
+    )
+    await page.addStyleTag({ content: '*,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important}' })
+    await page.evaluate(() => document.fonts.ready)
+    await page.waitForTimeout(150)
+    const params = await page.evaluate(() => {
+      const p = window.__STORYBOOK_PREVIEW__?.currentRender?.story?.parameters?.rules
+      return p ? JSON.parse(JSON.stringify({ rules: p })) : undefined
+    })
+    const parsed = parseSkips(params)
+    skips = parsed.skips
+    for (const e of parsed.errors) failures.push({ rule: 'renders', msg: e })
+    for (const [name, rule] of Object.entries(RULES)) {
+      if (skips.has(name)) continue
+      for (const msg of await rule({ page, story, width, events })) failures.push({ rule: name, msg })
+    }
+    if (failures.length) {
+      fs.mkdirSync(OUT_DIR, { recursive: true })
+      await page.screenshot({ path: path.join(OUT_DIR, `${story.id}--${width}.png`), fullPage: true })
+    }
+  } catch (e) {
+    failures.push({ rule: 'renders', msg: `could not render: ${label(e.message, 160)}` })
+  } finally {
+    await page.close()
+  }
+  return { failures, skips }
+}
+
+async function main() {
+  if (!fs.existsSync(path.join(STATIC_DIR, 'index.json'))) {
+    console.error(`No Storybook build at ${STATIC_DIR}; run npm run build-storybook first.`)
+    process.exit(2)
+  }
+  const index = JSON.parse(fs.readFileSync(path.join(STATIC_DIR, 'index.json'), 'utf8'))
+  const stories = Object.values(index.entries).filter((e) => e.type === 'story' && e.id.includes(FILTER))
+  const server = await serve(STATIC_DIR)
+  const base = `http://127.0.0.1:${server.address().port}`
+  const browser = await chromium.launch()
+  const context = await browser.newContext({ deviceScaleFactor: 1 })
+  const jobs = stories.flatMap((story) => WIDTHS.map((width) => ({ story, width })))
+  const failures = []
+  const optOuts = new Map()
+  let next = 0
+  const started = Date.now()
+  await Promise.all(
+    Array.from({ length: CONCURRENCY }, async () => {
+      while (next < jobs.length) {
+        const { story, width } = jobs[next++]
+        const res = await checkStory(context, base, story, width)
+        for (const [rule, reason] of res.skips) optOuts.set(`${story.id} ${rule}`, reason)
+        for (const f of res.failures) failures.push({ ...f, story: story.id, width })
+      }
+    }),
+  )
+  await browser.close()
+  server.close()
+
+  if (optOuts.size) {
+    console.log(`Opt-outs (${optOuts.size}):`)
+    for (const [k, reason] of [...optOuts].sort()) console.log(`  skip ${k}: ${reason}`)
+  }
+  failures.sort((a, b) => a.story.localeCompare(b.story) || b.width - a.width)
+  for (const f of failures) console.log(`FAIL ${f.story} @${f.width} [${f.rule}] ${f.msg}`)
+  const secs = ((Date.now() - started) / 1000).toFixed(1)
+  console.log(`${stories.length} stories x ${WIDTHS.length} widths checked in ${secs}s: ${failures.length} failure(s)`)
+  if (failures.length) {
+    console.log(`Screenshots of failing stories: ${path.relative(process.cwd(), OUT_DIR)}/`)
+    process.exit(1)
+  }
+}
+
+main().catch((e) => {
+  console.error(e)
+  process.exit(2)
+})

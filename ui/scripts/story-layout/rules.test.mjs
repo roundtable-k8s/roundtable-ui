@@ -1,0 +1,74 @@
+import { describe, it, expect } from 'vitest'
+import { findOverlaps, intersection, isClippedText, overflowsHorizontally, parseSkips, seriousContrast } from './rules.mjs'
+
+const box = (id, x, y, width, height, extra = {}) => ({ id, text: `t${id}`, rect: { x, y, width, height }, ancestors: [], layer: -1, ...extra })
+
+describe('intersection', () => {
+  it('is zero for disjoint rects', () => {
+    expect(intersection({ x: 0, y: 0, width: 10, height: 10 }, { x: 20, y: 0, width: 10, height: 10 })).toEqual({ width: 0, height: 0 })
+  })
+  it('measures the shared area', () => {
+    expect(intersection({ x: 0, y: 0, width: 10, height: 10 }, { x: 5, y: 6, width: 10, height: 10 })).toEqual({ width: 5, height: 4 })
+  })
+})
+
+describe('findOverlaps', () => {
+  it('flags a badge drawn over a label', () => {
+    const pairs = findOverlaps([box(1, 0, 0, 100, 20), box(2, 80, 5, 40, 16)])
+    expect(pairs.map(([a, b]) => [a.id, b.id])).toEqual([[1, 2]])
+  })
+  it('allows a few pixels of touching', () => {
+    expect(findOverlaps([box(1, 0, 0, 100, 20), box(2, 97, 0, 40, 20)])).toEqual([])
+    expect(findOverlaps([box(1, 0, 0, 100, 20), box(2, 0, 17, 100, 20)])).toEqual([])
+  })
+  it('skips nested text', () => {
+    expect(findOverlaps([box(1, 0, 0, 100, 20), box(2, 10, 0, 30, 20, { ancestors: [1] })])).toEqual([])
+  })
+  it('skips text in a different layer (open overlay)', () => {
+    expect(findOverlaps([box(1, 0, 0, 100, 20), box(2, 0, 0, 100, 20, { layer: 7 })])).toEqual([])
+  })
+})
+
+describe('overflowsHorizontally', () => {
+  it('allows rounding', () => {
+    expect(overflowsHorizontally(361, 360)).toBe(false)
+    expect(overflowsHorizontally(400, 360)).toBe(true)
+  })
+})
+
+describe('isClippedText', () => {
+  const base = { scrollWidth: 200, clientWidth: 100, overflowX: 'hidden', textOverflow: 'clip', title: '' }
+  it('flags hidden overflow', () => expect(isClippedText(base)).toBe(true))
+  it('accepts an ellipsis', () => expect(isClippedText({ ...base, textOverflow: 'ellipsis' })).toBe(false))
+  it('accepts a title', () => expect(isClippedText({ ...base, title: 'full text' })).toBe(false))
+  it('ignores scrollable or visible overflow', () => {
+    expect(isClippedText({ ...base, overflowX: 'auto' })).toBe(false)
+    expect(isClippedText({ ...base, overflowX: 'visible' })).toBe(false)
+  })
+  it('ignores text that fits', () => expect(isClippedText({ ...base, scrollWidth: 100 })).toBe(false))
+})
+
+describe('seriousContrast', () => {
+  it('keeps serious and critical colour-contrast only', () => {
+    const v = [
+      { id: 'color-contrast', impact: 'serious' },
+      { id: 'color-contrast', impact: 'moderate' },
+      { id: 'label', impact: 'critical' },
+    ]
+    expect(seriousContrast(v)).toEqual([v[0]])
+  })
+})
+
+describe('parseSkips', () => {
+  it('reads rule reasons', () => {
+    const { skips, errors } = parseSkips({ rules: { skip: { 'no-overlap': 'graph nodes overlap by design' } } })
+    expect(errors).toEqual([])
+    expect([...skips]).toEqual([['no-overlap', 'graph nodes overlap by design']])
+  })
+  it('requires a reason and a known rule', () => {
+    const { skips, errors } = parseSkips({ rules: { skip: { 'no-overlap': ' ', bogus: 'x' } } })
+    expect(skips.size).toBe(0)
+    expect(errors).toHaveLength(2)
+  })
+  it('is empty without parameters', () => expect(parseSkips(undefined).skips.size).toBe(0))
+})
