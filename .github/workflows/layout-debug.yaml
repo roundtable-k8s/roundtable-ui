@@ -14,11 +14,43 @@ jobs:
         run: npm ci && npx playwright install --with-deps --only-shell chromium && npm run build-storybook
       - working-directory: ui
         run: LAYOUT_CHECK_EMIT_BASELINE=1 LAYOUT_CHECK_DEBUG=1 npm run check:layout > "$RUNNER_TEMP/out.log" 2>&1 || true
-      - working-directory: ui
+      - name: analysis
+        working-directory: ui
         run: |
+          grep -E '^(FAIL.*\[(renders|console-error|no-overlap|no-horizontal-overflow|no-clipped-text)\]|[0-9]+ stories|Baseline)' "$RUNNER_TEMP/out.log" > "$RUNNER_TEMP/analysis.txt" || true
           node -e '
-          const fs=require("fs");const t=fs.readFileSync(process.env.RUNNER_TEMP+"/out.log","utf8").split("\n").filter(l=>!l.startsWith("::")).join("\n");
+          const fs=require("fs");const t=fs.readFileSync(process.env.RUNNER_TEMP+"/analysis.txt","utf8");
           const e=s=>s.replace(/%/g,"%25").replace(/\r/g,"%0D").replace(/\n/g,"%0A");
-          const n=Math.min(8,Math.ceil(t.length/55000));
-          for(let i=0;i<n;i++)console.log("::notice title=log "+(i+1)+"/"+n+"::"+e(t.slice(i*55000,(i+1)*55000)));
+          const N=3500;
+          for(let i=0;i<9&&i*N<t.length;i++)console.log("::notice title=analysis "+(i+1)+"::"+e(t.slice(i*N,(i+1)*N)));
+          '
+      - name: base1
+        working-directory: ui
+        run: |
+          grep '^BASELINE ' "$RUNNER_TEMP/out.log" > "$RUNNER_TEMP/base1.txt" || true
+          node -e '
+          const fs=require("fs");const t=fs.readFileSync(process.env.RUNNER_TEMP+"/base1.txt","utf8");
+          const e=s=>s.replace(/%/g,"%25").replace(/\r/g,"%0D").replace(/\n/g,"%0A");
+          const N=3500;
+          for(let i=0;i<9&&i*N<t.length;i++)console.log("::notice title=base1 "+(i+1)+"::"+e(t.slice(i*N,(i+1)*N)));
+          '
+      - name: base2
+        working-directory: ui
+        run: |
+          grep '^BASELINE ' "$RUNNER_TEMP/out.log" > "$RUNNER_TEMP/base2.txt" || true
+          node -e '
+          const fs=require("fs");const t=fs.readFileSync(process.env.RUNNER_TEMP+"/base2.txt","utf8");
+          const e=s=>s.replace(/%/g,"%25").replace(/\r/g,"%0D").replace(/\n/g,"%0A");
+          const N=3500;
+          for(let i=9;i<18&&i*N<t.length;i++)console.log("::notice title=base2 "+(i+1)+"::"+e(t.slice(i*N,(i+1)*N)));
+          '
+      - name: base3
+        working-directory: ui
+        run: |
+          grep '^BASELINE ' "$RUNNER_TEMP/out.log" > "$RUNNER_TEMP/base3.txt" || true
+          node -e '
+          const fs=require("fs");const t=fs.readFileSync(process.env.RUNNER_TEMP+"/base3.txt","utf8");
+          const e=s=>s.replace(/%/g,"%25").replace(/\r/g,"%0D").replace(/\n/g,"%0A");
+          const N=3500;
+          for(let i=18;i<27&&i*N<t.length;i++)console.log("::notice title=base3 "+(i+1)+"::"+e(t.slice(i*N,(i+1)*N)));
           '

@@ -297,7 +297,7 @@ function reportToGitHub(failures) {
 // Temporary: prints the entries as annotations so a baseline can be read back from CI.
 function emitBaseline(entries) {
   const lines = entries.map((e) => `${e.story}|${e.width}|${e.rule}`)
-  for (let i = 0; i < lines.length; i += 400) console.log(`::notice title=baseline ${i / 400 + 1}::${escData(lines.slice(i, i + 400).join('\n'))}`)
+  for (const l of lines) console.log(`BASELINE ${l}`)
 }
 
 async function main() {
