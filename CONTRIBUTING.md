@@ -85,6 +85,7 @@ rest).
 - A pattern used on two or more pages becomes a shared component.
 - A shared component ships with a story (`*.stories.tsx` next to it) that shows its states.
 - Stories are rendered by the test suite (`src/stories.smoke.test.tsx`, part of `npm test`); a story that throws or logs a React error fails CI. Storybook wraps every story in a `MemoryRouter` (`.storybook/preview.tsx`), so do not add your own.
+- A primitive with behaviour (it opens, closes, toggles, moves focus, copies, or calls a handler) has a story with a `play` function (from `@storybook/test`) that checks it, e.g. Escape closes a dialog and focus returns to the trigger, or a disabled button does not call `onClick`. Pass handlers as `fn()` in the story's `args` and assert on them. The smoke test runs every story's `play` after rendering it, so a broken interaction fails `npm test` with the story's name.
 - Pages do not restyle a primitive with ad hoc classes; extend the primitive instead.
 - `npm run build-storybook` runs in CI, so a broken story fails the pull request.
 
