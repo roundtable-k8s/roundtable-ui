@@ -31,6 +31,10 @@
   body {
     @apply bg-roundtable-navy min-h-screen;
   }
+  /* A select is as wide as its longest option; never let that push a page past the viewport. */
+  select {
+    max-width: 100%;
+  }
 }
 
 /* Mobile responsive improvements (#67) */

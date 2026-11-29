@@ -369,10 +369,10 @@ export function SchedulesPage() {
 
       <div className="mb-4 flex flex-wrap items-center gap-4">
         {knights.length > 0 && (
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 min-w-0 max-w-full">
             <label htmlFor="schedule-knight" className="text-xs text-gray-400">Knight</label>
             <select id="schedule-knight" value={knight} onChange={(e) => setKnight(e.target.value)}
-              className="bg-roundtable-navy border border-roundtable-steel rounded-lg px-2 py-1 text-sm text-white">
+              className="min-w-0 max-w-full bg-roundtable-navy border border-roundtable-steel rounded-lg px-2 py-1 text-sm text-white">
               <option value="">All knights</option>
               {knight && !knights.includes(knight) && <option value={knight}>{knight}</option>}
               {knights.map((k) => <option key={k} value={k}>{k}</option>)}
@@ -382,7 +382,7 @@ export function SchedulesPage() {
         <div className="flex items-center gap-2">
           <label htmlFor="schedule-state" className="text-xs text-gray-400">State</label>
           <select id="schedule-state" value={state} onChange={(e) => setState(e.target.value)}
-            className="bg-roundtable-navy border border-roundtable-steel rounded-lg px-2 py-1 text-sm text-white">
+            className="min-w-0 max-w-full bg-roundtable-navy border border-roundtable-steel rounded-lg px-2 py-1 text-sm text-white">
             {SCHEDULE_STATES.map((st) => <option key={st} value={st}>{STATE_LABELS[st]}</option>)}
           </select>
         </div>

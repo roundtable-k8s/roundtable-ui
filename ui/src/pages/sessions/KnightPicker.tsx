@@ -24,9 +24,9 @@ export function KnightPicker(p: Props) {
   const { knights, filteredKnights, knightConfig, selectedKnight, view } = p
   return (
     <div className="flex flex-wrap items-center gap-4 mb-6">
-      <div className="relative">
+      <div className="relative min-w-0 max-w-full">
         <select aria-label="Knight" value={selectedKnight} onChange={e => p.onSelectKnight(e.target.value)}
-          className="bg-roundtable-navy border border-roundtable-steel rounded-lg px-4 py-2 text-white pr-8 appearance-none min-w-[200px]">
+          className="bg-roundtable-navy border border-roundtable-steel rounded-lg px-4 py-2 text-white pr-8 appearance-none min-w-[200px] max-w-full">
           {(filteredKnights.some(k => k.name === selectedKnight) ? filteredKnights : [...knights.filter(k => k.name === selectedKnight), ...filteredKnights]).map(k => {
             const kc = knightConfig[k.name]
             const statusIcon = k.status === 'online' ? '🟢' : '🔴'
@@ -62,7 +62,7 @@ export function KnightPicker(p: Props) {
       </div>
 
       {view !== 'tree' && (
-        <div className="flex items-center gap-2 flex-1">
+        <div className="flex items-center gap-2 flex-1 min-w-0">
           <div className="relative flex-1 max-w-xs">
             <Search className="w-4 h-4 text-gray-400 absolute left-3 top-2.5" />
             <input type="text" value={p.searchQuery} onChange={e => p.onSearchChange(e.target.value)}
@@ -71,7 +71,7 @@ export function KnightPicker(p: Props) {
               className="w-full bg-roundtable-navy border border-roundtable-steel rounded-lg pl-9 pr-3 py-2 text-sm text-white placeholder-gray-400" />
           </div>
           <select aria-label="Filter by entry type" value={p.filterType} onChange={e => p.onFilterTypeChange(e.target.value)}
-            className="bg-roundtable-navy border border-roundtable-steel rounded-lg px-3 py-2 text-sm text-white">
+            className="min-w-0 bg-roundtable-navy border border-roundtable-steel rounded-lg px-3 py-2 text-sm text-white">
             <option value="">All Types</option>
             <option value="user">📨 User</option>
             <option value="assistant">🤖 Assistant</option>
