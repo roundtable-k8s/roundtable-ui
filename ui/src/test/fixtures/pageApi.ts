@@ -173,9 +173,44 @@ export function pageSessionStats(k: Knight) {
   }
 }
 
+/** Part 3 (#743): the manifest the ScheduleForm edit story is filled from. */
+export function pageScheduleManifest() {
+  return {
+    apiVersion: 'ai.roundtable.io/v1alpha1', kind: 'Trigger',
+    metadata: { name: 'nightly-security-brief', namespace: 'roundtable' },
+    spec: {
+      roundTableRef: { name: 'personal' },
+      source: { schedule: { cron: '0 4 * * *', timeZone: 'UTC' } },
+      target: { chainRef: { name: 'nightly-security-brief' } },
+      concurrency: { policy: 'Forbid' },
+    },
+  }
+}
+
+/** Part 3 (#743): the gateway's cron preview, the next five fire times from PAGE_NOW. */
+export function pageSchedulePreview() {
+  const times = [1, 2, 3, 4, 5].map((d) => {
+    const t = new Date(PAGE_NOW + (19 + 24 * (d - 1)) * 3600 * 1000).toISOString()
+    return { time: t, local: t.replace('T', ' ').replace(/:00\.000Z$/, ' UTC') }
+  })
+  return { times, timeZone: 'UTC' }
+}
+
+/** Part 3 (#743): endpoints of the form and live pages (MissionWizard, ScheduleForm, Tasks, Sessions, Chat, Live). */
+function formAndLiveRoutes(): StubRoutes {
+  return {
+    '/api/config': { json: { fleetPrefix: 'fleet-a', namespace: 'roundtable' } },
+    '/api/schedules/preview': () => ({ json: pageSchedulePreview() }),
+    '/api/schedules/roundtable/nightly-security-brief': () => ({ json: pageSchedules()[0] }),
+    '/api/schedules/roundtable/nightly-security-brief/manifest': () => ({ json: pageScheduleManifest() }),
+    '/api/tables': () => ({ json: { tables: TABLES.map((name, i) => ({ name, prefix: `fleet-${'ab'[i]}` })) } }),
+  }
+}
+
 /** Every endpoint part 1's pages request, answered with the fixture fleet. */
 export function loadedRoutes(): StubRoutes {
   return {
+    ...formAndLiveRoutes(),
     '/api/fleet': () => ({ json: pageKnights }),
     '/api/cards': () => ({ json: pageCards }),
     '/api/roundtables': () => ({ json: pageRoundTables }),
@@ -214,6 +249,7 @@ export function emptyRoutes(): StubRoutes {
     '/api/briefings': { json: [] },
     '/api/queues': { json: [] },
     '/api/chat/knights': { json: { knights: [] } },
+    '/api/tables': { json: { tables: [] } },
   }
   return { ...mapRoutes(loadedRoutes(), () => ({ status: 404 })), ...empty }
 }

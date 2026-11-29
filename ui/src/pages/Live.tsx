@@ -156,7 +156,7 @@ export function LivePage() {
 
         return (
           <div className="mt-4 bg-roundtable-slate border border-roundtable-steel rounded-xl p-4">
-            <h3 className="text-sm font-medium text-gray-400 mb-2">🔗 Knight-to-Knight Communications</h3>
+            <h2 className="text-sm font-medium text-gray-400 mb-2">🔗 Knight-to-Knight Communications</h2>
             <div className="flex flex-wrap gap-2">
               {entries.map(([route, count]) => {
                 const [from, to] = route.split(' → ')
@@ -199,7 +199,7 @@ export function LivePage() {
 
       {/* Recent messages log */}
       <div className="bg-roundtable-slate border border-roundtable-steel rounded-xl p-4">
-        <h3 className="text-sm font-medium text-gray-400 mb-3">Recent Messages</h3>
+        <h2 className="text-sm font-medium text-gray-400 mb-3">Recent Messages</h2>
         {historyError && (
           <div className="mb-3">
             <ErrorBanner>Could not load message history: {historyError}</ErrorBanner>
