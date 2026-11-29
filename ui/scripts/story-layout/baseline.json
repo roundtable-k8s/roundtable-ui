@@ -116,8 +116,18 @@
    "rule": "contrast"
   },
   {
+   "story": "components-deadlettersview--failed-chain-step",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
    "story": "components-deadlettersview--open-lost-entry",
    "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-deadlettersview--open-lost-entry",
+   "width": 360,
    "rule": "contrast"
   },
   {
