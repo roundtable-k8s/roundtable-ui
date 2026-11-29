@@ -10,7 +10,7 @@ export default meta
 type Story = StoryObj<typeof ScheduleFormPage>
 
 const NEW = { url: '/schedules/new', path: '/schedules/new' }
-const EDIT = { url: '/schedules/roundtable/nightly-security-brief/edit', path: '/schedules/:namespace/:name/edit' }
+const EDIT = { url: '/schedules/roundtable-work/deploy-roundtable-ui/edit', path: '/schedules/:namespace/:name/edit' }
 
 /** New schedule, with the fleet's tables, knights and chains to pick from. */
 export const Loaded: Story = pageStory({ state: 'loaded', ...NEW })

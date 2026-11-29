@@ -12,10 +12,15 @@ import type { Mission } from '../../hooks/useMissions'
 import type { DeadLetter } from '../../lib/deadLetters'
 import type { RunningTask } from '../../lib/running'
 import type { Schedule } from '../../lib/schedules'
-import type { Chain, RoundTable } from '../../lib/types'
+import type { Chain, ChainRunGroup, RoundTable } from '../../lib/types'
+import type { ScheduleRun } from '../../lib/schedules'
+import type { Trigger } from '../../lib/triggers'
+import type { KnightQueueHistory } from '../../lib/queues'
+import type { GatewayRun } from '../../lib/runs'
 import type { StubReply, StubRoutes } from '../storyFetch'
 import { galahadCard, patsyCard } from './cards'
 import { fanOutChain, prPipelineChain } from './chains'
+export { LONG_NAME } from './knightDrawer'
 import { baseKnight, fullKnight, LONG_NAME, runtimeStats, sessionStats } from './knightDrawer'
 
 /** Fixed "now" of every page story: 2026-11-27 09:00 UTC, so relative times never change. */
@@ -173,15 +178,15 @@ export function pageSessionStats(k: Knight) {
   }
 }
 
-/** Part 3 (#743): the manifest the ScheduleForm edit story is filled from. */
-export function pageScheduleManifest() {
+/** Part 3 (#743): the manifest the ScheduleForm edit story is filled from (an API-managed schedule: the form refuses Git-managed ones). */
+export function pageScheduleManifest(s: Schedule = pageSchedules()[1]) {
   return {
     apiVersion: 'ai.roundtable.io/v1alpha1', kind: 'Trigger',
-    metadata: { name: 'nightly-security-brief', namespace: 'roundtable' },
+    metadata: { name: s.name, namespace: s.namespace },
     spec: {
-      roundTableRef: { name: 'personal' },
-      source: { schedule: { cron: '0 4 * * *', timeZone: 'UTC' } },
-      target: { chainRef: { name: 'nightly-security-brief' } },
+      roundTableRef: { name: s.table },
+      source: { schedule: { cron: s.cron, timeZone: s.timeZone } },
+      target: { chainRef: { name: s.target.chain ?? s.name } },
       concurrency: { policy: 'Forbid' },
     },
   }
@@ -201,13 +206,104 @@ function formAndLiveRoutes(): StubRoutes {
   return {
     '/api/config': { json: { fleetPrefix: 'fleet-a', namespace: 'roundtable' } },
     '/api/schedules/preview': () => ({ json: pageSchedulePreview() }),
-    '/api/schedules/roundtable/nightly-security-brief': () => ({ json: pageSchedules()[0] }),
-    '/api/schedules/roundtable/nightly-security-brief/manifest': () => ({ json: pageScheduleManifest() }),
     '/api/tables': () => ({ json: { tables: TABLES.map((name, i) => ({ name, prefix: `fleet-${'ab'[i]}` })) } }),
   }
 }
 
-/** Every endpoint part 1's pages request, answered with the fixture fleet. */
+
+// ---------- lists and details (part 2) ----------
+
+export function pageChainGroups(): ChainRunGroup[] {
+  return [
+    { template: 'nightly-security-brief', runs: 3, phases: { Succeeded: 2, Failed: 1 }, lastStartTime: ago(5 * 3600), templateExists: true },
+  ]
+}
+
+export function pageScheduleRuns(): ScheduleRun[] {
+  return [
+    { run: 'deploy-roundtable-ui-p9q1', time: ago(2 * 3600), outcome: 'failed', reason: 'task timed out after 30m', durationSeconds: 1800, costUSD: '0.31', resultAvailable: true, traceId: 'c'.repeat(32), turns: 12, toolCalls: 30 },
+    { run: 'deploy-roundtable-ui-p9q0', time: ago(26 * 3600), outcome: 'succeeded', durationSeconds: 240, costUSD: '0.18', resultAvailable: true, turns: 6, toolCalls: 11 },
+    { time: ago(50 * 3600), outcome: 'skipped', reason: 'Forbid: a run was still active', resultAvailable: false },
+  ]
+}
+
+export function pageTriggers(): Trigger[] {
+  return [
+    {
+      name: 'nightly-security-brief', namespace: 'roundtable', table: 'personal',
+      source: { type: 'schedule', detail: '0 4 * * * UTC', cron: '0 4 * * *', timeZone: 'UTC' },
+      targetChain: 'nightly-security-brief', targetKind: 'chain', concurrencyPolicy: 'Forbid', suspended: false,
+      lastFiredAt: ago(5 * 3600), lastScheduledAt: ago(5 * 3600), nextScheduledAt: ago(-19 * 3600),
+      recentFirings: [{ time: ago(5 * 3600), run: 'nightly-security-brief-x7k2' }], activeRuns: [],
+      conditions: [{ type: 'Ready', status: 'True' }], ready: 'true',
+    },
+    {
+      name: 'pr-opened', namespace: 'roundtable-work', table: 'work',
+      source: { type: 'github', detail: 'pull_request opened', eventType: 'pull_request', auth: 'hmac' },
+      targetChain: 'pr-pipeline', targetKind: 'chain', concurrencyPolicy: 'Allow', maxActive: 3, suspended: false,
+      lastFiredAt: ago(1800), recentFirings: [{ time: ago(1800), run: 'pr-pipeline' }], activeRuns: ['pr-pipeline'],
+      conditions: [{ type: 'Ready', status: 'True' }], ready: 'true',
+    },
+    {
+      name: 'docs-changed-on-the-main-branch-of-the-documentation-repository', namespace: 'roundtable', table: 'personal',
+      source: { type: 'nats', detail: 'events.docs.changed', subject: 'events.docs.changed' },
+      targetChain: '', targetKind: 'knight', targetKnight: LONG_NAME, task: 'Review the changed pages', concurrencyPolicy: 'Forbid', suspended: true,
+      recentFirings: [{ time: ago(7200), skipReason: 'suspended' }], activeRuns: [],
+      conditions: [{ type: 'Ready', status: 'False', reason: 'SourceInvalid', message: 'subject has no stream' }], ready: 'false',
+    },
+  ]
+}
+
+export function pageQueueHistory(): KnightQueueHistory[] {
+  const samples = (pending: number[]) => pending.map((p, i) => ({
+    t: ago((pending.length - i) * 300), pending: p, ackPending: Math.min(p, 2), redelivered: 0, waiting: 1,
+    replicas: p > 4 ? 3 : 1, readyReplicas: p > 4 ? 3 : 1, desiredReplicas: p > 4 ? 3 : 1, maxReplicas: 3,
+  }))
+  return [
+    { knight: 'lancelot', intervalSeconds: 300, retentionSeconds: 3600, samples: samples([0, 1, 3, 5, 6, 7, 7]), events: [{ t: ago(1200), direction: 'up', from: 1, to: 3, source: 'hpa', reason: 'queue backlog' } as KnightQueueHistory['events'][number]] },
+    { knight: 'galahad', intervalSeconds: 300, retentionSeconds: 3600, samples: samples([0, 0, 1, 1, 0, 1, 1]), events: [] },
+  ]
+}
+
+export function pageGatewayRuns(): GatewayRun[] {
+  return [
+    { run: 'pr-pipeline', chain: 'pr-pipeline', namespace: 'roundtable-work', phase: 'Running', source: 'trigger', ageSeconds: 1800, runningSeconds: 1800, traceId: 'a'.repeat(32), caller: 'pr-opened', issue: { repo: 'roundtable-k8s/roundtable-ui', number: 742 } },
+    { run: 'nightly-security-brief-x7k2', chain: 'nightly-security-brief', namespace: 'roundtable', phase: 'Succeeded', source: 'trigger', ageSeconds: 5 * 3600, caller: 'nightly-security-brief' },
+    { run: 'deploy-roundtable-ui', chain: 'deploy-roundtable-ui', namespace: 'roundtable-work', phase: 'Failed', source: 'gateway', ageSeconds: 7200, caller: LONG_NAME },
+    { run: 'pickup-roundtable-ui-731', chain: 'pr-pipeline', namespace: 'roundtable-work', phase: 'Pending', source: 'pickup', ageSeconds: 40, issue: { repo: 'roundtable-k8s/roundtable-ui', number: 731 } },
+  ]
+}
+
+/** Detail endpoints of every fixture mission and schedule, plus the list pages' extra endpoints. */
+function listAndDetailRoutes(): StubRoutes {
+  const routes: StubRoutes = {
+    '/api/chain-groups': () => ({ json: pageChainGroups() }),
+    '/api/triggers': () => ({ json: pageTriggers() }),
+    '/api/queues/history': () => ({ json: pageQueueHistory() }),
+    '/api/gateway/runs': () => ({ json: { runs: pageGatewayRuns() } }),
+  }
+  for (const c of pageChains()) routes[`/api/chains/${c.name}`] = () => ({ json: c })
+  for (const m of pageMissions()) {
+    routes[`/api/missions/${encodeURIComponent(m.name)}`] = () => ({ json: { ...m, createdAt: ago(7300) } })
+  }
+  for (const s of pageSchedules()) {
+    const base = `/api/schedules/${encodeURIComponent(s.namespace)}/${encodeURIComponent(s.name)}`
+    routes[base] = () => ({ json: s })
+    routes[`${base}/next`] = () => ({ json: { times: [1, 2, 3, 4, 5].map((d) => ({ time: ago(-68400 - (d - 1) * 86400), local: ago(-68400 - (d - 1) * 86400) })), timeZone: s.timeZone } })
+    routes[`${base}/runs`] = () => ({ json: { runs: pageScheduleRuns() } })
+    // ScheduleForm asks for ?format=json, ScheduleDetail shows the YAML text
+    routes[`${base}/manifest`] = (url: string) => url.includes('format=json') ? { json: pageScheduleManifest(s) } : { text: `apiVersion: ai.roundtable.io/v1alpha1\nkind: Trigger\nmetadata:\n  name: ${s.name}\n  namespace: ${s.namespace}\n` }
+    for (const r of pageScheduleRuns().filter((r) => r.run)) {
+      routes[`${base}/runs/${r.run}`] = () => ({ json: {
+        schedule: s.name, target: 'tristan', run: r.run, phase: r.outcome === 'failed' ? 'Failed' : 'Succeeded', done: true,
+        createdAt: r.time, startedAt: r.time, completedAt: r.time, task: { output: 'The deploy report: **3** PRs merged, one failed task.' },
+      } })
+    }
+  }
+  return routes
+}
+
+/** Every endpoint the page stories request, answered with the fixture fleet. */
 export function loadedRoutes(): StubRoutes {
   return {
     ...formAndLiveRoutes(),
@@ -231,6 +327,7 @@ export function loadedRoutes(): StubRoutes {
     }),
     '/api/briefings/2026-11-27': { text: pageBriefingText },
     '/api/briefings/2026-11-26': { text: '# Briefing, 26 November 2026\n\nQuiet night.' },
+    ...listAndDetailRoutes(),
   }
 }
 
@@ -250,6 +347,10 @@ export function emptyRoutes(): StubRoutes {
     '/api/queues': { json: [] },
     '/api/chat/knights': { json: { knights: [] } },
     '/api/tables': { json: { tables: [] } },
+    '/api/chain-groups': { json: [] },
+    '/api/triggers': { json: [] },
+    '/api/queues/history': { json: [] },
+    '/api/gateway/runs': { json: { runs: [] } },
   }
   return { ...mapRoutes(loadedRoutes(), () => ({ status: 404 })), ...empty }
 }
