@@ -11,6 +11,8 @@ export interface RuleContext {
   root: HTMLElement
   /** console.error / console.warn calls made while the story rendered. */
   consoleMessages: string[]
+  /** Reads (and clears) the requests no stub answered; see storyFetch.tsx. Called after the other rules ran, so requests started on mount are in. */
+  unstubbedRequests?: () => string[]
 }
 
 export type Rule = (ctx: RuleContext) => string[] | Promise<string[]>
@@ -41,6 +43,13 @@ function isHidden(el: Element): boolean {
 /** no-console: React logs nothing (unknown props, missing keys, updates outside act). */
 export const noConsole: Rule = ({ consoleMessages }) =>
   consoleMessages.map((m) => m.slice(0, 300))
+
+/** no-network: the story made no request that its stubs (stubFetch) do not answer. */
+export const noNetwork: Rule = async ({ unstubbedRequests }) => {
+  // Let requests started in mount effects settle.
+  await new Promise((r) => setTimeout(r, 0))
+  return (unstubbedRequests?.() ?? []).map((p) => `unstubbed request to ${p}; stub it with stubFetch`)
+}
 
 // Rules that need a real layout engine; jsdom does not lay out or paint.
 const AXE_DISABLED: Record<string, { enabled: false }> = {
@@ -104,6 +113,7 @@ export const imgAlt: Rule = ({ root }) =>
 
 export const storyRules = {
   'no-console': noConsole,
+  'no-network': noNetwork,
   axe: axeRule,
   'accessible-name': accessibleName,
   'no-nested-interactive': noNestedInteractive,

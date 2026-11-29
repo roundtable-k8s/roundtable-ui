@@ -4,6 +4,7 @@ import { composeStories, setProjectAnnotations } from '@storybook/react'
 import type { Meta } from '@storybook/react'
 import * as previewModule from '../../.storybook/preview'
 import { checkStory, parseOptOut } from './storyRules'
+import { takeUnstubbedRequests } from './storyFetch'
 
 // Renders every story it is given and checks the rules in ./storyRules.ts
 // against it, so a story that throws, logs a React warning or breaks an
@@ -66,6 +67,7 @@ export function describeStories(title: string, modules: Record<string, Record<st
           if (optOut.skip.length) optOuts.push(`  ${story}: skip ${optOut.skip.join(', ')} (${optOut.reason})`)
           it(name, async () => {
             expect(optOut.error, `"${story}": ${optOut.error}`).toBeUndefined()
+            takeUnstubbedRequests()
             const consoleMessages: string[] = []
             const capture = (...a: unknown[]) => {
               consoleMessages.push(a.map(String).join(' '))
@@ -79,7 +81,7 @@ export function describeStories(title: string, modules: Record<string, Record<st
               errSpy.mockRestore()
               warnSpy.mockRestore()
             }
-            const failures = await checkStory(story, { root: document.body, consoleMessages }, optOut.skip)
+            const failures = await checkStory(story, { root: document.body, consoleMessages, unstubbedRequests: takeUnstubbedRequests }, optOut.skip)
             expect(failures.join('\n')).toBe('')
             // The interaction check runs after the rules, which see the first render.
             if (Story.play) await runPlay(story, Story.play, container)

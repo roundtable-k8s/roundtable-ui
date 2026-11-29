@@ -7,15 +7,46 @@ import {
   imgAlt,
   noConsole,
   noNestedInteractive,
+  noNetwork,
   noPlaceholderText,
   parseOptOut,
 } from './storyRules'
+import { noNetwork as noNetworkDecorator, stubFetch, takeUnstubbedRequests } from './storyFetch'
 
 const ctx = (consoleMessages: string[] = []) => ({ root: document.body, consoleMessages })
 
 afterEach(() => cleanup())
 
 describe('storyRules', () => {
+  it('a story that fetches an unstubbed URL fails no-network, naming story and rule', async () => {
+    takeUnstubbedRequests()
+    const real = window.fetch
+    window.fetch = (() => { throw new Error('should not be called') }) as typeof fetch
+    try {
+      const Story = () => <p />
+      render(noNetworkDecorator(Story as never, { id: 'net--calls' } as never) as never)
+      await expect(window.fetch('/api/nope?x=1')).rejects.toThrow(/unstubbed request to \/api\/nope/)
+      const failures = await checkStory('Net.stories > Calls', { ...ctx(), unstubbedRequests: takeUnstubbedRequests })
+      expect(failures).toEqual(['"Net.stories > Calls" breaks no-network: unstubbed request to /api/nope; stub it with stubFetch'])
+    } finally {
+      window.fetch = real
+    }
+  })
+
+  it('a stubbed request passes no-network', async () => {
+    takeUnstubbedRequests()
+    const real = window.fetch
+    try {
+      const Story = () => <p />
+      render(stubFetch({ '/api/ok': { json: { a: 1 } } })(Story as never, {} as never) as never)
+      const res = await window.fetch('/api/ok')
+      expect(await res.json()).toEqual({ a: 1 })
+      expect(await noNetwork({ ...ctx(), unstubbedRequests: takeUnstubbedRequests })).toEqual([])
+    } finally {
+      window.fetch = real
+    }
+  })
+
   it('an icon-only button without a name fails accessible-name, naming story and rule', async () => {
     render(
       <button type="button">

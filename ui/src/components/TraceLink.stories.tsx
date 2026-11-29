@@ -1,7 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/react'
 import { TraceLink } from './TraceLink'
+import { stubFetch } from '../test/storyFetch'
 
-// The template is passed as a prop, so /api/config is not needed (its request fails quietly in Storybook).
+// The template is passed as a prop; the hook still reads /api/config, so that is stubbed (no network).
 const TEMPLATE = 'https://grafana.example.com/explore?traceId={traceId}'
 const TRACE_ID = '4bf92f3577b34da6a3ce929d0e0e4736'
 
@@ -9,6 +10,7 @@ const meta: Meta<typeof TraceLink> = {
   title: 'Components/TraceLink',
   component: TraceLink,
   tags: ['autodocs'],
+  decorators: [stubFetch({ '/api/config': { json: {} } })],
   args: { traceUrlTemplate: TEMPLATE, traceId: TRACE_ID },
 }
 export default meta
