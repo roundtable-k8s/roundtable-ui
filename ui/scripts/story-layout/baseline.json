@@ -1,0 +1,1759 @@
+{
+ "entries": [
+  {
+   "story": "components-chaintimeline--long-step-names-narrow",
+   "width": 1280,
+   "rule": "no-overlap"
+  },
+  {
+   "story": "components-chaintimeline--long-step-names-narrow",
+   "width": 360,
+   "rule": "no-horizontal-overflow"
+  },
+  {
+   "story": "components-chaintimeline--long-step-names-narrow",
+   "width": 360,
+   "rule": "no-overlap"
+  },
+  {
+   "story": "components-chaintimeline--no-steps",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-chaintimeline--no-steps",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-chaintimeline--not-started",
+   "width": 360,
+   "rule": "no-horizontal-overflow"
+  },
+  {
+   "story": "components-chaintimeline--running",
+   "width": 360,
+   "rule": "no-horizontal-overflow"
+  },
+  {
+   "story": "components-chaintimeline--selected-step",
+   "width": 360,
+   "rule": "no-horizontal-overflow"
+  },
+  {
+   "story": "components-commandpalette--loading",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-commandpalette--loading",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-commandpalette--many-long-names",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-commandpalette--many-long-names",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-commandpalette--open",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-commandpalette--open",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-commandpalette--partly-failed",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-commandpalette--partly-failed",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-commandpalette--with-query",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-commandpalette--with-query",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-costdetailspanel--expanded",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-costdetailspanel--expanded",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-costdetailspanel--many-entries-and-long-names",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-costdetailspanel--many-entries-and-long-names",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-costdetailspanel--no-data",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-costdetailspanel--no-data",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-costdetailspanel--truncated-chain-list",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-costdetailspanel--truncated-chain-list",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-deadlettersview--empty",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-deadlettersview--empty",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-deadlettersview--failed-chain-step",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-deadlettersview--failed-chain-step",
+   "width": 360,
+   "rule": "no-horizontal-overflow"
+  },
+  {
+   "story": "components-deadlettersview--open-lost-entry",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-deadlettersview--open-lost-entry",
+   "width": 360,
+   "rule": "no-horizontal-overflow"
+  },
+  {
+   "story": "components-deadlettersview--resolved-entry",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-deadlettersview--resolved-entry",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-deadlettersview--resolved-entry",
+   "width": 360,
+   "rule": "no-horizontal-overflow"
+  },
+  {
+   "story": "components-knightcard--busy-with-activity",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-knightcard--busy-with-activity",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-knightcard--degraded-phase",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-knightcard--degraded-phase",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-knightcard--high-restarts",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-knightcard--high-restarts",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-knightcard--idle-with-activity",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-knightcard--idle-with-activity",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-knightcard--narrow-all-badges",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-knightcard--narrow-all-badges",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-knightcard--offline-not-ready",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-knightcard--offline-not-ready",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-knightcard--online-ready",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-knightcard--online-ready",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-knightcard--sandbox-runtime",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-knightcard--sandbox-runtime",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-knightcard--scaled-to-zero-not-live",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-knightcard--scaled-to-zero-not-live",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-knightcard--starting",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-knightcard--starting",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-knightcard--suspended-knight",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-knightcard--suspended-knight",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-knightcard--suspended-with-agent-card",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-knightcard--suspended-with-agent-card",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-knightcard--with-agent-card",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-knightcard--with-agent-card",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-knightcard--with-performance-metrics",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-knightcard--with-performance-metrics",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-knightcard--with-phase-badge",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-knightcard--with-phase-badge",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-knightcard--without-agent-card",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-knightcard--without-agent-card",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-knightdetaildrawer--offline-knight",
+   "width": 1280,
+   "rule": "console-error"
+  },
+  {
+   "story": "components-knightdetaildrawer--offline-knight",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-knightdetaildrawer--offline-knight",
+   "width": 360,
+   "rule": "console-error"
+  },
+  {
+   "story": "components-knightdetaildrawer--offline-knight",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-knightdetaildrawer--open",
+   "width": 1280,
+   "rule": "console-error"
+  },
+  {
+   "story": "components-knightdetaildrawer--open",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-knightdetaildrawer--open",
+   "width": 360,
+   "rule": "console-error"
+  },
+  {
+   "story": "components-knightdetaildrawer--open",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-knightdetaildrawer--sandbox-knight",
+   "width": 1280,
+   "rule": "console-error"
+  },
+  {
+   "story": "components-knightdetaildrawer--sandbox-knight",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-knightdetaildrawer--sandbox-knight",
+   "width": 360,
+   "rule": "console-error"
+  },
+  {
+   "story": "components-knightdetaildrawer--sandbox-knight",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-knightdetaildrawer--suspended-with-agent-card",
+   "width": 1280,
+   "rule": "console-error"
+  },
+  {
+   "story": "components-knightdetaildrawer--suspended-with-agent-card",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-knightdetaildrawer--suspended-with-agent-card",
+   "width": 360,
+   "rule": "console-error"
+  },
+  {
+   "story": "components-knightdetaildrawer--suspended-with-agent-card",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-knightdetaildrawer--with-agent-card",
+   "width": 1280,
+   "rule": "console-error"
+  },
+  {
+   "story": "components-knightdetaildrawer--with-agent-card",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-knightdetaildrawer--with-agent-card",
+   "width": 360,
+   "rule": "console-error"
+  },
+  {
+   "story": "components-knightdetaildrawer--with-agent-card",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-knightdetaildrawer--with-full-crd-data",
+   "width": 1280,
+   "rule": "console-error"
+  },
+  {
+   "story": "components-knightdetaildrawer--with-full-crd-data",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-knightdetaildrawer--with-full-crd-data",
+   "width": 360,
+   "rule": "console-error"
+  },
+  {
+   "story": "components-knightdetaildrawer--with-full-crd-data",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-knightdetaildrawer--with-workspace-snapshots",
+   "width": 1280,
+   "rule": "console-error"
+  },
+  {
+   "story": "components-knightdetaildrawer--with-workspace-snapshots",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-knightdetaildrawer--with-workspace-snapshots",
+   "width": 360,
+   "rule": "console-error"
+  },
+  {
+   "story": "components-knightdetaildrawer--with-workspace-snapshots",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-knightdetaildrawer--without-agent-card",
+   "width": 1280,
+   "rule": "console-error"
+  },
+  {
+   "story": "components-knightdetaildrawer--without-agent-card",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-knightdetaildrawer--without-agent-card",
+   "width": 360,
+   "rule": "console-error"
+  },
+  {
+   "story": "components-knightdetaildrawer--without-agent-card",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-knightdrawer-cardsections--card",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-knightdrawer-cardsections--card",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-knightdrawer-cardsections--card-narrow",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-knightdrawer-cardsections--card-narrow",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-knightdrawer-cardsections--card-not-live",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-knightdrawer-cardsections--card-not-live",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-knightdrawer-cardsections--card-stress",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-knightdrawer-cardsections--card-stress",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-knightdrawer-cardsections--card-suspended",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-knightdrawer-cardsections--card-suspended",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-knightdrawer-cardsections--isolation-not-enforced",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-knightdrawer-cardsections--isolation-not-enforced",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-knightdrawer-cardsections--isolation-unknown",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-knightdrawer-cardsections--isolation-unknown",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-knightdrawer-conditionssection--empty",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-knightdrawer-conditionssection--empty",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-knightdrawer-conditionssection--many-rows-long-reasons",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-knightdrawer-conditionssection--many-rows-long-reasons",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-knightdrawer-conditionssection--narrow",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-knightdrawer-conditionssection--narrow",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-knightdrawer-conditionssection--normal",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-knightdrawer-conditionssection--normal",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-knightdrawer-generatedskillssection--normal",
+   "width": 1280,
+   "rule": "no-overlap"
+  },
+  {
+   "story": "components-knightdrawer-generatedskillssection--normal",
+   "width": 360,
+   "rule": "no-overlap"
+  },
+  {
+   "story": "components-knightdrawer-generatedskillssection--stress-narrow",
+   "width": 1280,
+   "rule": "no-overlap"
+  },
+  {
+   "story": "components-knightdrawer-generatedskillssection--stress-narrow",
+   "width": 360,
+   "rule": "no-overlap"
+  },
+  {
+   "story": "components-knightdrawer-performancesection--large-values-narrow",
+   "width": 1280,
+   "rule": "no-overlap"
+  },
+  {
+   "story": "components-knightdrawer-performancesection--large-values-narrow",
+   "width": 360,
+   "rule": "no-overlap"
+  },
+  {
+   "story": "components-knightdrawer-recentactivitysection--empty",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-knightdrawer-recentactivitysection--empty",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-knightdrawer-recentactivitysection--loading",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-knightdrawer-recentactivitysection--loading",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-knightdrawer-recentactivitysection--many-entries",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-knightdrawer-recentactivitysection--many-entries",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-knightdrawer-recentactivitysection--narrow",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-knightdrawer-recentactivitysection--narrow",
+   "width": 1280,
+   "rule": "no-clipped-text"
+  },
+  {
+   "story": "components-knightdrawer-recentactivitysection--narrow",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-knightdrawer-recentactivitysection--narrow",
+   "width": 360,
+   "rule": "no-clipped-text"
+  },
+  {
+   "story": "components-knightdrawer-recentactivitysection--normal",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-knightdrawer-recentactivitysection--normal",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-knightdrawer-sessionstatssection--large-values-narrow",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-knightdrawer-sessionstatssection--large-values-narrow",
+   "width": 1280,
+   "rule": "no-overlap"
+  },
+  {
+   "story": "components-knightdrawer-sessionstatssection--large-values-narrow",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-knightdrawer-sessionstatssection--large-values-narrow",
+   "width": 360,
+   "rule": "no-overlap"
+  },
+  {
+   "story": "components-knightdrawer-sessionstatssection--normal",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-knightdrawer-sessionstatssection--normal",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-knightdrawer-sessionstatssection--zero",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-knightdrawer-sessionstatssection--zero",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-knightdrawer-snapshotssection--condition-error",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-knightdrawer-snapshotssection--condition-error",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-knightdrawer-snapshotssection--condition-error",
+   "width": 360,
+   "rule": "no-horizontal-overflow"
+  },
+  {
+   "story": "components-knightdrawer-snapshotssection--empty",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-knightdrawer-snapshotssection--empty",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-knightdrawer-snapshotssection--many-long-names",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-knightdrawer-snapshotssection--many-long-names",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-knightdrawer-snapshotssection--narrow",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-knightdrawer-snapshotssection--narrow",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-knightdrawer-snapshotssection--normal",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-knightdrawer-snapshotssection--normal",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-knightdrawer-statusbar--long-name-narrow",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-knightdrawer-statusbar--long-name-narrow",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-knightdrawer-statusbar--missing-times",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-knightdrawer-statusbar--missing-times",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-knightdrawer-statusbar--offline",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-knightdrawer-statusbar--offline",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-knightdrawer-statusbar--online",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-knightdrawer-statusbar--online",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-knightdrawer-statusbar--scaled-to-zero",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-knightdrawer-statusbar--scaled-to-zero",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-knightdrawer-statusbar--starting",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-knightdrawer-statusbar--starting",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-knighteventspanel--default",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-knighteventspanel--default",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-knighteventspanel--empty",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-knighteventspanel--empty",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-knighteventspanel--loading",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-knighteventspanel--loading",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-knighteventspanel--long-messages-and-missing-timestamp",
+   "width": 360,
+   "rule": "no-horizontal-overflow"
+  },
+  {
+   "story": "components-knightrecentwork--empty",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-knightrecentwork--empty",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-knightrecentwork--gateway-not-configured",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-knightrecentwork--gateway-not-configured",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-knightrecentwork--loading",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-knightrecentwork--loading",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-missioncard--active",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-missioncard--active",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-missioncard--completed-mission",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-missioncard--completed-mission",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-missioncard--failed",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-missioncard--failed",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-missioncard--failed-meta-mission",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-missioncard--failed-meta-mission",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-missioncard--many-knights",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-missioncard--many-knights",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-missioncard--meta-mission-planning",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-missioncard--meta-mission-planning",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-missioncard--meta-mission-with-planning",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-missioncard--meta-mission-with-planning",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-missioncard--over-budget",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-missioncard--over-budget",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-missioncard--pending",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-missioncard--pending",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-missioncard--succeeded",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-missioncard--succeeded",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-missioncard--with-chain-statuses",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-missioncard--with-chain-statuses",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-missioncard--with-knight-statuses",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-missioncard--with-knight-statuses",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-missionphasebadge--all-phases",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-missionphasebadge--all-phases",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-missionphasebadge--expired",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-missionphasebadge--expired",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-missionsections--chains",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-missionsections--chains",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-missionsections--chains-plain-names-long",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-missionsections--chains-plain-names-long",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-missionsections--results-loading",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-missionsections--results-loading",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-missionsections--results-not-stored",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-missionsections--results-not-stored",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-planningresultviewer--complete",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-planningresultviewer--complete",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-planningresultviewer--long-text-and-non-json-output",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-planningresultviewer--long-text-and-non-json-output",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-planningresultviewer--zero-counts",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-planningresultviewer--zero-counts",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-podlogsviewer--empty-logs",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-podlogsviewer--empty-logs",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-podlogsviewer--loading-logs",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-podlogsviewer--loading-logs",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-podlogsviewer--logs-error",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-podlogsviewer--logs-error",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-podlogsviewer--long-lines",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-podlogsviewer--long-lines",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-podlogsviewer--no-pods",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-podlogsviewer--no-pods",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-podlogsviewer--single-pod",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-podlogsviewer--single-pod",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-podspanel--default",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-podspanel--default",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-podspanel--long-names-narrow",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-podspanel--long-names-narrow",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-podspanel--metrics-unavailable",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-podspanel--metrics-unavailable",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-podspanel--no-pods",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-podspanel--no-pods",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-podspanel--scaled-to-zero",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-podspanel--scaled-to-zero",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-podspanel--stressed",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-podspanel--stressed",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-queuesparkline--collecting-samples",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-queuesparkline--collecting-samples",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-replicadots--many-replicas",
+   "width": 1280,
+   "rule": "no-clipped-text"
+  },
+  {
+   "story": "components-replicadots--many-replicas",
+   "width": 360,
+   "rule": "no-clipped-text"
+  },
+  {
+   "story": "components-replicadots--mixed",
+   "width": 1280,
+   "rule": "no-clipped-text"
+  },
+  {
+   "story": "components-replicadots--mixed",
+   "width": 360,
+   "rule": "no-clipped-text"
+  },
+  {
+   "story": "components-replicadots--no-scaling",
+   "width": 1280,
+   "rule": "no-clipped-text"
+  },
+  {
+   "story": "components-replicadots--no-scaling",
+   "width": 360,
+   "rule": "no-clipped-text"
+  },
+  {
+   "story": "components-replicadots--one-ready",
+   "width": 1280,
+   "rule": "no-clipped-text"
+  },
+  {
+   "story": "components-replicadots--one-ready",
+   "width": 360,
+   "rule": "no-clipped-text"
+  },
+  {
+   "story": "components-runcosttable--default",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-runcosttable--default",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-runcosttable--many-steps",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-runcosttable--many-steps",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-runcosttable--missing-cost-data",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-runcosttable--missing-cost-data",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-runcosttable--no-steps",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-runcosttable--no-steps",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-runnow--long-chain-name",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-runnow--long-chain-name",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-runnow--started",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-runnow--started",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-sessionentrycard--assistant-message",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-sessionentrycard--assistant-message",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-sessionentrycard--compact-tool-call",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-sessionentrycard--compact-tool-call",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-sessionentrycard--long-content",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-sessionentrycard--long-content",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-sessionentrycard--long-content",
+   "width": 360,
+   "rule": "no-horizontal-overflow"
+  },
+  {
+   "story": "components-sessionentrycard--long-content-compact",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-sessionentrycard--long-content-compact",
+   "width": 1280,
+   "rule": "no-clipped-text"
+  },
+  {
+   "story": "components-sessionentrycard--long-content-compact",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-sessionentrycard--long-content-compact",
+   "width": 360,
+   "rule": "no-clipped-text"
+  },
+  {
+   "story": "components-sessionentrycard--long-content-compact",
+   "width": 360,
+   "rule": "no-horizontal-overflow"
+  },
+  {
+   "story": "components-sessionentrycard--no-text-no-cost",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-sessionentrycard--no-text-no-cost",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-sessionentrycard--tool-call",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-sessionentrycard--tool-call",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-skillfilter--tag-selected",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-skillfilter--tag-selected",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-skillfilter--text-query",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-skillfilter--text-query",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-taskactivitypanel--disconnected",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-taskactivitypanel--disconnected",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-taskactivitypanel--finished-pod-gone",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-taskactivitypanel--finished-pod-gone",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-taskactivitypanel--finished-with-result",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-taskactivitypanel--finished-with-result",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-taskactivitypanel--live",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-taskactivitypanel--live",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-taskactivitypanel--loading",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-taskactivitypanel--loading",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-taskactivitypanel--long-output",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-taskactivitypanel--long-output",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-taskactivitypanel--stream-error",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-taskactivitypanel--stream-error",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-taskactivitypanel--truncated-with-gap",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-taskactivitypanel--truncated-with-gap",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-taskactivitypanel--with-hint-only",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-taskactivitypanel--with-hint-only",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "components-tracelink--default",
+   "width": 1280,
+   "rule": "console-error"
+  },
+  {
+   "story": "components-tracelink--default",
+   "width": 360,
+   "rule": "console-error"
+  },
+  {
+   "story": "components-tracelink--invalid-trace-id",
+   "width": 1280,
+   "rule": "console-error"
+  },
+  {
+   "story": "components-tracelink--invalid-trace-id",
+   "width": 360,
+   "rule": "console-error"
+  },
+  {
+   "story": "components-tracelink--narrow-row",
+   "width": 1280,
+   "rule": "console-error"
+  },
+  {
+   "story": "components-tracelink--narrow-row",
+   "width": 360,
+   "rule": "console-error"
+  },
+  {
+   "story": "components-tracelink--no-trace-id",
+   "width": 1280,
+   "rule": "console-error"
+  },
+  {
+   "story": "components-tracelink--no-trace-id",
+   "width": 360,
+   "rule": "console-error"
+  },
+  {
+   "story": "components-tracelink--not-configured",
+   "width": 1280,
+   "rule": "console-error"
+  },
+  {
+   "story": "components-tracelink--not-configured",
+   "width": 360,
+   "rule": "console-error"
+  },
+  {
+   "story": "components-tracelink--small",
+   "width": 1280,
+   "rule": "console-error"
+  },
+  {
+   "story": "components-tracelink--small",
+   "width": 360,
+   "rule": "console-error"
+  },
+  {
+   "story": "primitives-badge--strengths",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "primitives-badge--strengths",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "primitives-datatable--comfortable",
+   "width": 360,
+   "rule": "no-horizontal-overflow"
+  },
+  {
+   "story": "primitives-datatable--compact",
+   "width": 360,
+   "rule": "no-horizontal-overflow"
+  },
+  {
+   "story": "primitives-emptystate--as-page-heading",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "primitives-emptystate--as-page-heading",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "primitives-emptystate--title-only",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "primitives-emptystate--title-only",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "primitives-emptystate--with-icon-and-sub",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "primitives-emptystate--with-icon-and-sub",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "primitives-form--with-hint",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "primitives-form--with-hint",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "primitives-liststate--empty",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "primitives-liststate--empty",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "primitives-liststate--empty-with-extra",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "primitives-liststate--empty-with-extra",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "primitives-liststate--loading",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "primitives-liststate--loading",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "primitives-pageheader--with-actions",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "primitives-pageheader--with-actions",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "primitives-phasebadge--all-phases",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "primitives-phasebadge--all-phases",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "primitives-refreshbutton--with-updated-at",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "primitives-refreshbutton--with-updated-at",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "primitives-statcard--everything",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "primitives-statcard--everything",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "primitives-statcard--with-detail",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "primitives-statcard--with-detail",
+   "width": 360,
+   "rule": "contrast"
+  },
+  {
+   "story": "primitives-statcard--with-total",
+   "width": 1280,
+   "rule": "contrast"
+  },
+  {
+   "story": "primitives-statcard--with-total",
+   "width": 360,
+   "rule": "contrast"
+  }
+ ]
+}

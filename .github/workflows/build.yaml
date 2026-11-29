@@ -25,8 +25,22 @@ jobs:
     permissions:
       contents: read
       packages: write
+    outputs:
+      ui: ${{ steps.changes.outputs.ui }}
     steps:
       - uses: actions/checkout@v4
+
+      # The layout check (ui-layout job) runs only on pull requests that touch ui/.
+      - name: Detect UI changes
+        id: changes
+        if: github.event_name == 'pull_request'
+        run: |
+          git fetch --no-tags --depth=1 origin "${{ github.event.pull_request.base.sha }}"
+          if git diff --name-only "${{ github.event.pull_request.base.sha }}" HEAD | grep -q '^ui/'; then
+            echo "ui=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ui=false" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Setup Go
         uses: actions/setup-go@v5
@@ -54,6 +68,14 @@ jobs:
       - name: Build Storybook
         working-directory: ui
         run: npm run build-storybook
+
+      - name: Upload Storybook build
+        if: steps.changes.outputs.ui == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: storybook-static
+          path: ui/storybook-static
+          retention-days: 3
 
       - name: Go fmt
         working-directory: api
@@ -101,3 +123,86 @@ jobs:
           tags: |
             ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ github.sha }}
             ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest
+
+  # Opens every story in headless Chromium and fails on new overlap, horizontal
+  # overflow, clipped text and low contrast (ui/scripts/story-layout-check.mjs).
+  # Not a required check yet. Move it to another runner by setting the
+  # UI_BROWSER_RUNNER repository variable.
+  ui-layout:
+    needs: build
+    if: needs.build.outputs.ui == 'true'
+    runs-on: ${{ vars.UI_BROWSER_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: ui/package-lock.json
+
+      - name: Install UI deps
+        working-directory: ui
+        run: npm ci
+
+      - name: Playwright version
+        id: pw
+        working-directory: ui
+        run: echo "version=$(node -p "require('playwright/package.json').version")" >> "$GITHUB_OUTPUT"
+
+      - name: Restore Playwright browser cache
+        id: pwcache
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.pw.outputs.version }}-chromium-shell
+
+      - name: Install Chromium
+        working-directory: ui
+        run: npx playwright install --with-deps --only-shell chromium
+
+      - name: Download Storybook build
+        uses: actions/download-artifact@v4
+        with:
+          name: storybook-static
+          path: ui/storybook-static
+
+      # Proves the check still catches the knight card fault: a badge drawn on
+      # top of text must fail the run.
+      - name: Layout check self-test
+        working-directory: ui
+        run: |
+          set +e
+          env -u GITHUB_ACTIONS npm run --silent check:layout -- --inject-overlap --filter primitives-emptystate--title-only --out "$RUNNER_TEMP/selftest" > "$RUNNER_TEMP/selftest.log" 2>&1
+          code=$?
+          set -e
+          cat "$RUNNER_TEMP/selftest.log"
+          if [ "$code" -ne 1 ] || ! grep -q 'no-overlap.*INJECTED BADGE' "$RUNNER_TEMP/selftest.log"; then
+            echo "::error::the layout check did not flag an injected overlapping badge"
+            exit 1
+          fi
+
+      - name: Layout check
+        working-directory: ui
+        run: npm run check:layout
+
+      # Saved even when the check is red, so a failing run does not redownload Chromium.
+      - name: Save Playwright browser cache
+        if: always() && steps.pwcache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.pw.outputs.version }}-chromium-shell
+
+      - name: Upload screenshots of failing stories
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: layout-check-screenshots
+          path: ui/layout-check-output
+          if-no-files-found: ignore
+          retention-days: 7

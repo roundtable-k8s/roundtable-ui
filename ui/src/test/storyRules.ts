@@ -115,9 +115,11 @@ export type RuleName = keyof typeof storyRules
 
 export const ruleNames = Object.keys(storyRules) as RuleName[]
 
+const layoutRuleNames: string[] = ['renders', 'console-error', 'no-overlap', 'no-horizontal-overflow', 'no-clipped-text', 'contrast']
+
 /** Story parameter: `parameters: { rules: { skip: ['axe'], reason: '...' } }`. */
 export interface RulesParameter {
-  skip?: RuleName[]
+  skip?: (RuleName | string)[]
   reason?: string
 }
 
@@ -126,11 +128,12 @@ export function parseOptOut(param: unknown): { skip: RuleName[]; reason?: string
   if (param === undefined) return { skip: [] }
   const p = param as RulesParameter
   const skip = p.skip ?? []
-  const unknown = skip.filter((s) => !(s in storyRules))
+  // Names of the browser layout rules (scripts/story-layout) are read by that check, not here.
+  const unknown = skip.filter((s) => !(s in storyRules) && !layoutRuleNames.includes(s))
   if (unknown.length) return { skip: [], error: `unknown rule(s) in parameters.rules.skip: ${unknown.join(', ')}` }
   if (skip.length && !(typeof p.reason === 'string' && p.reason.trim()))
     return { skip: [], error: 'parameters.rules.skip needs a non-empty parameters.rules.reason' }
-  return { skip, reason: p.reason }
+  return { skip: skip.filter((s): s is RuleName => s in storyRules), reason: p.reason }
 }
 
 /**
