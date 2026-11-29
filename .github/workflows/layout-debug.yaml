@@ -13,4 +13,12 @@ jobs:
       - working-directory: ui
         run: npm ci && npx playwright install --with-deps --only-shell chromium && npm run build-storybook
       - working-directory: ui
-        run: LAYOUT_CHECK_DEBUG=1 npm run check:layout || true
+        run: LAYOUT_CHECK_EMIT_BASELINE=1 LAYOUT_CHECK_DEBUG=1 npm run check:layout > "$RUNNER_TEMP/out.log" 2>&1 || true
+      - working-directory: ui
+        run: |
+          node -e '
+          const fs=require("fs");const t=fs.readFileSync(process.env.RUNNER_TEMP+"/out.log","utf8").split("\n").filter(l=>!l.startsWith("::")).join("\n");
+          const e=s=>s.replace(/%/g,"%25").replace(/\r/g,"%0D").replace(/\n/g,"%0A");
+          const n=Math.min(8,Math.ceil(t.length/55000));
+          for(let i=0;i<n;i++)console.log("::notice title=log "+(i+1)+"/"+n+"::"+e(t.slice(i*55000,(i+1)*55000)));
+          '
