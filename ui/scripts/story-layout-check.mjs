@@ -268,8 +268,12 @@ async function main() {
   if (failures.length && process.env.GITHUB_ACTIONS) {
     // One annotation with every failure, so they are readable on the PR checks page.
     const esc = (t) => t.replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A')
-    const body = failures.map((f) => `${f.story} @${f.width} [${f.rule}] ${f.msg}`).join('\n').slice(0, 60000)
-    console.log(`::error title=Layout check: ${failures.length} failure(s)::${esc(body)}`)
+    const counts = {}
+    for (const f of failures) counts[f.rule] = (counts[f.rule] || 0) + 1
+    const head = Object.entries(counts).map(([r, n]) => `${r}: ${n}`).join(', ')
+    // GitHub drops annotations over 64KB; keep well under it.
+    const body = failures.map((f) => `${f.story} @${f.width} [${f.rule}] ${label(f.msg, 140)}`).join('\n').slice(0, 15000)
+    console.log(`::error title=Layout check: ${failures.length} failure(s) (${head})::${esc(body)}`)
   }
   if (failures.length) {
     console.log(`Screenshots of failing stories: ${path.relative(process.cwd(), OUT_DIR)}/`)
