@@ -22,7 +22,7 @@ export function ReplicaDots({ knight }: { knight: Knight }) {
     .map(([st, n]) => `${n} ${st}`)
   const summary = `${counts.join(', ')}${counts.length ? ', ' : ''}max ${max}`
   return (
-    <div className="flex items-center gap-2" data-testid="replicas">
+    <div className="flex items-center gap-2" data-testid="replicas" title={summary}>
       <div className="flex gap-1">
         {pods.map((p) => (
           <span key={p.name} title={`${p.name} (${podState(p)})`} data-state={podState(p)}

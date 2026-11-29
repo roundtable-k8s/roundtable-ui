@@ -34,7 +34,7 @@ export function KnightEventsPanel({ knight }: { knight: string }) {
                   {warning
                     ? <span className="inline-flex items-center gap-1 font-medium text-amber-300"><AlertTriangle className="w-3 h-3" aria-hidden />Warning</span>
                     : <span className="inline-flex items-center gap-1 text-gray-400"><Info className="w-3 h-3" aria-hidden />{e.type || 'Normal'}</span>}
-                  <span className="font-mono text-gray-200">{sanitizeText(e.reason)}</span>
+                  <span className="min-w-0 break-all font-mono text-gray-200">{sanitizeText(e.reason)}</span>
                   {e.count > 1 && <span className="text-gray-400">×{e.count}</span>}
                   <span className="ml-auto text-gray-500">{formatRelativeTime(e.lastTimestamp ?? null)}</span>
                 </div>

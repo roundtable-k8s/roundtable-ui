@@ -1,21 +1,6 @@
 {
  "entries": [
   {
-   "story": "components-chaintimeline--long-step-names-narrow",
-   "width": 1280,
-   "rule": "no-overlap"
-  },
-  {
-   "story": "components-chaintimeline--long-step-names-narrow",
-   "width": 360,
-   "rule": "no-horizontal-overflow"
-  },
-  {
-   "story": "components-chaintimeline--long-step-names-narrow",
-   "width": 360,
-   "rule": "no-overlap"
-  },
-  {
    "story": "components-chaintimeline--no-steps",
    "width": 1280,
    "rule": "contrast"
@@ -24,21 +9,6 @@
    "story": "components-chaintimeline--no-steps",
    "width": 360,
    "rule": "contrast"
-  },
-  {
-   "story": "components-chaintimeline--not-started",
-   "width": 360,
-   "rule": "no-horizontal-overflow"
-  },
-  {
-   "story": "components-chaintimeline--running",
-   "width": 360,
-   "rule": "no-horizontal-overflow"
-  },
-  {
-   "story": "components-chaintimeline--selected-step",
-   "width": 360,
-   "rule": "no-horizontal-overflow"
   },
   {
    "story": "components-commandpalette--loading",
@@ -148,7 +118,7 @@
   {
    "story": "components-deadlettersview--failed-chain-step",
    "width": 360,
-   "rule": "no-horizontal-overflow"
+   "rule": "contrast"
   },
   {
    "story": "components-deadlettersview--open-lost-entry",
@@ -158,7 +128,7 @@
   {
    "story": "components-deadlettersview--open-lost-entry",
    "width": 360,
-   "rule": "no-horizontal-overflow"
+   "rule": "contrast"
   },
   {
    "story": "components-deadlettersview--resolved-entry",
@@ -169,11 +139,6 @@
    "story": "components-deadlettersview--resolved-entry",
    "width": 360,
    "rule": "contrast"
-  },
-  {
-   "story": "components-deadlettersview--resolved-entry",
-   "width": 360,
-   "rule": "no-horizontal-overflow"
   },
   {
    "story": "components-knightcard--busy-with-activity",
@@ -526,36 +491,6 @@
    "rule": "contrast"
   },
   {
-   "story": "components-knightdrawer-generatedskillssection--normal",
-   "width": 1280,
-   "rule": "no-overlap"
-  },
-  {
-   "story": "components-knightdrawer-generatedskillssection--normal",
-   "width": 360,
-   "rule": "no-overlap"
-  },
-  {
-   "story": "components-knightdrawer-generatedskillssection--stress-narrow",
-   "width": 1280,
-   "rule": "no-overlap"
-  },
-  {
-   "story": "components-knightdrawer-generatedskillssection--stress-narrow",
-   "width": 360,
-   "rule": "no-overlap"
-  },
-  {
-   "story": "components-knightdrawer-performancesection--large-values-narrow",
-   "width": 1280,
-   "rule": "no-overlap"
-  },
-  {
-   "story": "components-knightdrawer-performancesection--large-values-narrow",
-   "width": 360,
-   "rule": "no-overlap"
-  },
-  {
    "story": "components-knightdrawer-recentactivitysection--empty",
    "width": 1280,
    "rule": "contrast"
@@ -592,18 +527,8 @@
   },
   {
    "story": "components-knightdrawer-recentactivitysection--narrow",
-   "width": 1280,
-   "rule": "no-clipped-text"
-  },
-  {
-   "story": "components-knightdrawer-recentactivitysection--narrow",
    "width": 360,
    "rule": "contrast"
-  },
-  {
-   "story": "components-knightdrawer-recentactivitysection--narrow",
-   "width": 360,
-   "rule": "no-clipped-text"
   },
   {
    "story": "components-knightdrawer-recentactivitysection--normal",
@@ -622,18 +547,8 @@
   },
   {
    "story": "components-knightdrawer-sessionstatssection--large-values-narrow",
-   "width": 1280,
-   "rule": "no-overlap"
-  },
-  {
-   "story": "components-knightdrawer-sessionstatssection--large-values-narrow",
    "width": 360,
    "rule": "contrast"
-  },
-  {
-   "story": "components-knightdrawer-sessionstatssection--large-values-narrow",
-   "width": 360,
-   "rule": "no-overlap"
   },
   {
    "story": "components-knightdrawer-sessionstatssection--normal",
@@ -664,11 +579,6 @@
    "story": "components-knightdrawer-snapshotssection--condition-error",
    "width": 360,
    "rule": "contrast"
-  },
-  {
-   "story": "components-knightdrawer-snapshotssection--condition-error",
-   "width": 360,
-   "rule": "no-horizontal-overflow"
   },
   {
    "story": "components-knightdrawer-snapshotssection--empty",
@@ -799,11 +709,6 @@
    "story": "components-knighteventspanel--loading",
    "width": 360,
    "rule": "contrast"
-  },
-  {
-   "story": "components-knighteventspanel--long-messages-and-missing-timestamp",
-   "width": 360,
-   "rule": "no-horizontal-overflow"
   },
   {
    "story": "components-knightrecentwork--empty",
@@ -1176,46 +1081,6 @@
    "rule": "contrast"
   },
   {
-   "story": "components-replicadots--many-replicas",
-   "width": 1280,
-   "rule": "no-clipped-text"
-  },
-  {
-   "story": "components-replicadots--many-replicas",
-   "width": 360,
-   "rule": "no-clipped-text"
-  },
-  {
-   "story": "components-replicadots--mixed",
-   "width": 1280,
-   "rule": "no-clipped-text"
-  },
-  {
-   "story": "components-replicadots--mixed",
-   "width": 360,
-   "rule": "no-clipped-text"
-  },
-  {
-   "story": "components-replicadots--no-scaling",
-   "width": 1280,
-   "rule": "no-clipped-text"
-  },
-  {
-   "story": "components-replicadots--no-scaling",
-   "width": 360,
-   "rule": "no-clipped-text"
-  },
-  {
-   "story": "components-replicadots--one-ready",
-   "width": 1280,
-   "rule": "no-clipped-text"
-  },
-  {
-   "story": "components-replicadots--one-ready",
-   "width": 360,
-   "rule": "no-clipped-text"
-  },
-  {
    "story": "components-runcosttable--default",
    "width": 1280,
    "rule": "contrast"
@@ -1306,34 +1171,14 @@
    "rule": "contrast"
   },
   {
-   "story": "components-sessionentrycard--long-content",
-   "width": 360,
-   "rule": "no-horizontal-overflow"
-  },
-  {
    "story": "components-sessionentrycard--long-content-compact",
    "width": 1280,
    "rule": "contrast"
   },
   {
    "story": "components-sessionentrycard--long-content-compact",
-   "width": 1280,
-   "rule": "no-clipped-text"
-  },
-  {
-   "story": "components-sessionentrycard--long-content-compact",
    "width": 360,
    "rule": "contrast"
-  },
-  {
-   "story": "components-sessionentrycard--long-content-compact",
-   "width": 360,
-   "rule": "no-clipped-text"
-  },
-  {
-   "story": "components-sessionentrycard--long-content-compact",
-   "width": 360,
-   "rule": "no-horizontal-overflow"
   },
   {
    "story": "components-sessionentrycard--no-text-no-cost",
@@ -1474,16 +1319,6 @@
    "story": "primitives-badge--strengths",
    "width": 360,
    "rule": "contrast"
-  },
-  {
-   "story": "primitives-datatable--comfortable",
-   "width": 360,
-   "rule": "no-horizontal-overflow"
-  },
-  {
-   "story": "primitives-datatable--compact",
-   "width": 360,
-   "rule": "no-horizontal-overflow"
   },
   {
    "story": "primitives-emptystate--as-page-heading",

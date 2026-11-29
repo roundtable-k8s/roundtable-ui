@@ -33,13 +33,13 @@ export function ChainTimeline({ chain, now: nowProp, selected, onSelect }: {
         const label = `${row.name}: ${row.phase}${dur ? `, ${dur}` : ', no bar'}`
         return (
           <div key={row.name} role="listitem"
-            className={`flex items-center gap-2 text-xs rounded px-1 ${selected === row.name ? 'bg-roundtable-gold/10' : ''}`}>
+            className={`flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs rounded px-1 ${selected === row.name ? 'bg-roundtable-gold/10' : ''}`}>
             {/* eslint-disable-next-line no-restricted-syntax -- clickable timeline row, not a design-system button */}
             <button type="button" onClick={() => onSelect?.(row.name)}
               className="w-32 shrink-0 truncate text-left text-gray-300 hover:text-white" title={row.name}>
               {row.name}
             </button>
-            <div className="relative h-5 flex-1 bg-roundtable-navy rounded">
+            <div className="relative h-5 min-w-[7rem] flex-1 bg-roundtable-navy rounded">
               {row.startPct !== undefined && (
                 <div data-testid={`bar-${row.name}`} role="img" aria-label={label}
                   className={`absolute top-0 h-5 rounded border overflow-hidden whitespace-nowrap px-1 leading-5 ${phaseColor(row.phase)}`}
@@ -61,9 +61,9 @@ export function ChainTimeline({ chain, now: nowProp, selected, onSelect }: {
                 </div>
               )}
             </div>
-            <span className="w-24 shrink-0 text-gray-400">{row.phase}{row.rounds ? ` · ${row.rounds.length}r` : ''}</span>
-            <span className="w-14 shrink-0 text-right text-gray-400">{dur ?? '—'}</span>
-            <CostTag costUSD={row.costUSD} notional={byName.get(row.name)?.costNotional} className="w-24 shrink-0 justify-end text-gray-300" />
+            <span className="min-w-24 shrink-0 whitespace-nowrap text-gray-400">{row.phase}{row.rounds ? ` · ${row.rounds.length}r` : ''}</span>
+            <span className="min-w-14 shrink-0 whitespace-nowrap text-right text-gray-400">{dur ?? '—'}</span>
+            <CostTag costUSD={row.costUSD} notional={byName.get(row.name)?.costNotional} className="min-w-24 shrink-0 justify-end whitespace-nowrap text-gray-300" />
           </div>
         )
       })}

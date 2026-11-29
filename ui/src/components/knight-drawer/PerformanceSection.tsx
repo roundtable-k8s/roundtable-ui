@@ -9,7 +9,7 @@ export function PerformanceSection({ knightDetail }: { knightDetail: Knight }) {
         <BarChart2 className="w-4 h-4" />
         Performance
       </h3>
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-[repeat(2,minmax(0,1fr))] gap-3">
         {knightDetail.tasksCompleted != null && (
           <StatCard
             icon={<Activity className="w-4 h-4" />}

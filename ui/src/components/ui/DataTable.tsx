@@ -26,7 +26,7 @@ export function DataTable({ label, columns, density = 'comfortable', describedBy
 }) {
   const pad = density === 'compact' ? 'px-3 py-2' : 'px-4 py-3'
   return (
-    <div className="w-full overflow-x-auto bg-roundtable-slate border border-roundtable-steel rounded-xl">
+    <div className="relative w-full overflow-x-auto bg-roundtable-slate border border-roundtable-steel rounded-xl">
       <table aria-label={label} aria-describedby={describedBy} className="w-full text-sm">
         <thead>
           <tr className="text-left text-xs uppercase tracking-wide text-gray-400 border-b border-roundtable-steel">

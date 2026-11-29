@@ -214,19 +214,19 @@ export function DeadLettersView({ entries, loading, error, onRetry, onLoadDetail
         </p>
       )}
 
-      <div className="flex gap-4 mb-4 items-end">
-        <div>
+      <div className="flex flex-wrap gap-4 mb-4 items-end">
+        <div className="min-w-0 max-w-full">
           <label htmlFor="dl-knight" className="text-sm text-gray-400 mb-1 block">Knight</label>
           <select id="dl-knight" value={knight} onChange={(e) => setKnight(e.target.value)}
-            className="bg-roundtable-navy border border-roundtable-steel rounded-lg px-3 py-2 text-white">
+            className="max-w-full bg-roundtable-navy border border-roundtable-steel rounded-lg px-3 py-2 text-white">
             <option value="">All knights</option>
             {knights.map((k) => <option key={k} value={k}>{k}</option>)}
           </select>
         </div>
-        <div>
+        <div className="min-w-0 max-w-full">
           <label htmlFor="dl-reason" className="text-sm text-gray-400 mb-1 block">Reason</label>
           <select id="dl-reason" value={reason} onChange={(e) => setReason(e.target.value)}
-            className="bg-roundtable-navy border border-roundtable-steel rounded-lg px-3 py-2 text-white">
+            className="max-w-full bg-roundtable-navy border border-roundtable-steel rounded-lg px-3 py-2 text-white">
             <option value="">All reasons</option>
             {reasons.map((r) => <option key={r} value={r}>{r}</option>)}
           </select>
@@ -243,7 +243,7 @@ export function DeadLettersView({ entries, loading, error, onRetry, onLoadDetail
       ) : rows.length === 0 && error && entries.length === 0 ? null : rows.length === 0 ? (
         <EmptyState icon={Skull} title="No failed or lost tasks" sub="Tasks that fail or go missing show up here." />
       ) : (
-        <div className="bg-roundtable-slate border border-roundtable-steel rounded-xl overflow-x-auto">
+        <div className="relative bg-roundtable-slate border border-roundtable-steel rounded-xl overflow-x-auto">
           <table className="w-full text-sm" data-testid="dead-letters">
             <thead>
               <tr className="text-left text-gray-400 border-b border-roundtable-steel">

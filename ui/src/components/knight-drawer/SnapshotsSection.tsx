@@ -22,11 +22,11 @@ function SnapshotCopyButton({ name }: { name: string }) {
 export function SnapshotsSection({ knight, knightDetail, onDetail, now }: { knight: Knight; knightDetail: Knight; onDetail: (d: Knight) => void; now?: number }) {
   return (
     <div>
-      <h3 className="text-sm font-medium text-gray-400 mb-3 flex items-center gap-2">
+      <h3 className="text-sm font-medium text-gray-400 mb-3 flex flex-wrap items-center gap-x-2 gap-y-1">
         <Camera className="w-4 h-4" />
         Workspace snapshots ({knightDetail.workspaceSnapshots?.length ?? 0})
         {knightDetail.workspaceSnapshotsCondition && (
-          <span className={`text-xs font-normal ${knightDetail.workspaceSnapshotsCondition.status === 'False' ? 'text-amber-400' : 'text-gray-500'}`}>
+          <span className={`min-w-0 break-words text-xs font-normal ${knightDetail.workspaceSnapshotsCondition.status === 'False' ? 'text-amber-400' : 'text-gray-500'}`}>
             WorkspaceSnapshots: {sanitizeText(knightDetail.workspaceSnapshotsCondition.status)}
             {knightDetail.workspaceSnapshotsCondition.reason ? ` (${sanitizeText(knightDetail.workspaceSnapshotsCondition.reason)})` : ''}
           </span>

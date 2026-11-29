@@ -25,7 +25,7 @@ function PageCard({ entry }: { entry: SessionEntry }) {
       <div className="flex items-center gap-2 text-sm">
         <span className="shrink-0">{entryIcon(entry)}</span>
         {entry.toolName && (
-          <span className="font-mono text-purple-400 text-xs bg-purple-500/10 px-1.5 py-0.5 rounded shrink-0">{entry.toolName}</span>
+          <span className="font-mono text-purple-400 text-xs bg-purple-500/10 px-1.5 py-0.5 rounded min-w-0 max-w-[40%] truncate" title={entry.toolName}>{entry.toolName}</span>
         )}
         <span className={`truncate flex-1 min-w-0 ${label.placeholder ? 'text-gray-500 italic' : 'text-gray-400'}`}>{sanitizeText(label.text)}</span>
         {entry.cost != null && entry.cost > 0 && (
@@ -67,29 +67,29 @@ function CompactCard({ entry }: { entry: SessionEntry }) {
       className={`bg-roundtable-slate rounded-lg p-2.5 border border-roundtable-steel/50 cursor-pointer hover:border-roundtable-gold/30 transition-colors ${FOCUS_RING}`}
       {...activatable(() => setExpanded(e => !e), expanded)}
     >
-      <div className="flex items-center justify-between mb-1">
-        <div className="flex items-center gap-2">
+      <div className="flex items-center justify-between gap-2 mb-1">
+        <div className="flex min-w-0 items-center gap-2">
           <span className={`text-xs px-1.5 py-0.5 rounded ${entryTone(entry).badge}`}>
             {entryIcon(entry)}
             {' '}{entry.type}
           </span>
           {entry.toolName && (
-            <span className="text-xs text-purple-400 font-mono">{entry.toolName}</span>
+            <span className="min-w-0 truncate text-xs text-purple-400 font-mono" title={entry.toolName}>{entry.toolName}</span>
           )}
         </div>
-        <div className="flex items-center gap-1">
+        <div className="flex shrink-0 items-center gap-1">
           <span className="text-xs text-gray-600">{formatTimestamp(entry.timestamp)}</span>
           <ChevronRight className={`w-3 h-3 text-gray-600 transition-transform ${expanded ? 'rotate-90' : ''}`} />
         </div>
       </div>
       {entry.text && (
-        <p className={`text-xs text-gray-400 mt-1 ${expanded ? 'whitespace-pre-wrap' : 'line-clamp-4'}`}>{sanitizeText(entry.text)}</p>
+        <p className={`text-xs text-gray-400 mt-1 break-words ${expanded ? 'whitespace-pre-wrap' : 'line-clamp-4'}`}>{sanitizeText(entry.text)}</p>
       )}
       {entry.input && (
-        <p className={`text-xs text-gray-500 mt-1 font-mono ${expanded ? 'whitespace-pre-wrap break-all' : 'line-clamp-3'}`}>→ {sanitizeText(entry.input)}</p>
+        <p className={`text-xs text-gray-500 mt-1 font-mono break-all ${expanded ? 'whitespace-pre-wrap' : 'line-clamp-3'}`}>→ {sanitizeText(entry.input)}</p>
       )}
       {entry.output && (
-        <p className={`text-xs text-gray-500 mt-1 font-mono ${expanded ? 'whitespace-pre-wrap break-all' : 'line-clamp-3'}`}>← {sanitizeText(entry.output)}</p>
+        <p className={`text-xs text-gray-500 mt-1 font-mono break-all ${expanded ? 'whitespace-pre-wrap' : 'line-clamp-3'}`}>← {sanitizeText(entry.output)}</p>
       )}
       {entry.cost != null && entry.cost > 0 && (
         <div className="flex items-center gap-2 mt-1">
