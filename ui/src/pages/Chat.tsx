@@ -157,7 +157,7 @@ export function ChatPage() {
         </label>
         {runId && (
           <>
-            <span className="text-xs text-gray-500">Run <code>{sanitizeText(runId)}</code></span>
+            <span className="text-xs text-gray-400">Run <code>{sanitizeText(runId)}</code></span>
             <Button tone="link" size="sm" onClick={() => pick(selectedKey)}>
               New conversation
             </Button>
@@ -170,7 +170,7 @@ export function ChatPage() {
       ) : (
         <>
           {runId && turns.length === 0 && (
-            <p className="text-xs text-gray-500">Continuing run <code>{sanitizeText(runId)}</code>; earlier turns are not shown here.</p>
+            <p className="text-xs text-gray-400">Continuing run <code>{sanitizeText(runId)}</code>; earlier turns are not shown here.</p>
           )}
           <ol className="space-y-3" aria-label="Conversation">
             {turns.map((t) => (
@@ -194,7 +194,7 @@ export function ChatPage() {
                       Still waiting. The knight may be offline, check <Link to="/failed" className="underline">Failed &amp; lost</Link>.
                     </p>
                   )}
-                  <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-gray-500">
+                  <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-gray-400">
                     {t.model && <span>Model {sanitizeText(t.model)}</span>}
                     {t.cost !== undefined && <CostTag costUSD={String(t.cost)} notional={t.billing === 'subscription'} />}
                     {t.tokens && <span>{tokensText(t.tokens)}</span>}

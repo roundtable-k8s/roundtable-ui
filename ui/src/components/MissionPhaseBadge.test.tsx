@@ -17,7 +17,7 @@ describe('MissionPhaseBadge', () => {
   it('renders Provisioning phase with correct styles', () => {
     const { container } = render(<MissionPhaseBadge phase="Provisioning" />)
     const badge = container.querySelector('span')
-    expect(badge).toHaveClass('bg-blue-500/20', 'text-blue-400', 'border-blue-500/30')
+    expect(badge).toHaveClass('bg-blue-500/20', 'text-blue-300', 'border-blue-500/30')
   })
 
   it('renders Assembling phase with correct styles', () => {
@@ -29,13 +29,13 @@ describe('MissionPhaseBadge', () => {
   it('renders Briefing phase with correct styles', () => {
     const { container } = render(<MissionPhaseBadge phase="Briefing" />)
     const badge = container.querySelector('span')
-    expect(badge).toHaveClass('bg-purple-500/20', 'text-purple-400', 'border-purple-500/30')
+    expect(badge).toHaveClass('bg-purple-500/20', 'text-purple-300', 'border-purple-500/30')
   })
 
   it('renders Active phase with correct styles', () => {
     const { container } = render(<MissionPhaseBadge phase="Active" />)
     const badge = container.querySelector('span')
-    expect(badge).toHaveClass('bg-blue-500/20', 'text-blue-400', 'border-blue-500/30')
+    expect(badge).toHaveClass('bg-blue-500/20', 'text-blue-300', 'border-blue-500/30')
   })
 
   it('renders Succeeded phase with correct styles', () => {
@@ -47,7 +47,7 @@ describe('MissionPhaseBadge', () => {
   it('renders Failed phase with correct styles', () => {
     const { container } = render(<MissionPhaseBadge phase="Failed" />)
     const badge = container.querySelector('span')
-    expect(badge).toHaveClass('bg-red-500/20', 'text-red-400', 'border-red-500/30')
+    expect(badge).toHaveClass('bg-red-500/20', 'text-red-300', 'border-red-500/30')
   })
 
   it('renders CleaningUp phase with correct styles', () => {
@@ -59,7 +59,7 @@ describe('MissionPhaseBadge', () => {
   it('renders Expired phase with correct styles', () => {
     const { container } = render(<MissionPhaseBadge phase="Expired" />)
     const badge = container.querySelector('span')
-    expect(badge).toHaveClass('bg-gray-500/20', 'text-gray-500', 'border-gray-500/30')
+    expect(badge).toHaveClass('bg-gray-500/20', 'text-gray-400', 'border-gray-500/30')
   })
 
   it('falls back to Pending styles for unknown phase', () => {

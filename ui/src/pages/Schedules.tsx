@@ -49,7 +49,7 @@ function outcomeClass(outcome: string): string {
 
 function LastRun({ s }: { s: Schedule }) {
   const r = s.lastResult
-  if (!r) return <span className="text-gray-500">{s.lastRunAt ? formatRelativeTime(s.lastRunAt) : 'never'}</span>
+  if (!r) return <span className="text-gray-400">{s.lastRunAt ? formatRelativeTime(s.lastRunAt) : 'never'}</span>
   return (
     <span title={r.skipReason ? sanitizeText(r.skipReason) : r.time}>
       <span className="text-gray-300">{formatRelativeTime(r.time)}</span>{' '}
@@ -62,11 +62,11 @@ function LastRun({ s }: { s: Schedule }) {
 }
 
 function NextRun({ iso }: { iso?: string }) {
-  if (!iso) return <span className="text-gray-500">—</span>
+  if (!iso) return <span className="text-gray-400">—</span>
   return (
     <span>
       <span className="text-gray-200">{until(iso)}</span>
-      <span className="block text-xs text-gray-500">{formatDateTime(iso)}</span>
+      <span className="block text-xs text-gray-400">{formatDateTime(iso)}</span>
     </span>
   )
 }
@@ -242,7 +242,7 @@ function ConfirmDialog({ pending, task, working, onCancel, onConfirm }: {
             <div className="flex items-center gap-1.5 text-gray-400 mb-1"><KindIcon kind={s.target.kind} /> {s.target.summary || targetName(s.target)}</div>
             {task
               ? <pre data-testid="run-now-task" className="max-h-64 overflow-auto whitespace-pre-wrap rounded-lg border border-roundtable-steel bg-roundtable-navy p-3 text-xs text-gray-200">{task}</pre>
-              : <p className="text-gray-500">No task text.</p>}
+              : <p className="text-gray-400">No task text.</p>}
           </div>
         </>
       ) : (

@@ -100,7 +100,7 @@ export function KnightDetailDrawer({ knight, onClose, card }: Props) {
           {loading && (
             <div className="text-center py-8">
               <div className="flex justify-center mb-2"><Spinner size="sm" /></div>
-              <p className="text-gray-500 text-sm">Querying knight...</p>
+              <p className="text-gray-400 text-sm">Querying knight...</p>
             </div>
           )}
 
@@ -121,7 +121,7 @@ export function KnightDetailDrawer({ knight, onClose, card }: Props) {
           )}
 
           {detailLoading && !knightDetail && !detailError && (
-            <p className="text-gray-500 text-xs" role="status">Loading details...</p>
+            <p className="text-gray-400 text-xs" role="status">Loading details...</p>
           )}
 
           {/* Agent card (#243) */}
@@ -201,7 +201,7 @@ export function KnightDetailDrawer({ knight, onClose, card }: Props) {
 
           {/* No session */}
           {!loading && !error && !stats?.session && (
-            <div className="text-center py-8 text-gray-500">
+            <div className="text-center py-8 text-gray-400">
               <Activity className="w-8 h-8 mx-auto mb-2 opacity-30" />
               <p>No session data available</p>
               <p className="text-xs mt-1">Knight may not have processed any tasks yet</p>

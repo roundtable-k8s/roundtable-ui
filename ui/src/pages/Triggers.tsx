@@ -111,7 +111,7 @@ export function TriggerDetail({ trigger: t }: { trigger: Trigger }) {
     <div className="space-y-6">
       <dl className="grid grid-cols-2 gap-x-6 gap-y-2 text-sm bg-roundtable-slate border border-roundtable-steel rounded-xl p-4">
         <dt className="text-gray-400">Source</dt>
-        <dd className="text-gray-200"><span className="font-mono">{t.source.detail}</span> <span className="text-gray-500">({t.source.type})</span></dd>
+        <dd className="text-gray-200"><span className="font-mono">{t.source.detail}</span> <span className="text-gray-400">({t.source.type})</span></dd>
         <dt className="text-gray-400">Target</dt>
         <dd><TargetCell t={t} /></dd>
         <dt className="text-gray-400">Concurrency</dt>
@@ -126,7 +126,7 @@ export function TriggerDetail({ trigger: t }: { trigger: Trigger }) {
 
       <section aria-label="active runs">
         <h2 className="text-lg font-semibold text-white mb-2">Active runs ({t.activeRuns.length})</h2>
-        {t.activeRuns.length === 0 ? <p className="text-sm text-gray-500">No runs in flight.</p> : (
+        {t.activeRuns.length === 0 ? <p className="text-sm text-gray-400">No runs in flight.</p> : (
           <ul className="text-sm space-y-1">
             {t.activeRuns.map(r => (
               <li key={r}><RunRef run={r} kind={t.targetKind} /></li>
@@ -137,7 +137,7 @@ export function TriggerDetail({ trigger: t }: { trigger: Trigger }) {
 
       <section aria-label="recent firings">
         <h2 className="text-lg font-semibold text-white mb-2">Recent firings</h2>
-        {t.recentFirings.length === 0 ? <p className="text-sm text-gray-500">This trigger has not fired yet.</p> : (
+        {t.recentFirings.length === 0 ? <p className="text-sm text-gray-400">This trigger has not fired yet.</p> : (
           <div className="overflow-x-auto bg-roundtable-slate border border-roundtable-steel rounded-xl">
             <table className="w-full text-sm">
               <thead>
@@ -157,7 +157,7 @@ export function TriggerDetail({ trigger: t }: { trigger: Trigger }) {
                         ? <span className="text-amber-300">Skipped: {f.skipReason}</span>
                         : f.run
                           ? <RunRef run={f.run} kind={t.targetKind} />
-                          : <span className="text-gray-500">—</span>}
+                          : <span className="text-gray-400">—</span>}
                     </td>
                   </tr>
                 ))}

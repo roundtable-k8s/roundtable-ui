@@ -437,7 +437,7 @@ describe('KnightCard queue (#579)', () => {
     render(<KnightCard knight={mockKnight} queue={{ pending: 0, inFlight: 0 }} />)
     const line = screen.getByTestId('knight-queue')
     expect(line.textContent).toBe('0 queued · 0 running')
-    expect(line.className).toContain('text-gray-500')
+    expect(line.className).toContain('text-gray-400')
   })
 
   it('hides the line without queue counts', () => {

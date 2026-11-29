@@ -33,7 +33,7 @@ interface KnightCardProps {
 function QueueLine({ queue }: { queue: { pending: number; inFlight: number } }) {
   const idle = queue.pending === 0 && queue.inFlight === 0
   return (
-    <p data-testid="knight-queue" className={`mt-3 text-xs text-center ${idle ? 'text-gray-500' : 'text-amber-400'}`}>
+    <p data-testid="knight-queue" className={`mt-3 text-xs text-center ${idle ? 'text-gray-400' : 'text-amber-400'}`}>
       {queue.pending} queued · {queue.inFlight} running
     </p>
   )
@@ -125,8 +125,8 @@ export function KnightCard({ knight, onClick, activity, card, showTable, queue }
             {knight.runtime && (
               <span className={`text-xs font-medium px-2 py-0.5 rounded border ${
                 knight.runtime === 'sandbox'
-                  ? 'bg-purple-500/20 text-purple-400 border-purple-500/30'
-                  : 'bg-blue-500/20 text-blue-400 border-blue-500/30'
+                  ? 'bg-purple-500/20 text-purple-300 border-purple-500/30'
+                  : 'bg-blue-500/20 text-blue-300 border-blue-500/30'
               }`}>
                 {knight.runtime}
               </span>
@@ -189,9 +189,9 @@ export function KnightCard({ knight, onClick, activity, card, showTable, queue }
             ) : activity.recent > 0 ? (
               <span className="text-xs text-gray-400">{activity.recent} tasks recently</span>
             ) : activity.lastActive ? (
-              <span className="text-xs text-gray-500">Last active {formatRelativeTime(activity.lastActive)}</span>
+              <span className="text-xs text-gray-400">Last active {formatRelativeTime(activity.lastActive)}</span>
             ) : (
-              <span className="text-xs text-gray-600">Idle</span>
+              <span className="text-xs text-gray-400">Idle</span>
             )}
           </div>
           <MiniSparkline bars={activity.sparkline || [0, 0, 0, 0, 0]} active={activity.recent > 0 || activity.busy} />
@@ -208,7 +208,7 @@ export function KnightCard({ knight, onClick, activity, card, showTable, queue }
                   <CheckCircle className="w-3 h-3 text-green-400" />
                   <span className="text-xs font-mono text-white">{knight.tasksCompleted}</span>
                 </div>
-                <p className="text-[10px] text-gray-500">completed</p>
+                <p className="text-[10px] text-gray-400">completed</p>
               </div>
             )}
             {successRate !== null && (
@@ -223,7 +223,7 @@ export function KnightCard({ knight, onClick, activity, card, showTable, queue }
                   )}
                   <span className="text-xs font-mono text-white">{(successRate * 100).toFixed(0)}%</span>
                 </div>
-                <p className="text-[10px] text-gray-500">success</p>
+                <p className="text-[10px] text-gray-400">success</p>
               </div>
             )}
             {knight.totalCost && (
@@ -232,7 +232,7 @@ export function KnightCard({ knight, onClick, activity, card, showTable, queue }
                   <DollarSign className="w-3 h-3 text-blue-400" />
                   <span className="text-xs font-mono text-white">{knight.totalCost}</span>
                 </div>
-                <p className="text-[10px] text-gray-500">cost</p>
+                <p className="text-[10px] text-gray-400">cost</p>
               </div>
             )}
           </div>
@@ -240,8 +240,8 @@ export function KnightCard({ knight, onClick, activity, card, showTable, queue }
       )}
 
       <div className={`${activity || (knight.tasksCompleted !== undefined || knight.totalCost !== undefined) ? 'mt-2' : 'mt-3 pt-3 border-t border-roundtable-steel/50'} flex items-center justify-between`}>
-        <p className="text-xs text-gray-500 truncate font-mono">{formatAge(knight.ready ? (knight.startedAt ?? knight.createdAt) : knight.createdAt, knight.age)} {knight.ready ? 'uptime' : 'age'}</p>
-        <span className="text-xs text-gray-600 group-hover:text-roundtable-gold/60 transition-colors">inspect →</span>
+        <p className="text-xs text-gray-400 truncate font-mono">{formatAge(knight.ready ? (knight.startedAt ?? knight.createdAt) : knight.createdAt, knight.age)} {knight.ready ? 'uptime' : 'age'}</p>
+        <span className="text-xs text-gray-400 group-hover:text-roundtable-gold/60 transition-colors">inspect →</span>
       </div>
     </div>
   )

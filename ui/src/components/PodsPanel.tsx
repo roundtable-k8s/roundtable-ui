@@ -5,7 +5,7 @@ import { formatAge, formatRelativeTime } from '../lib/format'
 
 function Bar({ usage, limit, request, label }: { usage?: string; limit?: string; request?: string; label: string }) {
   const f = usageFraction(usage, limit, request)
-  if (f === null) return <span className="text-gray-600">—</span>
+  if (f === null) return <span className="text-gray-400">—</span>
   const pct = Math.min(f * 100, 100)
   const color = f >= 0.9 ? 'bg-red-500' : f >= 0.7 ? 'bg-yellow-500' : 'bg-green-500'
   return (
@@ -33,14 +33,14 @@ export function PodsPanel({ knight }: { knight: Knight }) {
         </div>
       )}
       {pods.length === 0 ? (
-        <p className="text-xs text-gray-500">
+        <p className="text-xs text-gray-400">
           {knight.status === 'scaled-to-zero' ? 'Scaled to zero — no pods running.' : 'No pods.'}
         </p>
       ) : (
         <div className="bg-roundtable-slate border border-roundtable-steel/50 rounded-lg overflow-x-auto">
           <table className="w-full text-xs">
             <thead>
-              <tr className="border-b border-roundtable-steel/50 text-left text-gray-500">
+              <tr className="border-b border-roundtable-steel/50 text-left text-gray-400">
                 <th className="px-2 py-2 font-medium">Pod</th>
                 <th className="px-2 py-2 font-medium">Node</th>
                 <th className="px-2 py-2 font-medium">CPU</th>
@@ -54,7 +54,7 @@ export function PodsPanel({ knight }: { knight: Knight }) {
                 <tr key={p.name} data-state={podState(p)} className="border-b border-roundtable-steel/30 last:border-0 align-top">
                   <td className="px-2 py-2 font-mono text-gray-300">
                     <div className="truncate max-w-[140px]" title={p.name}>{p.name}</div>
-                    <div className="text-gray-500">
+                    <div className="text-gray-400">
                       {p.draining ? <span className="text-orange-400">Draining</span> : p.ready ? 'Ready' : p.phase} · {formatAge(p.createdAt, p.age)}
                     </div>
                   </td>
@@ -70,7 +70,7 @@ export function PodsPanel({ knight }: { knight: Knight }) {
                   <td className="px-2 py-2 font-mono text-gray-300">
                     {p.restarts}
                     {p.lastTerminationReason && (
-                      <div className={p.lastTerminationReason === 'OOMKilled' ? 'text-red-400' : 'text-gray-500'}>{p.lastTerminationReason}</div>
+                      <div className={p.lastTerminationReason === 'OOMKilled' ? 'text-red-400' : 'text-gray-400'}>{p.lastTerminationReason}</div>
                     )}
                   </td>
                   <td className="px-2 py-2 space-y-1">
@@ -84,7 +84,7 @@ export function PodsPanel({ knight }: { knight: Knight }) {
         </div>
       )}
       {metricsMissing && (
-        <p className="text-xs text-gray-500">CPU/memory usage unavailable — metrics-server may not be installed.</p>
+        <p className="text-xs text-gray-400">CPU/memory usage unavailable — metrics-server may not be installed.</p>
       )}
     </div>
   )

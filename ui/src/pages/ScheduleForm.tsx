@@ -69,19 +69,19 @@ export function NextRunsPreview({ cron, timeZone, now }: { cron: string; timeZon
     <div data-testid="next-runs" className="rounded-lg border border-roundtable-steel bg-roundtable-navy/60 px-3 py-2 text-xs">
       <div className="text-gray-400 mb-1">Next runs ({zone})</div>
       {empty
-        ? <p className="text-gray-500">Enter a cron expression.</p>
+        ? <p className="text-gray-400">Enter a cron expression.</p>
         : hint
         ? <p role="alert" className="text-amber-300">{sanitizeText(hint)}</p>
         : remote
           ? times.length === 0
-            ? <p className="text-gray-500">No run in the next five years.</p>
+            ? <p className="text-gray-400">No run in the next five years.</p>
             : <ol className="space-y-0.5 text-gray-200">{times.map((t) => (
-              <li key={t.time} title={t.time}>{sanitizeText(t.local)} <span className="text-gray-500">· {sanitizeText(t.time)} UTC</span></li>
+              <li key={t.time} title={t.time}>{sanitizeText(t.local)} <span className="text-gray-400">· {sanitizeText(t.time)} UTC</span></li>
             ))}</ol>
           : localError
             ? <p className="text-amber-300">{localError}</p>
             : local.length === 0
-              ? <p className="text-gray-500">No run in the next five years.</p>
+              ? <p className="text-gray-400">No run in the next five years.</p>
               : <ol className="space-y-0.5 text-gray-200">{local.map((r) => <li key={r.getTime()} title={r.toISOString()}>{formatInZone(r, zone)}</li>)}</ol>}
     </div>
   )
@@ -384,7 +384,7 @@ function ScheduleFormBody() {
             />
           </div>
           <pre data-testid="schedule-yaml" className="max-h-[70vh] overflow-auto p-4 text-xs text-gray-200 font-mono whitespace-pre">{yaml}</pre>
-          <p className="border-t border-roundtable-steel px-4 py-2 text-xs text-gray-500">
+          <p className="border-t border-roundtable-steel px-4 py-2 text-xs text-gray-400">
             {editing
               ? <>The gateway's manifest after saving; it updates the <code>{CALLER_ANNOTATION}</code> annotation to the dashboard.</>
               : <>Commit it to Git, or save it: the gateway then adds the label <code>{GATEWAY_LABEL}: {GATEWAY_LABEL_VALUE}</code> and the <code>{CALLER_ANNOTATION}</code> annotation.</>}

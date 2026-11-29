@@ -20,7 +20,7 @@ export function SessionPicker({ sessions, groupedSessions, selectedSession, onSe
   if (sessions.length === 0) return null
   return (
     <div className="flex flex-wrap items-center gap-3 mb-4 text-sm">
-      <span className="text-gray-500 flex items-center gap-1.5"><History className="w-4 h-4" /> Session</span>
+      <span className="text-gray-400 flex items-center gap-1.5"><History className="w-4 h-4" /> Session</span>
       <select
         value={selectedSession}
         onChange={e => onSelectSession(e.target.value)}
@@ -50,10 +50,10 @@ export function ArchivedBanner({ meta, onBack }: { meta: { total: number; hasMor
     <div className="bg-roundtable-slate border border-roundtable-steel rounded-lg p-3 mb-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
       <span className="text-gray-300 font-medium">📼 Replaying archived session</span>
       {meta?.startedAt && (
-        <span className="text-gray-500">Started {formatDateTime(meta.startedAt)}</span>
+        <span className="text-gray-400">Started {formatDateTime(meta.startedAt)}</span>
       )}
       {meta && (
-        <span className="text-gray-500">{formatNumber(meta.total)} entries{meta.hasMore ? ' (showing first 300)' : ''}</span>
+        <span className="text-gray-400">{formatNumber(meta.total)} entries{meta.hasMore ? ' (showing first 300)' : ''}</span>
       )}
       <Button tone="link" size="sm" className="ml-auto" onClick={onBack}>
         ← Back to live

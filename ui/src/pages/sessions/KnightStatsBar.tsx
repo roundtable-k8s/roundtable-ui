@@ -45,7 +45,7 @@ export function KnightStatsBar({ stats, selectedKnight, knights, config, onFleet
     )}
     {stats?.session && stats.supported !== false && (stats.pods?.length ?? 0) > 1 && (
       <div className="flex flex-wrap items-center gap-2 mb-4 text-xs" aria-label="Per-pod breakdown">
-        <span className="text-gray-500">
+        <span className="text-gray-400">
           Totals across {stats.respondedPods ?? stats.pods!.length}/{stats.podCount ?? stats.pods!.length} pods:
         </span>
         {stats.pods!.map(p => (

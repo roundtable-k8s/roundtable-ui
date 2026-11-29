@@ -41,19 +41,19 @@ export function PlanningResultViewer({ result }: PlanningResultViewerProps) {
       {!failed && (
         <div className="grid grid-cols-3 gap-2 mb-2">
           <div className="bg-roundtable-navy rounded p-2">
-            <div className="text-xs text-gray-500">Chains</div>
+            <div className="text-xs text-gray-400">Chains</div>
             <div className="text-sm font-bold text-white">
               {result.chainsGenerated}
             </div>
           </div>
           <div className="bg-roundtable-navy rounded p-2">
-            <div className="text-xs text-gray-500">Knights</div>
+            <div className="text-xs text-gray-400">Knights</div>
             <div className="text-sm font-bold text-white">
               {result.knightsGenerated}
             </div>
           </div>
           <div className="bg-roundtable-navy rounded p-2">
-            <div className="text-xs text-gray-500">Skills</div>
+            <div className="text-xs text-gray-400">Skills</div>
             <div className="text-sm font-bold text-white">
               {result.skillsGenerated}
             </div>

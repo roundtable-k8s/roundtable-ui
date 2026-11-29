@@ -56,7 +56,7 @@ export function ChainCard({ chain, focused = false }: { chain: Chain; focused?: 
           </span>
         )}
         {chain.schedule && (
-          <span className="text-xs text-gray-500 font-mono">
+          <span className="text-xs text-gray-400 font-mono">
             {chain.schedule}{chain.timeZone ? ` ${chain.timeZone}` : ''}
           </span>
         )}
@@ -67,13 +67,13 @@ export function ChainCard({ chain, focused = false }: { chain: Chain; focused?: 
           </span>
         )}
         {chain.timeoutSeconds && (
-          <span className="text-xs text-gray-500">⏱ {chain.timeoutSeconds}s timeout</span>
+          <span className="text-xs text-gray-400">⏱ {chain.timeoutSeconds}s timeout</span>
         )}
-        <span className="text-xs text-gray-500">{(chain.steps || []).length} steps</span>
+        <span className="text-xs text-gray-400">{(chain.steps || []).length} steps</span>
         {chain.costUSD && (
           <CostTag costUSD={chain.costUSD} notionalUSD={chain.notionalCostUSD} className="text-xs text-roundtable-gold" />
         )}
-        <span className="ml-auto flex items-center gap-1 text-xs text-gray-500">
+        <span className="ml-auto flex items-center gap-1 text-xs text-gray-400">
           <Clock className="w-3 h-3" />
           {formatDuration(chain.startTime, chain.completionTime)}
         </span>
@@ -82,7 +82,7 @@ export function ChainCard({ chain, focused = false }: { chain: Chain; focused?: 
         <div className="px-5 py-3 border-t border-roundtable-steel/50 text-xs">
           {detailError
             ? <span className="text-red-400">Failed to load chain: {detailError}</span>
-            : <span className="text-gray-500">Loading chain…</span>}
+            : <span className="text-gray-400">Loading chain…</span>}
         </div>
       )}
       {expanded && view && (
@@ -90,7 +90,7 @@ export function ChainCard({ chain, focused = false }: { chain: Chain; focused?: 
           {/* Description */}
           {chain.description && (
             <div className="mt-3 mb-2">
-              <span className="text-xs text-gray-500 uppercase font-semibold">Description</span>
+              <span className="text-xs text-gray-400 uppercase font-semibold">Description</span>
               <p className="text-sm text-gray-300 mt-1">{chain.description}</p>
             </div>
           )}
@@ -99,7 +99,7 @@ export function ChainCard({ chain, focused = false }: { chain: Chain; focused?: 
           <div className="grid grid-cols-2 gap-3 text-sm mt-3 mb-3">
             {chain.missionRef && (
               <div>
-                <span className="text-gray-500">Mission:</span> 
+                <span className="text-gray-400">Mission:</span> 
                 <RouterLink to={`/missions/${encodeURIComponent(chain.missionRef)}`} className="text-blue-400 hover:text-blue-300 ml-1">
                   {chain.missionRef}
                 </RouterLink>
@@ -107,7 +107,7 @@ export function ChainCard({ chain, focused = false }: { chain: Chain; focused?: 
             )}
             {chain.roundTableRef && (
               <div>
-                <span className="text-gray-500">Round Table:</span> 
+                <span className="text-gray-400">Round Table:</span> 
                 <RouterLink to={`/roundtables?table=${encodeURIComponent(chain.roundTableRef)}`} className="text-blue-400 hover:text-blue-300 ml-1">
                   {chain.roundTableRef}
                 </RouterLink>
@@ -115,13 +115,13 @@ export function ChainCard({ chain, focused = false }: { chain: Chain; focused?: 
             )}
             {chain.outputKnightRef && (
               <div>
-                <span className="text-gray-500">Output Knight:</span> 
+                <span className="text-gray-400">Output Knight:</span> 
                 <span className="text-gray-300 ml-1">{chain.outputKnightRef}</span>
               </div>
             )}
             {(chain.runsCompleted !== undefined || chain.runsFailed !== undefined) && (
               <div>
-                <span className="text-gray-500">Run History:</span> 
+                <span className="text-gray-400">Run History:</span> 
                 <span className="text-green-400 ml-1">{chain.runsCompleted || 0} ✓</span>
                 <span className="text-red-400 ml-1">{chain.runsFailed || 0} ✗</span>
               </div>

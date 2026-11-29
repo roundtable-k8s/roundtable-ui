@@ -29,7 +29,7 @@ export function QueueSparkline({ knight, samples, events }: {
   const [hover, setHover] = useState<number | null>(null)
 
   if (samples.length < 2) {
-    return <span className="text-xs text-gray-500">Collecting samples…</span>
+    return <span className="text-xs text-gray-400">Collecting samples…</span>
   }
 
   const g = sparkGeometry(samples, events, W, H)

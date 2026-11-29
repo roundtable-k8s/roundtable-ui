@@ -13,7 +13,7 @@ type Story = StoryObj<typeof CopyButton>
 
 export const Default: Story = {}
 export const CustomLabels: Story = { args: { label: 'Copy command', copiedLabel: 'Copied!' } }
-export const IconOnly: Story = { args: { iconOnly: true, ariaLabel: 'Copy snapshot name', iconClassName: 'w-3 h-3', className: 'text-gray-500 hover:text-roundtable-gold' } }
+export const IconOnly: Story = { args: { iconOnly: true, ariaLabel: 'Copy snapshot name', iconClassName: 'w-3 h-3', className: 'text-gray-400 hover:text-roundtable-gold' } }
 export const Disabled: Story = { args: { disabled: true } }
 
 export const Copied: Story = {

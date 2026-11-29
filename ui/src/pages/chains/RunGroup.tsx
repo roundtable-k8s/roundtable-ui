@@ -86,12 +86,12 @@ export function RunGroup({ group, focusChain, focusDetail, refreshToken }: {
           : <ChevronRight className="w-4 h-4 text-gray-400 flex-shrink-0" />}
         <Repeat className="w-4 h-4 text-roundtable-gold flex-shrink-0" />
         <span className="text-sm text-gray-200">{runGroupSummary(group)}</span>
-        {!group.templateExists && <span className="text-xs text-gray-500">(template deleted)</span>}
+        {!group.templateExists && <span className="text-xs text-gray-400">(template deleted)</span>}
       </button>
       {open && (
         <div className="px-3 pb-3 space-y-2">
           {error && <p className="text-xs text-red-400 px-2">Failed to load runs: {error}</p>}
-          {!loaded && !error && shown.length === 0 && <p className="text-xs text-gray-500 px-2">Loading runs…</p>}
+          {!loaded && !error && shown.length === 0 && <p className="text-xs text-gray-400 px-2">Loading runs…</p>}
           {shown.map(c => (
             <ChainCard key={`${c.namespace}/${c.name}`} chain={c} focused={c.name === focusChain} />
           ))}

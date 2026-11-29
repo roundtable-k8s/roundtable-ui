@@ -43,21 +43,21 @@ function ScheduleSummary({ s }: { s: Schedule }) {
       </div>
       <dl className="grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
         <div>
-          <dt className="text-gray-500">Target</dt>
+          <dt className="text-gray-400">Target</dt>
           <dd className="flex items-center gap-2 text-white"><TargetIcon kind={s.target.kind} /> {sanitizeText(s.target.summary)}</dd>
         </div>
         <div>
-          <dt className="text-gray-500">Cadence</dt>
+          <dt className="text-gray-400">Cadence</dt>
           <dd className="text-white" title={`${s.cron} (${s.timeZone})`}>
-            {s.description || `cron ${s.cron}`} <span className="text-gray-500">· {s.cron} · {s.timeZone}</span>
+            {s.description || `cron ${s.cron}`} <span className="text-gray-400">· {s.cron} · {s.timeZone}</span>
           </dd>
         </div>
         <div>
-          <dt className="text-gray-500">Next run</dt>
+          <dt className="text-gray-400">Next run</dt>
           <dd className="text-white" title={s.nextRunAt ? formatDateTime(s.nextRunAt) : ''}>{s.suspended ? '—' : until(s.nextRunAt)}</dd>
         </div>
         <div>
-          <dt className="text-gray-500">Last run</dt>
+          <dt className="text-gray-400">Last run</dt>
           <dd className="flex items-center gap-2 text-white" title={s.lastRunAt ? formatDateTime(s.lastRunAt) : ''}>
             {s.lastRunAt ? formatRelativeTime(s.lastRunAt) : '—'}
             {s.lastResult && <OutcomeBadge outcome={s.lastResult.outcome} />}
@@ -68,16 +68,16 @@ function ScheduleSummary({ s }: { s: Schedule }) {
         <section aria-label="policy" className="mt-4 border-t border-roundtable-steel pt-3">
           <dl className="grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
             <div>
-              <dt className="text-gray-500">Policy</dt>
+              <dt className="text-gray-400">Policy</dt>
               <dd className="text-white">{describePolicy(s) || '—'}</dd>
             </div>
             <div>
-              <dt className="text-gray-500">Starting deadline</dt>
+              <dt className="text-gray-400">Starting deadline</dt>
               <dd className="text-white">{describeDeadline(s)}</dd>
             </div>
             {describeSuspension(s) && (
               <div>
-                <dt className="text-gray-500">Suspension source</dt>
+                <dt className="text-gray-400">Suspension source</dt>
                 <dd className="text-white">{describeSuspension(s)}</dd>
               </div>
             )}
@@ -197,12 +197,12 @@ export function NextRuns({ namespace, name, suspended }: { namespace: string; na
     <section aria-label="next runs" className="mb-4 rounded-xl border border-roundtable-steel bg-roundtable-slate p-4">
       <h3 className="mb-2 text-sm font-semibold text-white">Next runs</h3>
       {(suspended || data?.suspended) && <p className="mb-2 text-xs text-amber-300">suspended: these ticks will not fire</p>}
-      {error && <p className="text-xs text-gray-500">Next runs unavailable: {sanitizeText(error)}</p>}
-      {!error && data && times.length === 0 && <p className="text-xs text-gray-500">No upcoming runs.</p>}
+      {error && <p className="text-xs text-gray-400">Next runs unavailable: {sanitizeText(error)}</p>}
+      {!error && data && times.length === 0 && <p className="text-xs text-gray-400">No upcoming runs.</p>}
       {times.length > 0 && (
         <ol className="space-y-0.5 text-sm text-gray-200">
           {times.map((t) => (
-            <li key={t.time} title={t.time}>{sanitizeText(t.local)} <span className="text-gray-500">· {sanitizeText(t.time)} UTC</span></li>
+            <li key={t.time} title={t.time}>{sanitizeText(t.local)} <span className="text-gray-400">· {sanitizeText(t.time)} UTC</span></li>
           ))}
         </ol>
       )}
@@ -245,21 +245,21 @@ export function RunHistory({ namespace, name, selected, onSelect }: {
           {runs.map((r, i) => (
             <tr key={`${r.time}-${r.run ?? r.key ?? i}`}
               className={`border-t border-roundtable-steel/50 ${r.run && r.run === selected ? 'bg-roundtable-gold/5' : ''}`}>
-              <td className="px-3 py-2 text-white" title={r.time ? formatDateTime(r.time) : ''}>{r.time ? formatDateTime(r.time) : ''} <span className="text-gray-500">({formatRelativeTime(r.time)})</span></td>
+              <td className="px-3 py-2 text-white" title={r.time ? formatDateTime(r.time) : ''}>{r.time ? formatDateTime(r.time) : ''} <span className="text-gray-400">({formatRelativeTime(r.time)})</span></td>
               <td className="px-3 py-2">
                 <OutcomeBadge outcome={r.outcome} />
                 {r.reason && <span className="ml-2 text-xs text-gray-400">{sanitizeText(r.reason)}</span>}
               </td>
               <td className="px-3 py-2 text-gray-300">{formatSeconds(r.durationSeconds)}</td>
               <td className="px-3 py-2 text-gray-300">{formatCostUSD(r.costUSD)}</td>
-              <td className="px-3 py-2 text-gray-300">{describeTurns(r) || <span className="text-gray-600">—</span>}</td>
+              <td className="px-3 py-2 text-gray-300">{describeTurns(r) || <span className="text-gray-400">—</span>}</td>
               <td className="px-3 py-2">
                 <div className="flex flex-col items-start gap-1">
                   {r.run && r.resultAvailable ? (
                     <Button tone="link" size="sm" onClick={() => onSelect(r.run!)} aria-label={`View result of ${r.run}`}>
                       View
                     </Button>
-                  ) : <span className="text-gray-600">—</span>}
+                  ) : <span className="text-gray-400">—</span>}
                   <TraceLink traceId={r.traceId} />
                 </div>
               </td>
@@ -304,16 +304,16 @@ export function RunResultViewer({ namespace, name, run, onClose }: {
       </div>
       {error && <ErrorBanner>Failed to load the result: {sanitizeText(error)}</ErrorBanner>}
       {!result && !error && <div className="flex justify-center py-6"><Spinner size="sm" /></div>}
-      {result && !text && <p className="text-sm text-gray-500">The run produced no output.</p>}
+      {result && !text && <p className="text-sm text-gray-400">The run produced no output.</p>}
       {result && text && (raw
         ? <pre data-testid="result-raw" className="max-h-[32rem] overflow-auto whitespace-pre-wrap rounded-lg bg-black/30 p-3 text-xs text-gray-200">{sanitizeText(text)}</pre>
         : <div data-testid="result-rendered" className="prose prose-invert prose-sm max-w-none max-h-[32rem] overflow-auto"><SafeMarkdown>{text}</SafeMarkdown></div>)}
       {result?.task && !!(result.task.model || result.task.verdict || result.task.prs?.length) && (
         <dl aria-label="task details" className="mt-3 space-y-1 text-xs text-gray-300">
-          {result.task.model && <div><dt className="inline text-gray-500">Model: </dt><dd className="inline">{sanitizeText(result.task.model)}</dd></div>}
-          {result.task.verdict && <div><dt className="inline text-gray-500">Verdict: </dt><dd className="inline">{sanitizeText(result.task.verdict)}</dd></div>}
+          {result.task.model && <div><dt className="inline text-gray-400">Model: </dt><dd className="inline">{sanitizeText(result.task.model)}</dd></div>}
+          {result.task.verdict && <div><dt className="inline text-gray-400">Verdict: </dt><dd className="inline">{sanitizeText(result.task.verdict)}</dd></div>}
           {!!result.task.prs?.length && (
-            <div><dt className="inline text-gray-500">PRs: </dt>
+            <div><dt className="inline text-gray-400">PRs: </dt>
               <dd className="inline">{result.task.prs.map((pr, i) => {
                 const label = sanitizeText(prLabel(pr) || pr.url || 'pull request')
                 const href = safeUrl(pr.url)

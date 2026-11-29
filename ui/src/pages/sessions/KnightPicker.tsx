@@ -36,14 +36,14 @@ export function KnightPicker(p: Props) {
       </div>
 
       <div className="relative flex-1 max-w-xs">
-        <Search className="w-4 h-4 text-gray-500 absolute left-3 top-2.5" />
+        <Search className="w-4 h-4 text-gray-400 absolute left-3 top-2.5" />
         <input
           type="text"
           value={p.knightSearchQuery}
           onChange={e => p.onKnightSearchChange(e.target.value)}
           aria-label="Filter knights"
           placeholder="Filter knights by name or domain..."
-          className="w-full bg-roundtable-navy border border-roundtable-steel rounded-lg pl-9 pr-3 py-2 text-sm text-white placeholder-gray-500"
+          className="w-full bg-roundtable-navy border border-roundtable-steel rounded-lg pl-9 pr-3 py-2 text-sm text-white placeholder-gray-400"
         />
       </div>
 
@@ -64,11 +64,11 @@ export function KnightPicker(p: Props) {
       {view !== 'tree' && (
         <div className="flex items-center gap-2 flex-1">
           <div className="relative flex-1 max-w-xs">
-            <Search className="w-4 h-4 text-gray-500 absolute left-3 top-2.5" />
+            <Search className="w-4 h-4 text-gray-400 absolute left-3 top-2.5" />
             <input type="text" value={p.searchQuery} onChange={e => p.onSearchChange(e.target.value)}
               aria-label="Search entries"
               placeholder="Search entries..."
-              className="w-full bg-roundtable-navy border border-roundtable-steel rounded-lg pl-9 pr-3 py-2 text-sm text-white placeholder-gray-500" />
+              className="w-full bg-roundtable-navy border border-roundtable-steel rounded-lg pl-9 pr-3 py-2 text-sm text-white placeholder-gray-400" />
           </div>
           <select aria-label="Filter by entry type" value={p.filterType} onChange={e => p.onFilterTypeChange(e.target.value)}
             className="bg-roundtable-navy border border-roundtable-steel rounded-lg px-3 py-2 text-sm text-white">

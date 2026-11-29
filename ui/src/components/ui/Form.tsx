@@ -19,7 +19,7 @@ export interface InputClassOptions {
 export function inputClass({ invalid = false, tone = 'default', size = 'md' }: InputClassOptions = {}): string {
   const border = invalid ? 'border-red-500/60' : tone === 'indigo' ? 'border-indigo-400/60' : 'border-roundtable-steel'
   const focus = tone === 'indigo' ? 'focus:border-indigo-500/50' : 'focus:border-roundtable-gold/50'
-  return `w-full px-3 py-2 bg-roundtable-navy border ${border} rounded-lg text-white placeholder-gray-500 focus:outline-none ${focus}${size === 'sm' ? ' text-sm' : ''}`
+  return `w-full px-3 py-2 bg-roundtable-navy border ${border} rounded-lg text-white placeholder-gray-400 focus:outline-none ${focus}${size === 'sm' ? ' text-sm' : ''}`
 }
 
 /** Id of the error paragraph a field renders (and its control points at). */
@@ -48,7 +48,7 @@ export function Field({ id, label, error, hint, size = 'xs', errorId, children }
     <div>
       <label htmlFor={id} className={`block ${labelClass} mb-1`}>{label}</label>
       {children}
-      {hint && !error && <p className="mt-1 text-xs text-gray-500">{hint}</p>}
+      {hint && !error && <p className="mt-1 text-xs text-gray-400">{hint}</p>}
       {error && (
         <p id={errorId ?? fieldErrorId(id)} role="alert" data-testid={`error-${id}`} className="mt-1 text-xs text-red-300">
           {sanitizeText(error)}

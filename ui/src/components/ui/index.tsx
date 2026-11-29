@@ -44,9 +44,9 @@ export function EmptyState({ icon: Icon, title, sub, titleAs: Title = 'p' }: {
 }) {
   return (
     <div className="text-center py-12">
-      {Icon && <Icon className="w-12 h-12 text-gray-600 mx-auto mb-3" />}
-      <Title className="text-gray-500">{title}</Title>
-      {sub && <p className="text-gray-600 text-sm mt-1">{sub}</p>}
+      {Icon && <Icon className="w-12 h-12 text-gray-500 mx-auto mb-3" />}
+      <Title className="text-gray-400">{title}</Title>
+      {sub && <p className="text-gray-400 text-sm mt-1">{sub}</p>}
     </div>
   )
 }
@@ -88,7 +88,7 @@ export function ListState({ loading, error, count, what, emptyTitle, emptySub, e
     return (
       <div role="status" className="text-center py-12">
         <div className="flex justify-center mb-3"><Spinner decorative /></div>
-        <p className="text-gray-500 text-sm">Loading {what}…</p>
+        <p className="text-gray-400 text-sm">Loading {what}…</p>
       </div>
     )
   }
@@ -139,7 +139,7 @@ export function RefreshButton({ onClick, loading = false, disabled = false, upda
   return (
     <>
       {stamp && (
-        <span className="text-xs text-gray-500" aria-live="off" title={stamp.toLocaleString()}>
+        <span className="text-xs text-gray-400" aria-live="off" title={stamp.toLocaleString()}>
           Updated {formatTimestamp(stamp)}
         </span>
       )}
@@ -176,9 +176,9 @@ export function StatCard({ label, value, total, color = 'text-white', icon, deta
       </div>
       <p className={`text-2xl font-bold mt-1 break-words ${color}`}>
         {value}
-        {total !== undefined && <span className="text-gray-500 text-lg">/{total}</span>}
+        {total !== undefined && <span className="text-gray-400 text-lg">/{total}</span>}
       </p>
-      {detail && <p className="text-xs text-gray-500 mt-0.5">{detail}</p>}
+      {detail && <p className="text-xs text-gray-400 mt-0.5">{detail}</p>}
     </div>
   )
 }

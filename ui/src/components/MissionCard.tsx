@@ -64,7 +64,7 @@ export function MissionCard({ mission, onClick, showTable, href, onDeleted }: Mi
               </h3>
               {showTable && <TableBadge table={mission.table} />}
               {mission.metaMission && (
-                <span className="text-xs px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-400 border border-purple-500/30 flex items-center gap-1">
+                <span className="text-xs px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-300 border border-purple-500/30 flex items-center gap-1">
                   <Brain className="w-3 h-3" />
                   Meta
                 </span>
@@ -113,7 +113,7 @@ export function MissionCard({ mission, onClick, showTable, href, onDeleted }: Mi
               )
             })}
             {knights.length > 3 && (
-              <span className="text-xs text-gray-500">+{knights.length - 3}</span>
+              <span className="text-xs text-gray-400">+{knights.length - 3}</span>
             )}
           </div>
         </div>
@@ -130,7 +130,7 @@ export function MissionCard({ mission, onClick, showTable, href, onDeleted }: Mi
 
       {/* Timing & Cost */}
       <div className="flex items-center justify-between text-xs">
-        <div className="flex items-center gap-1 text-gray-500">
+        <div className="flex items-center gap-1 text-gray-400">
           <Clock className="w-3 h-3" />
           {isComplete && mission.completedAt ? (
             <span>Completed {formatRelativeTime(mission.completedAt)}</span>
@@ -153,12 +153,12 @@ export function MissionCard({ mission, onClick, showTable, href, onDeleted }: Mi
       </div>
       {mission.traceId && <div className="mt-2 text-xs"><TraceLink traceId={mission.traceId} /></div>}
       <div className="flex items-center justify-between text-xs mt-2" aria-label="mission cost">
-        <div className="flex items-center gap-1 text-gray-500">
+        <div className="flex items-center gap-1 text-gray-400">
           <DollarSign className="w-3 h-3" />
           <span>Cost</span>
           <CostTag costUSD={mission.totalCost} notionalUSD={mission.notionalCostUSD} className="text-gray-300" />
         </div>
-        <div className="flex items-center gap-1 text-gray-500">
+        <div className="flex items-center gap-1 text-gray-400">
           <Hash className="w-3 h-3" />
           <span>Tokens</span>
           <span className="text-gray-300">{tokensText(mission.tokens)}</span>
@@ -247,7 +247,7 @@ export function MissionCard({ mission, onClick, showTable, href, onDeleted }: Mi
 
       {/* RoundTable */}
       <div className="mt-3 pt-3 border-t border-roundtable-steel/50 flex items-center justify-between">
-        <span className="text-xs text-gray-500">
+        <span className="text-xs text-gray-400">
           RoundTable: <span className="text-gray-400">{mission.roundTableRef}</span>
         </span>
         <div className="flex items-center gap-2">
@@ -266,7 +266,7 @@ export function MissionCard({ mission, onClick, showTable, href, onDeleted }: Mi
             <DeleteMission name={mission.name} compact onDeleted={() => onDeleted?.()} />
           )}
           {onClick && (
-            <span className="text-xs text-gray-600 group-hover:text-roundtable-gold/60 transition-colors">
+            <span className="text-xs text-gray-400 group-hover:text-roundtable-gold/60 transition-colors">
               view details →
             </span>
           )}

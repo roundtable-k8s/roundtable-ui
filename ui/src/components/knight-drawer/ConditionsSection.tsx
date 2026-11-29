@@ -12,9 +12,9 @@ export function ConditionsSection({ conditions }: { conditions: KnightCondition[
         <table className="w-full text-xs">
           <thead>
             <tr className="border-b border-roundtable-steel/50">
-              <th className="text-left text-gray-500 font-medium px-3 py-2">Type</th>
-              <th className="text-left text-gray-500 font-medium px-3 py-2">Status</th>
-              <th className="text-left text-gray-500 font-medium px-3 py-2 hidden sm:table-cell">Reason</th>
+              <th className="text-left text-gray-400 font-medium px-3 py-2">Type</th>
+              <th className="text-left text-gray-400 font-medium px-3 py-2">Status</th>
+              <th className="text-left text-gray-400 font-medium px-3 py-2 hidden sm:table-cell">Reason</th>
             </tr>
           </thead>
           <tbody>

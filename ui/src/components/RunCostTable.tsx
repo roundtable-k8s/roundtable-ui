@@ -11,7 +11,7 @@ export function RunCostTable({ chain }: { chain: Chain }) {
   return (
     <table className="w-full text-xs mt-3" aria-label={`${chain.name} cost`}>
       <thead>
-        <tr className="text-left text-gray-500">
+        <tr className="text-left text-gray-400">
           <th className="px-2 py-1 font-normal">Step</th>
           <th className="px-2 py-1 font-normal">Knight</th>
           <th className="px-2 py-1 font-normal text-right">Cost (USD)</th>

@@ -43,7 +43,7 @@ export function RoundTablesPage() {
                   <div className="flex items-start justify-between mb-3">
                     <div>
                       <h3 className="text-lg font-bold text-white">{rt.name}</h3>
-                      <p className="text-xs text-gray-500">{rt.namespace}</p>
+                      <p className="text-xs text-gray-400">{rt.namespace}</p>
                     </div>
                     <div className="flex items-center gap-2 flex-wrap justify-end">
                       {rt.suspend && <PhaseBadge phase="Suspended" />}
@@ -60,11 +60,11 @@ export function RoundTablesPage() {
                       </div>
                       <div className="text-sm">
                         <span className="text-green-400 font-medium">{rt.knightsReady}</span>
-                        <span className="text-gray-500"> / {rt.knightsTotal}</span>
+                        <span className="text-gray-400"> / {rt.knightsTotal}</span>
                       </div>
                     </div>
 
-                    <p className="text-xs text-gray-500" data-testid={`breakdown-${rt.name}`}>
+                    <p className="text-xs text-gray-400" data-testid={`breakdown-${rt.name}`}>
                       {rt.knightsReady} ready, {rt.knightsScaledToZero ?? 0} asleep, {rt.knightsSuspended ?? 0} suspended, {rt.knightsNotReady ?? 0} not ready
                     </p>
 
@@ -76,7 +76,7 @@ export function RoundTablesPage() {
                           Planner: <Link to={`/fleet?table=${encodeURIComponent(rt.name)}&knight=${encodeURIComponent(rt.plannerKnight)}`} className="text-roundtable-gold hover:underline">{rt.plannerKnight}</Link>
                         </span>
                       ) : (
-                        <span className="text-gray-500">Planner: none</span>
+                        <span className="text-gray-400">Planner: none</span>
                       )}
                     </div>
 
@@ -103,7 +103,7 @@ export function RoundTablesPage() {
                       <div>
                         <span className="text-roundtable-gold">{totalCost > 0 ? formatCost(totalCost) : '$0.00'}</span>
                         {budget !== 'unlimited' && (
-                          <span className="text-gray-500"> / {budget}</span>
+                          <span className="text-gray-400"> / {budget}</span>
                         )}
                       </div>
                     </div>
@@ -127,7 +127,7 @@ export function RoundTablesPage() {
                       onClick={() => toggleCard(rt.name)}
                       aria-expanded={expanded}
                       aria-controls={`rt-${rt.name}-details`}
-                      className="mt-4 w-full flex items-center justify-center gap-1 text-xs text-gray-500 hover:text-roundtable-gold transition-colors"
+                      className="mt-4 w-full flex items-center justify-center gap-1 text-xs text-gray-400 hover:text-roundtable-gold transition-colors"
                     >
                       <ChevronDown className={`w-3 h-3 transition-transform ${expanded ? 'rotate-180' : ''}`} />
                       {expanded ? 'Less' : 'More details'}
@@ -152,15 +152,15 @@ export function RoundTablesPage() {
                         </h4>
                         <div className="bg-roundtable-navy rounded-lg p-3 space-y-1.5">
                           <div className="flex justify-between text-xs">
-                            <span className="text-gray-500">Cost Budget</span>
+                            <span className="text-gray-400">Cost Budget</span>
                             <span className="text-roundtable-gold">{budgetText(rt.policies.costBudgetUSD)}</span>
                           </div>
                           <div className="flex justify-between text-xs">
-                            <span className="text-gray-500">Max Concurrent Plan Tasks</span>
+                            <span className="text-gray-400">Max Concurrent Plan Tasks</span>
                             <span className="text-gray-300">{rt.policies.maxConcurrentPlanTasks || 'unlimited'}</span>
                           </div>
                           <div className="flex justify-between text-xs">
-                            <span className="text-gray-500">Max Missions</span>
+                            <span className="text-gray-400">Max Missions</span>
                             <span className="text-gray-300">{rt.policies.maxMissions || 'unlimited'}</span>
                           </div>
                         </div>
@@ -172,13 +172,13 @@ export function RoundTablesPage() {
                       <div className="bg-roundtable-navy rounded-lg p-3 space-y-1.5">
                         {rt.activeMissions != null && (
                           <div className="flex items-center justify-between text-xs">
-                            <span className="text-gray-500">Active Missions</span>
+                            <span className="text-gray-400">Active Missions</span>
                             <span className={rt.activeMissions > 0 ? 'text-yellow-400 font-medium' : 'text-gray-300'}>{rt.activeMissions}</span>
                           </div>
                         )}
                         {rt.totalTasksCompleted != null && (
                           <div className="flex items-center justify-between text-xs">
-                            <span className="text-gray-500">Total Tasks Completed</span>
+                            <span className="text-gray-400">Total Tasks Completed</span>
                             <span className="text-gray-300 font-medium">{rt.totalTasksCompleted}</span>
                           </div>
                         )}

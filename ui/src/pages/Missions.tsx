@@ -81,7 +81,7 @@ export function MissionsPage() {
 
         {/* Phase Filter */}
         <div className="flex items-center gap-2">
-          <span className="text-xs text-gray-500">Phase:</span>
+          <span className="text-xs text-gray-400">Phase:</span>
           <div className="flex flex-wrap gap-2">
             {PHASE_FILTERS.map((phase) => (
               // eslint-disable-next-line no-restricted-syntax -- a phase filter chip toggle (aria-pressed)
@@ -122,8 +122,8 @@ export function MissionsPage() {
         {/* Filtered Empty State */}
         {filteredMissions.length === 0 && (
           <div className="text-center py-12">
-            <Filter className="w-12 h-12 text-gray-600 mx-auto mb-3" />
-            <p className="text-gray-500">No missions match your filters.</p>
+            <Filter className="w-12 h-12 text-gray-500 mx-auto mb-3" />
+            <p className="text-gray-400">No missions match your filters.</p>
             <Button
               tone="link"
               className="mt-2"

@@ -12,8 +12,8 @@ export function MissionResults({ name }: { name: string }) {
     `/api/missions/${encodeURIComponent(name)}/results`, 0, null)
   const notFound = errorStatus === 404
 
-  if (loading) return <p className="text-xs text-gray-500 py-2">Loading results...</p>
-  if (notFound) return <p className="text-xs text-gray-500 py-2">No results stored yet</p>
+  if (loading) return <p className="text-xs text-gray-400 py-2">Loading results...</p>
+  if (notFound) return <p className="text-xs text-gray-400 py-2">No results stored yet</p>
   if (error && !notFound) return <p className="text-xs text-red-400 py-2">Could not load results: {error}</p>
 
   return (
@@ -79,13 +79,13 @@ export function ChainStatusList({ statuses, chainHref }: { statuses: ChainStatus
               {chainHref
                 ? <Link to={chainHref(chain)} className="text-sm text-roundtable-gold hover:underline font-medium">{chain.name}</Link>
                 : <span className="text-sm text-white font-medium">{chain.name}</span>}
-              <div className="text-xs text-gray-500 font-mono">{chain.chainCRName}</div>
+              <div className="text-xs text-gray-400 font-mono">{chain.chainCRName}</div>
             </div>
           </div>
           <div className="flex items-center gap-3">
             <div className="text-right text-xs" aria-label={`${chain.name} cost`}>
               <CostTag costUSD={chain.costUSD} notionalUSD={chain.notionalCostUSD} className="text-gray-300" />
-              <div className="text-gray-500">{tokensText(chain.tokens)}</div>
+              <div className="text-gray-400">{tokensText(chain.tokens)}</div>
             </div>
             <span className={`text-xs px-2 py-0.5 rounded border ${phaseColor(chain.phase)}`}>
               {chain.phase}

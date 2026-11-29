@@ -28,7 +28,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 function Timing({ label, ts }: { label: string; ts?: string | null }) {
   return (
     <div>
-      <dt className="text-gray-500">{label}</dt>
+      <dt className="text-gray-400">{label}</dt>
       <dd className="text-white">{ts ? formatDateTime(ts) : '—'}</dd>
     </div>
   )
@@ -88,7 +88,7 @@ function MissionBody({ m }: { m: Mission }) {
             <ul className="flex flex-wrap gap-2 text-sm text-white">
               {knights.map(k => <li key={k} className="rounded bg-roundtable-navy/50 px-2 py-1">{getKnightConfig(k).emoji} {k}</li>)}
             </ul>
-          ) : <p className="text-sm text-gray-500">No knights assigned yet.</p>}
+          ) : <p className="text-sm text-gray-400">No knights assigned yet.</p>}
       </Section>
 
       <Section title="Chains">
@@ -96,14 +96,14 @@ function MissionBody({ m }: { m: Mission }) {
           ? <ChainStatusList statuses={chainStatuses} chainHref={c => chainHref(c.chainCRName)} />
           : chains.length > 0 ? (
             <ul className="space-y-1 text-sm text-white">{chains.map(c => <li key={c}>{c}</li>)}</ul>
-          ) : <p className="text-sm text-gray-500">No chains yet.</p>}
+          ) : <p className="text-sm text-gray-400">No chains yet.</p>}
       </Section>
 
       <Section title="Cost">
         <dl className="grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-3">
-          <div><dt className="text-gray-500">Total</dt><dd><CostTag costUSD={m.totalCost} notionalUSD={m.notionalCostUSD} className="text-white" /></dd></div>
-          <div><dt className="text-gray-500">Budget</dt><dd className="text-white">{budget > 0 ? `${formatCost(cost)} / ${formatCost(budget)}` : 'none'}</dd></div>
-          <div><dt className="text-gray-500">Tokens</dt><dd className="text-white">{tokensText(m.tokens)}</dd></div>
+          <div><dt className="text-gray-400">Total</dt><dd><CostTag costUSD={m.totalCost} notionalUSD={m.notionalCostUSD} className="text-white" /></dd></div>
+          <div><dt className="text-gray-400">Budget</dt><dd className="text-white">{budget > 0 ? `${formatCost(cost)} / ${formatCost(budget)}` : 'none'}</dd></div>
+          <div><dt className="text-gray-400">Tokens</dt><dd className="text-white">{tokensText(m.tokens)}</dd></div>
         </dl>
         {knightCosts.length > 0 && (
           <ul aria-label="cost per knight" className="mt-3 space-y-1 text-sm">

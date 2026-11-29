@@ -106,7 +106,7 @@ export function LivePage() {
         ) : (
           <><WifiOff className="w-4 h-4 text-red-400" /><span className="text-red-400 text-sm">Disconnected</span>{wsError && <span className="text-red-400/80 text-xs">({wsError})</span>}</>
         )}
-        <span className="text-gray-500 text-sm">({filteredEvents.length} events)</span>
+        <span className="text-gray-400 text-sm">({filteredEvents.length} events)</span>
       </PageHeader>
 
       {/* Compact filter toolbar */}
@@ -164,7 +164,7 @@ export function LivePage() {
                 const toCfg = getKnightConfig(to)
                 return (
                   <span key={route} className="text-xs bg-roundtable-navy border border-roundtable-steel px-2.5 py-1 rounded-full">
-                    {fromCfg.emoji} <span className="text-gray-400">→</span> {toCfg.emoji} <span className="text-gray-500">×{count}</span>
+                    {fromCfg.emoji} <span className="text-gray-400">→</span> {toCfg.emoji} <span className="text-gray-400">×{count}</span>
                   </span>
                 )
               })}
@@ -264,21 +264,21 @@ function EventCard({ event, expanded, onToggle, onOpenActivity }: {
         {cfg && <span className={cfg.color}>{cfg.emoji} {knight}</span>}
         {!isTask && success !== undefined && (
           <span className={`px-1.5 py-0.5 rounded text-[10px] font-semibold ${
-            success ? 'bg-green-500/20 text-green-400' : 'bg-red-500/20 text-red-400'
+            success ? 'bg-green-500/20 text-green-400' : 'bg-red-500/20 text-red-300'
           }`}>
             {success ? 'OK' : 'FAIL'}
           </span>
         )}
         {!isTask && cost !== undefined && (
-          <span className="text-gray-500">{formatCost(cost)}</span>
+          <span className="text-gray-400">{formatCost(cost)}</span>
         )}
         {!isTask && durationMs !== undefined && (
-          <span className="text-gray-500">{formatMsLadder(durationMs)}</span>
+          <span className="text-gray-400">{formatMsLadder(durationMs)}</span>
         )}
         {!isTask && toolCalls !== undefined && (
-          <span className="text-gray-500">🔧{toolCalls}</span>
+          <span className="text-gray-400">🔧{toolCalls}</span>
         )}
-        <span className="text-gray-600 ml-auto flex-shrink-0">
+        <span className="text-gray-400 ml-auto flex-shrink-0">
           {formatTimestampOrDate(event.timestamp)}
         </span>
         </button>
@@ -300,7 +300,7 @@ function EventCard({ event, expanded, onToggle, onOpenActivity }: {
       </div>
       {expanded && (
         <div className="px-3 pb-3 border-t border-roundtable-steel/30 mt-1 pt-2">
-          <pre className="text-[10px] text-gray-500 overflow-x-auto max-h-48 whitespace-pre-wrap">
+          <pre className="text-[10px] text-gray-400 overflow-x-auto max-h-48 whitespace-pre-wrap">
             {JSON.stringify(data, null, 2)}
           </pre>
         </div>

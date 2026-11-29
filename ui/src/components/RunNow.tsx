@@ -67,7 +67,7 @@ export function RunNow({ chain, namespace }: { chain: string; namespace: string 
         onChange={(e) => setInput(e.target.value)}
         placeholder="Input (optional)"
         aria-label={`Input for ${chain}`}
-        className="flex-1 min-w-48 bg-roundtable-navy border border-roundtable-steel rounded-lg px-3 py-1.5 text-sm text-white placeholder-gray-500 focus:border-roundtable-gold/50 focus:outline-none"
+        className="flex-1 min-w-48 bg-roundtable-navy border border-roundtable-steel rounded-lg px-3 py-1.5 text-sm text-white placeholder-gray-400 focus:border-roundtable-gold/50 focus:outline-none"
       />
       <Button tone="gold" onClick={start} disabled={starting} icon={<Play className="w-3.5 h-3.5" />}>
         {starting ? 'Starting…' : 'Run now'}
@@ -78,7 +78,7 @@ export function RunNow({ chain, namespace }: { chain: string; namespace: string 
           <RouterLink to={`/chains?chain=${encodeURIComponent(run.run)}`} className="text-roundtable-gold hover:underline font-mono">
             {sanitizeText(run.run)}
           </RouterLink>
-          {run.phase && <span data-testid="run-phase" className="ml-2 text-gray-500">{sanitizeText(run.phase)}</span>}
+          {run.phase && <span data-testid="run-phase" className="ml-2 text-gray-400">{sanitizeText(run.phase)}</span>}
         </span>
       )}
       {error && <span role="alert" className="text-sm text-red-400 self-center">{sanitizeText(error)}</span>}
