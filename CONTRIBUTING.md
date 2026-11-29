@@ -85,6 +85,15 @@ rest).
 - A pattern used on two or more pages becomes a shared component.
 - A shared component ships with a story (`*.stories.tsx` next to it) that shows its states.
 - Stories are rendered by the test suite (the `stories.smoke*.test.tsx` files, one per story directory, part of `npm test`); a story that throws or breaks a story rule fails CI. Storybook wraps every story in a `MemoryRouter` (`.storybook/preview.tsx`), so do not add your own.
+- A primitive with behaviour (it opens, closes, toggles, moves focus, copies, or calls a handler) has a story with a `play` function (from `@storybook/test`) that checks it, e.g. Escape closes a dialog and focus returns to the trigger, or a disabled button does not call `onClick`. Pass handlers as `fn()` in the story's `args` and assert on them. The smoke test renders each story, checks the story rules on that first render, then runs its `play`, so a broken interaction fails `npm test` with the story's name.
+- Pages do not restyle a primitive with ad hoc classes; extend the primitive instead.
+- `npm run build-storybook` runs in CI, so a broken story fails the pull request.
+
+`npm run lint` checks `src/pages`, `src/components`, `src/hooks` and `src/lib`. It applies the
+`eslint-plugin-jsx-a11y` recommended rules to components and pages and the
+`eslint-plugin-storybook` recommended rules to `*.stories.tsx`; errors fail the lint. Rules set to
+`warn` in `ui/eslint.config.js` are tracked debt from existing code: do not add new warnings, and
+when you fix the last one for a rule, move it back to `error`.
 
 ### Story rules
 
@@ -112,8 +121,6 @@ export const Legacy: Story = {
 ```
 
 Opt out only when the story is right and the rule cannot tell (for example a story that shows a real error message containing "undefined"), or when the fix is a larger redesign tracked in an issue. Do not opt out to hide a missing label or a React warning; fix it.
-- Pages do not restyle a primitive with ad hoc classes; extend the primitive instead.
-- `npm run build-storybook` runs in CI, so a broken story fails the pull request.
 
 ## What to Work On
 

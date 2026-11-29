@@ -20,7 +20,31 @@ globalThis.ResizeObserver ??= class {
 
 setProjectAnnotations(previewModule.default as never)
 
-type Composed = React.ComponentType & { parameters?: { rules?: unknown } }
+type Composed = React.ComponentType & {
+  parameters?: { rules?: unknown }
+  play?: (context: { canvasElement: HTMLElement }) => Promise<void>
+}
+
+// A play function drives the DOM like a user in a browser, outside act(), so
+// React must not expect act() while it runs (it would log a warning).
+async function runPlay(story: string, play: NonNullable<Composed['play']>, canvasElement: HTMLElement) {
+  const g = globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
+  const actEnv = g.IS_REACT_ACT_ENVIRONMENT
+  const errors: string[] = []
+  const errSpy = vi.spyOn(console, 'error').mockImplementation((...a) => {
+    errors.push(a.map(String).join(' ').slice(0, 300))
+  })
+  g.IS_REACT_ACT_ENVIRONMENT = false
+  try {
+    await play({ canvasElement })
+  } catch (e) {
+    throw new Error(`play function of story "${story}" failed: ${e instanceof Error ? e.message : String(e)}`, { cause: e })
+  } finally {
+    g.IS_REACT_ACT_ENVIRONMENT = actEnv
+    errSpy.mockRestore()
+  }
+  expect(errors, `"${story}" logged errors during play`).toEqual([])
+}
 
 export function describeStories(title: string, modules: Record<string, Record<string, unknown>>) {
   const optOuts: string[] = []
@@ -48,14 +72,17 @@ export function describeStories(title: string, modules: Record<string, Record<st
             }
             const errSpy = vi.spyOn(console, 'error').mockImplementation(capture)
             const warnSpy = vi.spyOn(console, 'warn').mockImplementation(capture)
+            let container!: HTMLElement
             try {
-              expect(() => render(<Story />)).not.toThrow()
+              expect(() => ({ container } = render(<Story />))).not.toThrow()
             } finally {
               errSpy.mockRestore()
               warnSpy.mockRestore()
             }
             const failures = await checkStory(story, { root: document.body, consoleMessages }, optOut.skip)
             expect(failures.join('\n')).toBe('')
+            // The interaction check runs after the rules, which see the first render.
+            if (Story.play) await runPlay(story, Story.play, container)
           })
         }
       })
