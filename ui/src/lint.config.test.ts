@@ -12,7 +12,8 @@ async function ruleIds(code: string, filePath: string) {
 
 const img = 'export function X() { return <img src="a.png" /> }\n'
 
-describe('eslint config', () => {
+// Linting is slow under a parallel test run; allow it time.
+describe('eslint config', { timeout: 60_000 }, () => {
   it('enforces jsx-a11y on components, primitives and pages', async () => {
     expect(await ruleIds(img, 'src/components/LintProbe.tsx')).toContain('jsx-a11y/alt-text')
     expect(await ruleIds(img, 'src/components/ui/LintProbe.tsx')).toContain('jsx-a11y/alt-text')
