@@ -195,7 +195,7 @@ export function FleetPage() {
         <div className="mb-6">
           <ErrorBanner>
             <p>⚠️ {error}</p>
-            <p className="text-red-400/60 text-sm mt-1">Check that the dashboard API is reachable and look at its pod logs.</p>
+            <p className="text-red-300 text-sm mt-1">Check that the dashboard API is reachable and look at its pod logs.</p>
           </ErrorBanner>
         </div>
       )}

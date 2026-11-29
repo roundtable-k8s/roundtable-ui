@@ -132,7 +132,7 @@ export function ArchitecturePage() {
                 {comp.icon}
                 <h2 className="text-lg font-bold">{comp.label}</h2>
               </div>
-              <p className="text-sm opacity-80 mb-3">{comp.description}</p>
+              <p className="text-sm mb-3">{comp.description}</p>
               {comp.stats && (
                 <div className="mb-3">
                   <span className="text-xs px-2 py-1 rounded bg-white/10 border border-white/20 font-mono">
