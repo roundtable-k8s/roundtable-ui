@@ -87,28 +87,25 @@ function collectTextBoxes() {
     if (el.closest('svg, script, style, [aria-hidden="true"], .react-flow')) continue
     seen.add(el)
     if (!visible(el)) continue
-    // Union of this element's own text node rects (not its padding/box).
-    let x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity
+    // One box per line of this element's own text (a wrapped paragraph must not
+    // become one big box that covers its neighbours). Same id: never compared to itself.
+    const lines = []
     for (const c of el.childNodes) {
       if (c.nodeType !== 3 || !c.textContent.trim()) continue
       const range = document.createRange()
       range.selectNodeContents(c)
       for (const r of range.getClientRects()) {
-        if (r.width < 1 || r.height < 1) continue
-        x1 = Math.min(x1, r.left); y1 = Math.min(y1, r.top); x2 = Math.max(x2, r.right); y2 = Math.max(y2, r.bottom)
+        if (r.width <= 1 || r.height <= 1) continue
+        lines.push({ x1: r.left, y1: r.top, x2: r.right, y2: r.bottom })
       }
     }
-    if (!(x2 > x1 && y2 > y1) || x2 - x1 <= 1 || y2 - y1 <= 1) continue
-    // Clip to the element itself and to ancestors that hide overflow, so hidden
-    // (ellipsised or scrolled-away) text is not counted.
+    if (!lines.length) continue
+    // Clip to ancestors that hide overflow, so hidden (ellipsised or scrolled-away) text is not counted.
+    const clips = []
     for (let e = el; e && e !== document.body; e = e.parentElement) {
       const cs = getComputedStyle(e)
-      if (cs.overflowX !== 'visible' || cs.overflowY !== 'visible') {
-        const r = e.getBoundingClientRect()
-        x1 = Math.max(x1, r.left); y1 = Math.max(y1, r.top); x2 = Math.min(x2, r.right); y2 = Math.min(y2, r.bottom)
-      }
+      if (cs.overflowX !== 'visible' || cs.overflowY !== 'visible') clips.push(e.getBoundingClientRect())
     }
-    if (!(x2 > x1 && y2 > y1)) continue
     const ancestors = []
     let layer = -1
     for (let e = el.parentElement; e; e = e.parentElement) {
@@ -116,7 +113,14 @@ function collectTextBoxes() {
       if (layer === -1 && isOverlay(e)) layer = idOf(e)
     }
     const cls = (typeof el.className === 'string' ? el.className : '').split(/\s+/).filter(Boolean).slice(0, 4).join('.')
-    items.push({ id: idOf(el), desc: `${el.tagName.toLowerCase()}${cls ? '.' + cls : ''} <${el.parentElement.tagName.toLowerCase()}>`, text: el.textContent, rect: { x: x1, y: y1, width: x2 - x1, height: y2 - y1 }, ancestors, layer })
+    const desc = `${el.tagName.toLowerCase()}${cls ? '.' + cls : ''} <${el.parentElement.tagName.toLowerCase()}>`
+    for (const l of lines) {
+      for (const r of clips) {
+        l.x1 = Math.max(l.x1, r.left); l.y1 = Math.max(l.y1, r.top); l.x2 = Math.min(l.x2, r.right); l.y2 = Math.min(l.y2, r.bottom)
+      }
+      if (!(l.x2 - l.x1 > 1 && l.y2 - l.y1 > 1)) continue
+      items.push({ id: idOf(el), desc, text: el.textContent, rect: { x: l.x1, y: l.y1, width: l.x2 - l.x1, height: l.y2 - l.y1 }, ancestors, layer })
+    }
   }
   return items
 }

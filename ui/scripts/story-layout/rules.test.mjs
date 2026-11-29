@@ -21,6 +21,15 @@ describe('findOverlaps', () => {
     expect(findOverlaps([box(1, 0, 0, 100, 20), box(2, 97, 0, 40, 20)])).toEqual([])
     expect(findOverlaps([box(1, 0, 0, 100, 20), box(2, 0, 17, 100, 20)])).toEqual([])
   })
+  it('does not flag a short label beside a wrapped paragraph\'s lines', () => {
+    // Paragraph (id 1) wrapped over three line boxes; label (id 2) sits beside line 2 only.
+    const para = [box(1, 0, 0, 200, 16), box(1, 0, 16, 200, 16), box(1, 0, 32, 120, 16)]
+    const label = box(2, 150, 16, 50, 16)
+    const lonely = box(3, 150, 40, 50, 16)
+    expect(findOverlaps([...para, lonely])).toEqual([])
+    // Line 2 is full width, so the label beside it is a genuine overlap, reported once for that line.
+    expect(findOverlaps([...para, label]).map(([a, b]) => [a.rect.y, b.id])).toEqual([[16, 2]])
+  })
   it('skips nested text', () => {
     expect(findOverlaps([box(1, 0, 0, 100, 20), box(2, 10, 0, 30, 20, { ancestors: [1] })])).toEqual([])
   })
