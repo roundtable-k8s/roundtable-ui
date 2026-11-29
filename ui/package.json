@@ -13,7 +13,7 @@
     "test:coverage": "vitest run --coverage",
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build",
-    "lint": "eslint src/pages src/components"
+    "lint": "eslint src/pages src/components src/hooks src/lib"
   },
   "dependencies": {
     "@xyflow/react": "^12.10.1",
@@ -39,7 +39,9 @@
     "@vitest/ui": "^4.0.18",
     "autoprefixer": "^10.4.20",
     "eslint": "^9.39.5",
+    "eslint-plugin-jsx-a11y": "^6.10.2",
     "eslint-plugin-react-hooks": "^7.1.1",
+    "eslint-plugin-storybook": "^0.12.0",
     "jsdom": "^28.1.0",
     "postcss": "^8.5.33",
     "storybook": "^8.6.19",

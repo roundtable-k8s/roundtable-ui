@@ -88,6 +88,12 @@ rest).
 - Pages do not restyle a primitive with ad hoc classes; extend the primitive instead.
 - `npm run build-storybook` runs in CI, so a broken story fails the pull request.
 
+`npm run lint` checks `src/pages`, `src/components`, `src/hooks` and `src/lib`. It applies the
+`eslint-plugin-jsx-a11y` recommended rules to components and pages and the
+`eslint-plugin-storybook` recommended rules to `*.stories.tsx`; errors fail the lint. Rules set to
+`warn` in `ui/eslint.config.js` are tracked debt from existing code: do not add new warnings, and
+when you fix the last one for a rule, move it back to `error`.
+
 ## What to Work On
 
 - Check [open issues](https://github.com/roundtable-k8s/roundtable-ui/issues), especially `good first issue`
