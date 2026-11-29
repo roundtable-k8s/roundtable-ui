@@ -2,7 +2,7 @@
 // Playwright so they can be unit tested (rules.test.mjs).
 
 /** Rule names, in the order they are checked. */
-export const RULE_NAMES = ['renders', 'no-overlap', 'no-horizontal-overflow', 'no-clipped-text', 'contrast']
+export const RULE_NAMES = ['renders', 'console-error', 'no-overlap', 'no-horizontal-overflow', 'no-clipped-text', 'contrast']
 
 /** Pixels two text boxes may share on each axis before they count as overlapping. */
 export const OVERLAP_TOLERANCE = 3

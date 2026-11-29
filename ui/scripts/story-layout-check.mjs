@@ -5,7 +5,13 @@
 //
 //   npm run build-storybook && npm run check:layout
 //
-// Options: --dir <storybook-static> --out <screenshot dir> --filter <id substring>
+// Known failures are listed in story-layout/baseline.json; only a failure that
+// is not listed fails the run. A listed failure that no longer happens is
+// reported, and --update-baseline removes it (the list can only shrink;
+// --update-baseline --add-new also records new failures, for the first record).
+//
+// Options: --baseline <file> --update-baseline --add-new
+//          --dir <storybook-static> --out <screenshot dir> --filter <id substring>
 //          --inject-overlap  self-test: draw an absolutely positioned badge over
 //                            the first text in each story; the run must fail.
 import http from 'node:http'
@@ -13,6 +19,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { createRequire } from 'node:module'
 import { chromium } from 'playwright'
+import { compareBaseline, formatBaseline, keyOf, parseBaseline, toEntries, updateBaseline } from './story-layout/baseline.mjs'
 import { findOverlaps, isClippedText, label, overflowsHorizontally, parseSkips, seriousContrast } from './story-layout/rules.mjs'
 
 const require = createRequire(import.meta.url)
@@ -26,6 +33,9 @@ const opt = (name, def) => {
 const STATIC_DIR = path.resolve(opt('dir', 'storybook-static'))
 const OUT_DIR = path.resolve(opt('out', 'layout-check-output'))
 const FILTER = opt('filter', '')
+const BASELINE_FILE = path.resolve(opt('baseline', path.join(path.dirname(new URL(import.meta.url).pathname), 'story-layout', 'baseline.json')))
+const UPDATE_BASELINE = args.includes('--update-baseline')
+const ADD_NEW = args.includes('--add-new')
 const INJECT_OVERLAP = args.includes('--inject-overlap')
 const WIDTHS = [1280, 360]
 const HEIGHT = 800
@@ -158,9 +168,13 @@ const RULES = {
       const msg = await page.evaluate(() => document.querySelector('#error-message')?.textContent || 'Storybook error page')
       out.push(`error page: ${label(msg, 160)}`)
     }
-    for (const e of events.pageErrors) out.push(`page error: ${label(e, 160)}`)
-    for (const e of events.consoleErrors) out.push(`console error: ${label(e, 160)}`)
+    for (const e of events.pageErrors) out.push(`page threw: ${label(e, 160)}`)
     return out
+  },
+  // Console noise is its own rule: a story that logs an error did not necessarily fail to render
+  // (e.g. a fetch to /api/... that the static build cannot answer).
+  async 'console-error'({ events }) {
+    return events.consoleErrors.map((e) => label(e, 160))
   },
   async 'no-overlap'({ page }) {
     const items = await page.evaluate(collectTextBoxes)
@@ -276,6 +290,12 @@ function reportToGitHub(failures) {
   if (chunks.length > 9) console.log(`::error title=${escProp('Layout check')}::${escData(`${chunks.length - 9} more chunk(s) not annotated; see the job summary`)}`)
 }
 
+// Temporary: prints the entries as annotations so a baseline can be read back from CI.
+function emitBaseline(entries) {
+  const lines = entries.map((e) => `${e.story}|${e.width}|${e.rule}`)
+  for (let i = 0; i < lines.length; i += 400) console.log(`::notice title=baseline ${i / 400 + 1}::${escData(lines.slice(i, i + 400).join('\n'))}`)
+}
+
 async function main() {
   if (!fs.existsSync(path.join(STATIC_DIR, 'index.json'))) {
     console.error(`No Storybook build at ${STATIC_DIR}; run npm run build-storybook first.`)
@@ -288,7 +308,7 @@ async function main() {
   const browser = await chromium.launch()
   const context = await browser.newContext({ deviceScaleFactor: 1 })
   const jobs = stories.flatMap((story) => WIDTHS.map((width) => ({ story, width })))
-  const failures = []
+  let failures = []
   const optOuts = new Map()
   let next = 0
   const started = Date.now()
@@ -310,11 +330,32 @@ async function main() {
     for (const [k, reason] of [...optOuts].sort()) console.log(`  skip ${k}: ${reason}`)
   }
   failures.sort((a, b) => a.story.localeCompare(b.story) || b.width - a.width)
-  for (const f of failures) console.log(`FAIL ${f.story} @${f.width} [${f.rule}] ${f.msg}`)
+  // Self-test runs and partial runs are not compared against the baseline file in full.
+  const baseline = INJECT_OVERLAP || !fs.existsSync(BASELINE_FILE) ? [] : parseBaseline(fs.readFileSync(BASELINE_FILE, 'utf8'))
+  const complete = !FILTER
+  const { fresh, known, fixed, remaining } = compareBaseline(failures, baseline, { complete })
+  for (const f of fresh) console.log(`FAIL ${f.story} @${f.width} [${f.rule}] ${f.msg}`)
   const secs = ((Date.now() - started) / 1000).toFixed(1)
-  console.log(`${stories.length} stories x ${WIDTHS.length} widths checked in ${secs}s: ${failures.length} failure(s)`)
-  if (failures.length && process.env.GITHUB_ACTIONS) reportToGitHub(failures)
-  if (failures.length) {
+  console.log(`${stories.length} stories x ${WIDTHS.length} widths checked in ${secs}s: ${failures.length} failure(s), ${fresh.length} not in the baseline`)
+  console.log(`Baseline: ${remaining} of ${baseline.length} entries still fail (${known.length} failure(s) covered)`)
+  if (fixed.length) {
+    console.log(`${fixed.length} baseline entr${fixed.length === 1 ? 'y' : 'ies'} no longer fail; run \`npm run check:layout -- --update-baseline\` to remove them:`)
+    for (const e of fixed) console.log(`  fixed ${keyOf(e)}`)
+  }
+  if (UPDATE_BASELINE) {
+    if (!complete) {
+      console.error('--update-baseline needs a full run (no --filter)')
+      process.exit(2)
+    }
+    const next = updateBaseline(failures, baseline, { addNew: ADD_NEW, complete })
+    fs.writeFileSync(BASELINE_FILE, formatBaseline(next))
+    console.log(`Wrote ${path.relative(process.cwd(), BASELINE_FILE)}: ${next.length} entries (was ${baseline.length})`)
+    if (!ADD_NEW && fresh.length) console.log(`${fresh.length} new failure(s) were not added; fix them`)
+    process.exit(!ADD_NEW && fresh.length ? 1 : 0)
+  }
+  if (process.env.LAYOUT_CHECK_EMIT_BASELINE) emitBaseline(toEntries(failures))
+  if (fresh.length && process.env.GITHUB_ACTIONS) reportToGitHub(fresh)
+  if (fresh.length) {
     console.log(`Screenshots of failing stories: ${path.relative(process.cwd(), OUT_DIR)}/`)
     process.exit(1)
   }
