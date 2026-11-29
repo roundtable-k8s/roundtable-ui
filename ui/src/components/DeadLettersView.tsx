@@ -243,7 +243,7 @@ export function DeadLettersView({ entries, loading, error, onRetry, onLoadDetail
       ) : rows.length === 0 && error && entries.length === 0 ? null : rows.length === 0 ? (
         <EmptyState icon={Skull} title="No failed or lost tasks" sub="Tasks that fail or go missing show up here." />
       ) : (
-        <div className="bg-roundtable-slate border border-roundtable-steel rounded-xl overflow-x-auto">
+        <div className="relative bg-roundtable-slate border border-roundtable-steel rounded-xl overflow-x-auto">
           <table className="w-full text-sm" data-testid="dead-letters">
             <thead>
               <tr className="text-left text-gray-400 border-b border-roundtable-steel">
