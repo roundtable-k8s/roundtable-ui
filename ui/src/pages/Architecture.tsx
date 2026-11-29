@@ -130,7 +130,7 @@ export function ArchitecturePage() {
             >
               <div className="flex items-center gap-3 mb-3">
                 {comp.icon}
-                <h3 className="text-lg font-bold">{comp.label}</h3>
+                <h2 className="text-lg font-bold">{comp.label}</h2>
               </div>
               <p className="text-sm opacity-80 mb-3">{comp.description}</p>
               {comp.stats && (

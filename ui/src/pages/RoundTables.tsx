@@ -42,7 +42,7 @@ export function RoundTablesPage() {
                 <div className="p-5">
                   <div className="flex items-start justify-between mb-3">
                     <div>
-                      <h3 className="text-lg font-bold text-white">{rt.name}</h3>
+                      <h2 className="text-lg font-bold text-white">{rt.name}</h2>
                       <p className="text-xs text-gray-400">{rt.namespace}</p>
                     </div>
                     <div className="flex items-center gap-2 flex-wrap justify-end">
@@ -146,10 +146,10 @@ export function RoundTablesPage() {
                     {/* Policies */}
                     {rt.policies && (
                       <div>
-                        <h4 className="text-xs font-medium text-gray-400 mb-2 flex items-center gap-1.5">
+                        <h3 className="text-xs font-medium text-gray-400 mb-2 flex items-center gap-1.5">
                           <Settings className="w-3.5 h-3.5" />
                           Policies
-                        </h4>
+                        </h3>
                         <div className="bg-roundtable-navy rounded-lg p-3 space-y-1.5">
                           <div className="flex justify-between text-xs">
                             <span className="text-gray-400">Cost Budget</span>

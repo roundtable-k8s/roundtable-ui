@@ -16,7 +16,7 @@ import type { Chain, RoundTable } from '../../lib/types'
 import type { StubReply, StubRoutes } from '../storyFetch'
 import { galahadCard, patsyCard } from './cards'
 import { fanOutChain, prPipelineChain } from './chains'
-import { baseKnight, fullKnight, LONG_NAME } from './knightDrawer'
+import { baseKnight, fullKnight, LONG_NAME, runtimeStats, sessionStats } from './knightDrawer'
 
 /** Fixed "now" of every page story: 2026-11-27 09:00 UTC, so relative times never change. */
 export const PAGE_NOW = Date.parse('2026-11-27T09:00:00Z')
@@ -163,6 +163,16 @@ export function pageQueues() {
   ]
 }
 
+/** Session stats of one knight (`/api/fleet/<name>/session?type=stats`); offline knights have no session. */
+export function pageSessionStats(k: Knight) {
+  const online = k.status === 'online'
+  return {
+    knight: k.name, supported: online,
+    session: online ? { ...sessionStats, cost: Number(k.totalCost ?? 0) / 10 } : null,
+    runtime: { ...runtimeStats, activeTasks: online ? 1 : 0, model: k.model ?? runtimeStats.model },
+  }
+}
+
 /** Every endpoint part 1's pages request, answered with the fixture fleet. */
 export function loadedRoutes(): StubRoutes {
   return {
@@ -176,6 +186,9 @@ export function loadedRoutes(): StubRoutes {
     '/api/missions': () => ({ json: pageMissions() }),
     '/api/tasks': () => ({ json: pageTaskHistory() }),
     '/api/briefings': () => ({ json: pageBriefings }),
+    ...Object.fromEntries(pageKnights.map((k) => [`/api/fleet/${encodeURIComponent(k.name)}/session`, (url: string) => url.includes('type=stats')
+      ? { json: pageSessionStats(k) }
+      : { json: { entries: [] } }])),
     '/api/health': { json: { status: 'ok', kubernetes: 'ok', nats: 'ok' } },
     '/api/queues': () => ({ json: pageQueues() }),
     '/api/chat/knights': () => ({
