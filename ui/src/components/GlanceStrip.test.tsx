@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
-import { GlanceStrip } from './GlanceStrip'
+import { GlanceChips, GlanceStrip } from './GlanceStrip'
 import { apiGet } from '../lib/api'
 
 vi.mock('../lib/api', () => ({ apiGet: vi.fn() }))
@@ -69,5 +69,13 @@ describe('GlanceStrip', () => {
     mockApi(healthy)
     renderStrip(null)
     expect(await screen.findByText('Knights unknown')).toBeInTheDocument()
+  })
+
+  it('GlanceChips renders given items as tone-marked links without fetching', () => {
+    render(<MemoryRouter><GlanceChips items={[{ id: 'queues', label: '2 queues backed up', tone: 'warn', to: '/queues' }]} /></MemoryRouter>)
+    const link = screen.getByRole('link', { name: '2 queues backed up' })
+    expect(link).toHaveAttribute('href', '/queues')
+    expect(link).toHaveAttribute('data-tone', 'warn')
+    expect(apiGet).not.toHaveBeenCalled()
   })
 })

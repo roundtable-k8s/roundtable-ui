@@ -60,4 +60,12 @@ describe('TraceLink', () => {
     expect(await screen.findByRole('link', { name: /View trace/ })).toBeInTheDocument()
     expect(apiGet).toHaveBeenCalledTimes(2)
   })
+
+  it('prefers a template passed as a prop over the configured one', async () => {
+    vi.mocked(apiGet).mockResolvedValue({ traceUrlTemplate: 'https://t.example/trace/{traceId}' })
+    render(<TraceLink traceId={id} traceUrlTemplate="https://other.example/{traceId}" />)
+    expect(screen.getByRole('link', { name: /View trace/ })).toHaveAttribute('href', `https://other.example/${id}`)
+    await waitFor(() => expect(apiGet).toHaveBeenCalled())
+    expect(screen.getByRole('link', { name: /View trace/ })).toHaveAttribute('href', `https://other.example/${id}`)
+  })
 })

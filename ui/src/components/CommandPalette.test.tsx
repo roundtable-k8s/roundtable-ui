@@ -97,4 +97,15 @@ describe('CommandPalette', () => {
     await waitFor(() => expect(screen.getAllByRole('option')).toHaveLength(5))
     expect(apiGet).toHaveBeenCalledTimes(5)
   })
+
+  it('searches given sources without fetching and shows the given failures', async () => {
+    render(<MemoryRouter>
+      <CommandPalette onClose={() => {}} pages={pages} table="" sources={{ knights: [{ name: 'galahad' }] }} failed={['chains']} />
+    </MemoryRouter>)
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+    expect(screen.getByRole('alert')).toHaveTextContent('Could not load: chains')
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'gal' } })
+    expect(screen.getAllByRole('option')).toHaveLength(1)
+    expect(apiGet).not.toHaveBeenCalled()
+  })
 })
