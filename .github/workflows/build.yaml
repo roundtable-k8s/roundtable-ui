@@ -176,7 +176,7 @@ jobs:
         working-directory: ui
         run: |
           set +e
-          npm run --silent check:layout -- --inject-overlap --filter primitives-emptystate--title-only --out "$RUNNER_TEMP/selftest" > "$RUNNER_TEMP/selftest.log" 2>&1
+          env -u GITHUB_ACTIONS npm run --silent check:layout -- --inject-overlap --filter primitives-emptystate--title-only --out "$RUNNER_TEMP/selftest" > "$RUNNER_TEMP/selftest.log" 2>&1
           code=$?
           set -e
           cat "$RUNNER_TEMP/selftest.log"

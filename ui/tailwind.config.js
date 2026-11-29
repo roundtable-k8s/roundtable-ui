@@ -5,6 +5,10 @@ export default {
   theme: {
     extend: {
       colors: {
+        // Secondary text. Tailwind's gray-500 (#6b7280) is 3:1 on the slate
+        // panels; this keeps it dimmer than gray-400 but at 4.5:1 (WCAG AA)
+        // on slate-800, which the layout check's contrast rule requires.
+        gray: { 500: '#8b929e' },
         roundtable: {
           gold: '#D4AF37',
           crimson: '#DC143C',
