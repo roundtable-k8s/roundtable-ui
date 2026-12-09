@@ -132,7 +132,7 @@ type queueSampler struct {
 
 	mu       sync.RWMutex
 	knights  map[string]*knightHistory
-	seenEvts map[string]time.Time // event UID/count -> event time, for dedupe
+	seenEvts map[string]time.Time       // event UID/count -> event time, for dedupe
 	exported map[queueGaugeKey]struct{} // gauge series set last tick (#758);
 }
 
