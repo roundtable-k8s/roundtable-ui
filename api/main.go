@@ -342,6 +342,7 @@ type routerDeps struct {
 	sampler                           *queueSampler
 	gateway                           *gatewayClient
 	dispatchLimit                     *dispatchLimiter
+	history                           *historyClient // nil: PROMETHEUS_URL unset
 	// Connectivity checks for /api/health; nil reports the worst state.
 	k8sStatus, natsStatus func() string
 	// Middleware stack, outermost first. buildRouter installs it on the
@@ -471,6 +472,8 @@ func buildRouter(d routerDeps) *mux.Router {
 	api.HandleFunc("/queues/history", queuesHistoryHandler(d.sampler)).Methods("GET")
 
 	// Task endpoints
+	api.HandleFunc("/history", historyIndexHandler(d.history)).Methods("GET")
+	api.HandleFunc("/history/{query}", historyQueryHandler(d.history)).Methods("GET")
 	api.HandleFunc("/tables", tablesHandler(d.tables)).Methods("GET")
 	api.HandleFunc("/tasks", taskHistoryHandler(d.tables)).Methods("GET")
 
@@ -711,6 +714,7 @@ func main() {
 		cards: cards, tc: tc, sampler: sampler,
 		gateway:       newGatewayClientFromEnv(),
 		dispatchLimit: newDispatchLimiter(),
+		history:       newHistoryClientFromEnv(),
 		k8sStatus:     func() string { return k8sHealth(k8sAvailable(dynClient, k8sClient)) },
 		natsStatus:    func() string { return natsHealth(nc) },
 	}
