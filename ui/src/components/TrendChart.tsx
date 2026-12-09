@@ -59,10 +59,10 @@ export function TrendChart({ title, series, start, end, step, format, empty = 'N
         </span>
       </figcaption>
       {all.length === 0 ? (
-        <p className="text-xs text-gray-500 py-4 text-center border border-dashed border-roundtable-steel/50 rounded">{empty}</p>
+        <p className="text-xs text-gray-400 py-4 text-center border border-dashed border-roundtable-steel/50 rounded">{empty}</p>
       ) : (
         <div className="relative">
-          <div className="absolute left-0 top-0 text-[10px] text-gray-500 leading-none">{format(max)}</div>
+          <div className="absolute left-0 top-0 text-[10px] text-gray-400 leading-none">{format(max)}</div>
           <svg
             viewBox={`0 0 ${W} ${H}`}
             className="w-full h-24 overflow-visible"

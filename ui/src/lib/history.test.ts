@@ -33,6 +33,22 @@ describe('historyWindow', () => {
     expect(w.end).toBe(w.to)
     expect(w.end - w.start).toBeLessThanOrEqual(limits.maxRangeSeconds)
   })
+  it('90 days: the last bucket contains now after a spring-forward change (New York)', () => {
+    const prev = process.env.TZ
+    process.env.TZ = 'America/New_York'
+    try {
+      const n = new Date('2026-04-15T16:00:00Z').getTime() // 12:00 local, after the 2026-03-08 change
+      const w = historyWindow(d90, n, limits)
+      const nowSec = n / 1000
+      expect(w.to - w.step).toBeLessThanOrEqual(nowSec)
+      expect(w.to).toBeGreaterThan(nowSec)
+      expect((w.to - w.from) % w.step).toBe(0)
+      expect(w.end).toBe(w.to)
+    } finally {
+      if (prev === undefined) delete process.env.TZ
+      else process.env.TZ = prev
+    }
+  })
   it('24 hours: ends at the next step and spans exactly 24h of buckets', () => {
     const w = historyWindow(rangeOptions(limits)[0], now, limits)
     expect(w.to % 900).toBe(0)

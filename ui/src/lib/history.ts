@@ -98,8 +98,8 @@ export function localMidnight(nowMs: number, daysBack = 0): number {
  * step is included). The query then runs from `from + step` to `to`.
  *
  * Ranges of a day or less step by 15 minutes. Longer ranges start at local midnight (browser time zone)
- * and step by an hour (up to 7 days) or a day, so each day is a whole number of steps (#645); the day step
- * ends at the next local midnight. The step is raised if the limits would otherwise be exceeded, and the
+ * and step by an hour (up to 7 days) or a day, so each day is a whole number of steps (#645). `to` is the end of
+ * the step bucket that contains now (buckets are fixed-length, so after a DST change they drift off local midnight). The step is raised if the limits would otherwise be exceeded, and the
  * start is clamped to the server's maximum range (a DST change can make 90 calendar days longer than 90 * 24h).
  */
 export function historyWindow(range: RangeOption, nowMs: number, limits?: HistoryLimits | null): HistoryWindow {
@@ -115,7 +115,7 @@ export function historyWindow(range: RangeOption, nowMs: number, limits?: Histor
       from = to - range.seconds
     } else {
       from = localMidnight(nowMs, days - 1)
-      to = step === DAY ? localMidnight(nowMs, -1) : from + (Math.floor((nowSec - from) / step) + 1) * step
+      to = from + (Math.floor((nowSec - from) / step) + 1) * step
     }
     let start = from + step
     if (limits && to - start > limits.maxRangeSeconds) {
