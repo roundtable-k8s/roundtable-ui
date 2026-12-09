@@ -35,6 +35,7 @@ const (
 	historyMaxRange     = 90 * 24 * time.Hour
 	historyDefaultRange = 24 * time.Hour
 	historyMinStep      = 15 * time.Second
+	historyMaxStep      = 7 * 24 * time.Hour // also the increase() window
 	historyMaxPoints    = 1000
 	historyMaxBody      = 8 << 20
 	historyTimeout      = 10 * time.Second
@@ -56,8 +57,8 @@ var (
 	}, []string{"query", "reason"})
 )
 
-// historySeries is one named expression of a query; Label, when set, becomes
-// the value of the series label "quantile".
+// historySeries is one expression of a query; Quantile, when set, becomes the
+// value of the series label "quantile".
 type historySeries struct {
 	Quantile string
 	Expr     string // %s placeholders: selector, window
@@ -76,9 +77,9 @@ type historyQuery struct {
 // resets, and a step without samples yields no point.
 var historyQueries = []historyQuery{
 	{
-		Name: "cost", Unit: "usd", Description: "LLM cost per knight per step",
+		Name: "cost", Unit: "usd", Description: "LLM cost per table and knight per step",
 		Metrics: []string{"roundtable_knight_llm_cost_usd_total"},
-		Series:  []historySeries{{"", `sum by (knight) (increase(roundtable_knight_llm_cost_usd_total{%[1]s}[%[2]s]))`}},
+		Series:  []historySeries{{"", `sum by (table, knight) (increase(roundtable_knight_llm_cost_usd_total{%[1]s}[%[2]s]))`}},
 	},
 	{
 		Name: "tokens", Unit: "tokens", Description: "LLM tokens per type per step",
@@ -152,9 +153,12 @@ type promResponse struct {
 	} `json:"data"`
 }
 
-// get performs a bounded GET against the Prometheus API. Upstream text is
+// getBody performs a bounded GET against the Prometheus API. Upstream text is
 // logged, never returned to the caller.
-func (c *historyClient) get(ctx context.Context, path string, q url.Values) (*promResponse, error) {
+//
+// budget is the number of response bytes the whole request may still read; it
+// is decremented by each call so the cap holds per request, not per call.
+func (c *historyClient) getBody(ctx context.Context, path string, q url.Values, budget *int) ([]byte, error) {
 	ctx, cancel := context.WithTimeout(ctx, c.timeout)
 	defer cancel()
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.base+path+"?"+q.Encode(), nil)
@@ -170,19 +174,28 @@ func (c *historyClient) get(ctx context.Context, path string, q url.Values) (*pr
 		return nil, &historyErr{http.StatusBadGateway, "Prometheus is unreachable", "upstream"}
 	}
 	defer resp.Body.Close()
-	body, err := io.ReadAll(io.LimitReader(resp.Body, historyMaxBody+1))
+	body, err := io.ReadAll(io.LimitReader(resp.Body, int64(*budget)+1))
 	if err != nil {
 		if errors.Is(err, context.DeadlineExceeded) {
 			return nil, &historyErr{http.StatusGatewayTimeout, "Prometheus timed out", "timeout"}
 		}
 		return nil, &historyErr{http.StatusBadGateway, "Prometheus response could not be read", "upstream"}
 	}
-	if len(body) > historyMaxBody {
+	if len(body) > *budget {
 		return nil, &historyErr{http.StatusBadGateway, "Prometheus response is too large; use a shorter range or a larger step", "too_large"}
 	}
 	if resp.StatusCode != http.StatusOK {
 		slog.Warn("history: prometheus status", "status", resp.StatusCode)
 		return nil, &historyErr{http.StatusBadGateway, "Prometheus answered an error", "upstream"}
+	}
+	*budget -= len(body)
+	return body, nil
+}
+
+func (c *historyClient) get(ctx context.Context, path string, q url.Values, budget *int) (*promResponse, error) {
+	body, err := c.getBody(ctx, path, q, budget)
+	if err != nil {
+		return nil, err
 	}
 	var pr promResponse
 	if err := json.Unmarshal(body, &pr); err != nil || pr.Status != "success" {
@@ -291,6 +304,9 @@ func parseHistoryParams(r *http.Request, now time.Time) (historyParams, string) 
 	if p.step < historyMinStep {
 		return p, "step is shorter than 15s"
 	}
+	if p.step > historyMaxStep {
+		return p, "step is longer than 7 days"
+	}
 	if int(rng/p.step)+1 > historyMaxPoints {
 		return p, fmt.Sprintf("range and step give more than %d points; use a larger step", historyMaxPoints)
 	}
@@ -308,13 +324,14 @@ func (c *historyClient) rangeSeries(ctx context.Context, hq *historyQuery, p his
 	sel := historySelector(p.table, p.knight)
 	window := strconv.FormatInt(int64(p.step/time.Second), 10) + "s"
 	out := []historySeriesOut{}
+	budget := historyMaxBody
 	for _, s := range hq.Series {
 		v := url.Values{}
 		v.Set("query", fmt.Sprintf(s.Expr, sel, window))
 		v.Set("start", strconv.FormatInt(p.start.Unix(), 10))
 		v.Set("end", strconv.FormatInt(p.end.Unix(), 10))
 		v.Set("step", strconv.FormatInt(int64(p.step/time.Second), 10))
-		pr, err := c.get(ctx, "/api/v1/query_range", v)
+		pr, err := c.get(ctx, "/api/v1/query_range", v, &budget)
 		if err != nil {
 			return nil, err
 		}
@@ -372,7 +389,10 @@ func historyQueryHandler(c *historyClient) http.HandlerFunc {
 			historyFail(w, label, http.StatusBadRequest, "bad_request", msg)
 			return
 		}
-		series, err := c.rangeSeries(r.Context(), hq, p)
+		// One deadline for the whole request, however many calls it makes.
+		ctx, cancel := context.WithTimeout(r.Context(), c.timeout)
+		defer cancel()
+		series, err := c.rangeSeries(ctx, hq, p)
 		if err != nil {
 			var he *historyErr
 			errors.As(err, &he)
@@ -401,7 +421,8 @@ type historyIndexEntry struct {
 // reach asks Prometheus for its oldest stored sample; ok is false when the
 // server does not report it.
 func (c *historyClient) reach(ctx context.Context) (time.Time, bool) {
-	pr, err := c.get(ctx, "/api/v1/query", url.Values{"query": {"min(prometheus_tsdb_lowest_timestamp_seconds)"}})
+	budget := historyMaxBody
+	pr, err := c.get(ctx, "/api/v1/query", url.Values{"query": {"min(prometheus_tsdb_lowest_timestamp_seconds)"}}, &budget)
 	if err != nil || len(pr.Data.Result) == 0 {
 		return time.Time{}, false
 	}
@@ -416,21 +437,34 @@ func (c *historyClient) reach(ctx context.Context) (time.Time, bool) {
 	return time.Unix(int64(f), 0).UTC(), true
 }
 
-// present returns the set of the metric names that have at least one series,
-// or nil when the server could not say.
-func (c *historyClient) present(ctx context.Context) map[string]bool {
+// present returns the set of the metric names that have a series anywhere in
+// the last historyMaxRange, or nil when the server could not say. It looks
+// back over time on purpose: an instant query would drop a metric as soon as
+// every knight pod scaled to zero, hiding charts that still have history.
+func (c *historyClient) present(ctx context.Context, now time.Time) map[string]bool {
 	var names []string
 	for _, q := range historyQueries {
 		names = append(names, q.Metrics...)
 	}
-	expr := `count by (__name__) ({__name__=~"` + strings.Join(names, "|") + `"})`
-	pr, err := c.get(ctx, "/api/v1/query", url.Values{"query": {expr}})
+	v := url.Values{}
+	v.Add("match[]", `{__name__=~"`+strings.Join(names, "|")+`"}`)
+	v.Set("start", strconv.FormatInt(now.Add(-historyMaxRange).Unix(), 10))
+	v.Set("end", strconv.FormatInt(now.Unix(), 10))
+	budget := historyMaxBody
+	body, err := c.getBody(ctx, "/api/v1/label/__name__/values", v, &budget)
 	if err != nil {
 		return nil
 	}
+	var lv struct {
+		Status string   `json:"status"`
+		Data   []string `json:"data"`
+	}
+	if json.Unmarshal(body, &lv) != nil || lv.Status != "success" {
+		return nil
+	}
 	set := map[string]bool{}
-	for _, res := range pr.Data.Result {
-		set[res.Metric["__name__"]] = true
+	for _, n := range lv.Data {
+		set[n] = true
 	}
 	return set
 }
@@ -450,7 +484,7 @@ func historyIndexHandler(c *historyClient) http.HandlerFunc {
 		)
 		wg.Add(2)
 		go func() { defer wg.Done(); oldest, known = c.reach(r.Context()) }()
-		go func() { defer wg.Done(); present = c.present(r.Context()) }()
+		go func() { defer wg.Done(); present = c.present(r.Context(), time.Now()) }()
 		wg.Wait()
 
 		entries := make([]historyIndexEntry, 0, len(historyQueries))
@@ -470,6 +504,7 @@ func historyIndexHandler(c *historyClient) http.HandlerFunc {
 			"limits": map[string]any{
 				"maxRangeSeconds": int64(historyMaxRange / time.Second),
 				"minStepSeconds":  int64(historyMinStep / time.Second),
+				"maxStepSeconds":  int64(historyMaxStep / time.Second),
 				"maxPoints":       historyMaxPoints,
 			},
 			"reach": "unknown", "oldestSample": nil,

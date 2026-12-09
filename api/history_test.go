@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"strconv"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -157,13 +158,14 @@ func TestHistoryUnreachableTimeoutAndSize(t *testing.T) {
 }
 
 func TestHistoryIndex(t *testing.T) {
+	var labelQuery url.Values
 	c := fakeProm(t, func(w http.ResponseWriter, r *http.Request) {
-		q := r.URL.Query().Get("query")
-		if strings.Contains(q, "prometheus_tsdb_lowest") {
-			w.Write([]byte(`{"status":"success","data":{"resultType":"vector","result":[{"metric":{},"value":[1700000000,"1690000000"]}]}}`))
+		if r.URL.Path == "/api/v1/label/__name__/values" {
+			labelQuery = r.URL.Query()
+			w.Write([]byte(`{"status":"success","data":["roundtable_knight_tasks_total"]}`))
 			return
 		}
-		w.Write([]byte(`{"status":"success","data":{"resultType":"vector","result":[{"metric":{"__name__":"roundtable_knight_tasks_total"},"value":[1,"3"]}]}}`))
+		w.Write([]byte(`{"status":"success","data":{"resultType":"vector","result":[{"metric":{},"value":[1700000000,"1690000000"]}]}}`))
 	})
 	w := historyGet(t, historyRouter(c), "/api/history")
 	var out struct {
@@ -181,6 +183,42 @@ func TestHistoryIndex(t *testing.T) {
 		if q.Available == nil || *q.Available != (q.Name == "tasks") {
 			t.Errorf("%s available = %v", q.Name, q.Available)
 		}
+	}
+	// Availability must look back over time, so an idle fleet keeps its charts.
+	start, _ := strconv.ParseInt(labelQuery.Get("start"), 10, 64)
+	end, _ := strconv.ParseInt(labelQuery.Get("end"), 10, 64)
+	if end-start != int64(historyMaxRange/time.Second) {
+		t.Errorf("availability window = %ds, want %ds", end-start, int64(historyMaxRange/time.Second))
+	}
+}
+
+func TestHistoryCostKeepsTablesApart(t *testing.T) {
+	var expr string
+	c := fakeProm(t, func(w http.ResponseWriter, r *http.Request) {
+		expr = r.URL.Query().Get("query")
+		w.Write([]byte(promMatrix))
+	})
+	historyGet(t, historyRouter(c), "/api/history/cost")
+	if !strings.Contains(expr, "sum by (table, knight)") {
+		t.Errorf("cost expr = %s", expr)
+	}
+}
+
+func TestHistoryStepUpperLimit(t *testing.T) {
+	c := fakeProm(t, func(w http.ResponseWriter, r *http.Request) { w.Write([]byte(promMatrix)) })
+	if w := historyGet(t, historyRouter(c), "/api/history/cost?step=100000000"); w.Code != 400 {
+		t.Errorf("huge step: %d", w.Code)
+	}
+}
+
+func TestHistoryBodyBudgetIsPerRequest(t *testing.T) {
+	// Two calls (duration p50 and p95), each under the cap but over it together.
+	pad := strings.Repeat(" ", historyMaxBody*3/5)
+	c := fakeProm(t, func(w http.ResponseWriter, r *http.Request) {
+		w.Write([]byte(promMatrix[:len(promMatrix)-1] + pad + "}"))
+	})
+	if w := historyGet(t, historyRouter(c), "/api/history/duration"); w.Code != 502 || !strings.Contains(w.Body.String(), "too large") {
+		t.Errorf("%d %s", w.Code, w.Body)
 	}
 }
 

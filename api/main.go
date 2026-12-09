@@ -471,9 +471,11 @@ func buildRouter(d routerDeps) *mux.Router {
 	api.HandleFunc("/fleet/{knight}/queue/history", knightQueueHistoryHandler(d.sampler)).Methods("GET")
 	api.HandleFunc("/queues/history", queuesHistoryHandler(d.sampler)).Methods("GET")
 
-	// Task endpoints
+	// Metric history (Prometheus)
 	api.HandleFunc("/history", historyIndexHandler(d.history)).Methods("GET")
 	api.HandleFunc("/history/{query}", historyQueryHandler(d.history)).Methods("GET")
+
+	// Task endpoints
 	api.HandleFunc("/tables", tablesHandler(d.tables)).Methods("GET")
 	api.HandleFunc("/tasks", taskHistoryHandler(d.tables)).Methods("GET")
 

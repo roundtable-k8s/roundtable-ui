@@ -407,7 +407,7 @@ The dashboard exposes a comprehensive REST API:
 
 ### Metric History
 - `GET /api/history` — The named history queries (`cost`, `tokens`, `tasks`, `duration`, `queue-wait`) with `available` (`null` when Prometheus could not say), the limits, and `reach`/`oldestSample` (`"unknown"`/`null` when Prometheus does not report its oldest sample). 503 when `PROMETHEUS_URL` is unset
-- `GET /api/history/{query}` — Range query for one named query; the browser never sends PromQL. Params: `start`, `end` (RFC 3339 or unix seconds; default the last 24h), `step` (seconds or a duration, at least 15s; default about 120 points), `table`, `knight` (letters, digits, `.`, `_`, `-`; else 400). Range at most 90 days and at most 1000 points (else 400), 10s timeout (504), 8 MiB response cap (502). Counters use `increase()` over the step; a step with no samples has no point. Counted in `roundtable_ui_history_requests_total` and `roundtable_ui_history_failures_total`
+- `GET /api/history/{query}` — Range query for one named query; the browser never sends PromQL. Params: `start`, `end` (RFC 3339 or unix seconds; default the last 24h), `step` (seconds or a duration, 15s to 7 days; default about 120 points), `table`, `knight` (letters, digits, `.`, `_`, `-`; else 400). Range at most 90 days and at most 1000 points (else 400), 10s timeout and 8 MiB response cap for the whole request (504, 502). Counters use `increase()` over the step; a step with no samples has no point. Counted in `roundtable_ui_history_requests_total` and `roundtable_ui_history_failures_total`
 
 ### Task Dispatch
 - `GET /api/tables` — Tables covered by the dashboard (`{"tables": [{name, prefix, tasksStream, resultsStream}]}`)
