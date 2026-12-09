@@ -72,25 +72,14 @@ type historyQuery struct {
 	Series      []historySeries
 }
 
+// Cost, tokens and task counts are not here: increase() over counters in
+// knight pods undercounts knights that scale to zero (#763). They come from
+// the gateway's records instead (#764).
+//
 // In every expression, %[1]s is the label selector and %[2]s the window (the
 // step), so increase() over a step is a per-step total that survives counter
 // resets, and a step without samples yields no point.
 var historyQueries = []historyQuery{
-	{
-		Name: "cost", Unit: "usd", Description: "LLM cost per table and knight per step",
-		Metrics: []string{"roundtable_knight_llm_cost_usd_total"},
-		Series:  []historySeries{{"", `sum by (table, knight) (increase(roundtable_knight_llm_cost_usd_total{%[1]s}[%[2]s]))`}},
-	},
-	{
-		Name: "tokens", Unit: "tokens", Description: "LLM tokens per type per step",
-		Metrics: []string{"roundtable_knight_llm_tokens_total"},
-		Series:  []historySeries{{"", `sum by (type) (increase(roundtable_knight_llm_tokens_total{%[1]s}[%[2]s]))`}},
-	},
-	{
-		Name: "tasks", Unit: "tasks", Description: "Tasks by outcome per step",
-		Metrics: []string{"roundtable_knight_tasks_total"},
-		Series:  []historySeries{{"", `sum by (status) (increase(roundtable_knight_tasks_total{%[1]s}[%[2]s]))`}},
-	},
 	{
 		Name: "duration", Unit: "seconds", Description: "Task duration p50 and p95",
 		Metrics: []string{"roundtable_knight_task_duration_seconds_bucket"},
