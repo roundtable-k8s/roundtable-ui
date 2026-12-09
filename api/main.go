@@ -473,6 +473,8 @@ func buildRouter(d routerDeps) *mux.Router {
 
 	// Metric history (Prometheus)
 	api.HandleFunc("/history", historyIndexHandler(d.history)).Methods("GET")
+	// Registered before /history/{query}, which would otherwise take "events".
+	api.HandleFunc("/history/events", historyEventsHandler(d.gateway)).Methods("GET")
 	api.HandleFunc("/history/{query}", historyQueryHandler(d.history)).Methods("GET")
 
 	// Task endpoints

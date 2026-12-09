@@ -50,7 +50,6 @@ func TestHistoryQueryNoPromQLInjection(t *testing.T) {
 	bad := []string{
 		"/api/history/" + url.PathEscape("up"),
 		"/api/history/" + url.PathEscape("sum(up)"),
-		"/api/history/events", // reserved for #761
 		"/api/history/duration?table=" + url.QueryEscape(`x"} or vector(1) #`),
 		"/api/history/duration?table=" + url.QueryEscape("a{b}"),
 		"/api/history/duration?knight=" + url.QueryEscape(`x",table=~".*`),
