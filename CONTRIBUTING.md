@@ -89,6 +89,18 @@ rest).
 - A primitive with behaviour (it opens, closes, toggles, moves focus, copies, or calls a handler) has a story with a `play` function (from `@storybook/test`) that checks it, e.g. Escape closes a dialog and focus returns to the trigger, or a disabled button does not call `onClick`. Pass handlers as `fn()` in the story's `args` and assert on them. The smoke test renders each story, checks the story rules on that first render, then runs its `play`, so a broken interaction fails `npm test` with the story's name.
 - Pages do not restyle a primitive with ad hoc classes; extend the primitive instead.
 - `npm run build-storybook` runs in CI, so a broken story fails the pull request.
+- The Interactions panel (`@storybook/addon-interactions`) shows the steps and result of a story's `play` function in the browser.
+
+The catalogue is also published as a static image, `ghcr.io/roundtable-k8s/roundtable-ui-storybook`
+(`Dockerfile.storybook`, pushed from `main` with the commit SHA and `latest` tags). It serves
+Storybook at `/` and the Vitest HTML report at `/tests/` on port 8080, runs as a non-root user and
+writes nothing, so it works with a read-only root filesystem. `GET /health` answers 200 for probes.
+A failing test fails the image build. To try it locally:
+
+```bash
+docker build -f Dockerfile.storybook -t roundtable-ui-storybook .
+docker run --rm --read-only -p 8080:8080 roundtable-ui-storybook
+```
 
 `npm run lint` checks `src/pages`, `src/components`, `src/hooks` and `src/lib`. It applies the
 `eslint-plugin-jsx-a11y` recommended rules to components and pages and the
