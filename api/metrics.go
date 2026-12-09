@@ -154,3 +154,68 @@ func logAccess(r *http.Request, route string, status int, elapsed time.Duration,
 		slog.Float64("duration_ms", float64(elapsed)/float64(time.Millisecond)),
 	)
 }
+
+// Queue and scaling gauges (#758). They are set in the queue sampler tick, so
+// they hold the sample of the last 15s tick; Prometheus scrapes once a minute
+// by default and sees about every fourth sample.
+const queueGaugeNote = " Set by the 15s queue sampler; a 1m scrape sees about every fourth sample."
+
+var queueGaugeLabels = []string{"knight", "table"}
+
+var (
+	queuePendingGauge = promauto.NewGaugeVec(prometheus.GaugeOpts{
+		Name: "roundtable_ui_queue_pending",
+		Help: "Messages in the knight's JetStream consumer not yet delivered. Absent while the consumer cannot be read." + queueGaugeNote,
+	}, queueGaugeLabels)
+	queueAckPendingGauge = promauto.NewGaugeVec(prometheus.GaugeOpts{
+		Name: "roundtable_ui_queue_ack_pending",
+		Help: "Messages delivered to the knight but not yet acknowledged. Absent while the consumer cannot be read." + queueGaugeNote,
+	}, queueGaugeLabels)
+	queueRedeliveredGauge = promauto.NewGaugeVec(prometheus.GaugeOpts{
+		Name: "roundtable_ui_queue_redelivered",
+		Help: "Messages of the knight's consumer that were redelivered. Absent while the consumer cannot be read." + queueGaugeNote,
+	}, queueGaugeLabels)
+	knightReplicasGauge = promauto.NewGaugeVec(prometheus.GaugeOpts{
+		Name: "roundtable_ui_knight_replicas",
+		Help: "Replicas of the knight (Knight status.replicas)." + queueGaugeNote,
+	}, queueGaugeLabels)
+	knightReadyReplicasGauge = promauto.NewGaugeVec(prometheus.GaugeOpts{
+		Name: "roundtable_ui_knight_ready_replicas",
+		Help: "Ready replicas of the knight (Knight status.readyReplicas)." + queueGaugeNote,
+	}, queueGaugeLabels)
+)
+
+// queueGaugeKey identifies the series of one knight.
+type queueGaugeKey struct{ knight, table string }
+
+// exportQueueGauges sets the gauges for this tick's samples and deletes the
+// series of knights (or tables) that were exported before but are gone now.
+// A queue value that could not be read is removed rather than left stale.
+func (s *queueSampler) exportQueueGauges(samples map[string]queueSample, tables map[string]string) {
+	cur := make(map[queueGaugeKey]struct{}, len(samples))
+	for name, smp := range samples {
+		k := queueGaugeKey{name, tables[name]}
+		cur[k] = struct{}{}
+		setOrDelete(queuePendingGauge, k, smp.Pending != nil, func() float64 { return float64(*smp.Pending) })
+		setOrDelete(queueAckPendingGauge, k, smp.AckPending != nil, func() float64 { return float64(*smp.AckPending) })
+		setOrDelete(queueRedeliveredGauge, k, smp.Redelivered != nil, func() float64 { return float64(*smp.Redelivered) })
+		knightReplicasGauge.WithLabelValues(k.knight, k.table).Set(float64(smp.Replicas))
+		knightReadyReplicasGauge.WithLabelValues(k.knight, k.table).Set(float64(smp.ReadyReplicas))
+	}
+	for k := range s.exported {
+		if _, ok := cur[k]; !ok {
+			for _, g := range []*prometheus.GaugeVec{queuePendingGauge, queueAckPendingGauge, queueRedeliveredGauge, knightReplicasGauge, knightReadyReplicasGauge} {
+				g.DeleteLabelValues(k.knight, k.table)
+			}
+		}
+	}
+	s.exported = cur
+}
+
+func setOrDelete(g *prometheus.GaugeVec, k queueGaugeKey, ok bool, v func() float64) {
+	if ok {
+		g.WithLabelValues(k.knight, k.table).Set(v())
+		return
+	}
+	g.DeleteLabelValues(k.knight, k.table)
+}
