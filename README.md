@@ -267,6 +267,7 @@ The dashboard API server is configured via environment variables:
 | `FLEET_STREAM` | Results stream for the `FLEET_PREFIX` table (overrides its `spec.nats.resultsStream`) | unset (`fleet_a_results` fallback) |
 | `CARDS_KV_BUCKET` | NATS KV bucket holding the knight agent cards (key `<table>.<knight>`). Read only: the dashboard never creates it, a missing bucket means no cards | `roundtable-cards` |
 | `GRAFANA_QUEUE_URL` | Optional long-term queue history link returned by the queue history endpoints; `{knight}` is replaced by the knight name | _(unset)_ |
+| `PROMETHEUS_URL` | Base URL of a Prometheus server that scrapes the knights; `GET /api/history` and `GET /api/history/{query}` read metric history from it (unset = both answer 503 and the UI hides history charts) | _(unset)_ |
 | `VAULT_PATH` | Path to mounted Obsidian vault | `/vault` |
 | `BRIEFINGS_DIRS` | Comma-separated vault-relative directories scanned for briefings (absolute and `..` entries are ignored; missing directories are skipped) | `Briefings/Daily,Agents/Briefings` |
 | `GATEWAY_URL` | Base URL of the roundtable gateway; dispatch, run-now and the Failed & lost page (dead letters, retry) go through it (unset = those endpoints return 503) | _(unset)_ |
@@ -403,6 +404,10 @@ The dashboard exposes a comprehensive REST API:
   ]}
   ```
   `card` is the raw card JSON (schema: roundtable `docs/agent-cards.md`). `live`/`stats` come from `$SRV.STATS.roundtable-knight` (all replies within 500 ms, matched on the service's `table` and `knight` metadata, cached 10 s); `stats` is the latest STATS reply, `null` when the knight is not live. With several pods the most recently started one is used.
+
+### Metric History
+- `GET /api/history` — The named history queries (`cost`, `tokens`, `tasks`, `duration`, `queue-wait`) with `available` (`null` when Prometheus could not say), the limits, and `reach`/`oldestSample` (`"unknown"`/`null` when Prometheus does not report its oldest sample). 503 when `PROMETHEUS_URL` is unset
+- `GET /api/history/{query}` — Range query for one named query; the browser never sends PromQL. Params: `start`, `end` (RFC 3339 or unix seconds; default the last 24h), `step` (seconds or a duration, 15s to 7 days; default about 120 points), `table`, `knight` (letters, digits, `.`, `_`, `-`; else 400). Range at most 90 days and at most 1000 points (else 400), 10s timeout and 8 MiB response cap for the whole request (504, 502). Counters use `increase()` over the step; a step with no samples has no point. Counted in `roundtable_ui_history_requests_total` and `roundtable_ui_history_failures_total`
 
 ### Task Dispatch
 - `GET /api/tables` — Tables covered by the dashboard (`{"tables": [{name, prefix, tasksStream, resultsStream}]}`)
