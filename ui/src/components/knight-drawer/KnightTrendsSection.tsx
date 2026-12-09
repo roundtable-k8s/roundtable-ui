@@ -36,11 +36,11 @@ export function KnightTrendsSection({ knight, now = Date.now() }: { knight: Knig
       </div>
       <div className="space-y-4">
         {showDuration && (
-          <TrendChart title="Task duration" series={quantileSeries(duration.data)} start={win.start} end={win.end} step={win.step} format={fmt}
+          <TrendChart title="Task duration" series={quantileSeries(duration.data)} start={win.from} end={win.to} step={win.step} format={fmt}
             empty={duration.loading ? 'Loading…' : duration.error ? 'Could not load this chart' : 'No data in this range'} />
         )}
         {showWait && (
-          <TrendChart title="Queue wait" series={quantileSeries(wait.data)} start={win.start} end={win.end} step={win.step} format={fmt}
+          <TrendChart title="Queue wait" series={quantileSeries(wait.data)} start={win.from} end={win.to} step={win.step} format={fmt}
             empty={wait.loading ? 'Loading…' : wait.error ? 'Could not load this chart' : 'No data in this range'} />
         )}
       </div>

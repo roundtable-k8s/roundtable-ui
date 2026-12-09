@@ -15,23 +15,37 @@ describe('rangeOptions', () => {
 describe('historyWindow', () => {
   const now = new Date(2026, 2, 5, 14, 37, 20).getTime() // local time
   const [, d7, d90] = rangeOptions(limits)
-  it('starts multi-day ranges at local midnight and steps whole hours', () => {
+  const mid = (daysBack: number) => new Date(2026, 2, 5 - daysBack).getTime() / 1000
+  it('7 days: first bucket is local midnight 6 days ago, last bucket is the current hour', () => {
     const w = historyWindow(d7, now, limits)
-    expect(w.start).toBe(new Date(2026, 2, 5 - 6).getTime() / 1000)
+    expect(w.from).toBe(mid(6))
     expect(w.step).toBe(3600)
-    expect(new Date(w.start * 1000).getHours()).toBe(0)
+    expect(w.start).toBe(w.from + 3600) // the first point totals the first bucket
+    expect(w.to).toBeGreaterThan(now / 1000) // includes the current partial hour
+    expect(w.to - now / 1000).toBeLessThanOrEqual(3600)
+    expect((w.to - w.from) % 3600).toBe(0)
   })
-  it('steps long ranges by a day within the point limit', () => {
+  it('90 days: one bucket per calendar day, ending at the next local midnight', () => {
     const w = historyWindow(d90, now, limits)
     expect(w.step).toBe(86400)
-    expect(new Date(w.start * 1000).getHours()).toBe(0)
-    expect((w.end - w.start) / w.step + 1).toBeLessThanOrEqual(1000)
+    expect(w.from).toBe(new Date(2026, 2, 5 - 89).getTime() / 1000)
+    expect(w.to).toBe(new Date(2026, 2, 6).getTime() / 1000) // today's bucket is the last
+    expect(w.end).toBe(w.to)
+    expect(w.end - w.start).toBeLessThanOrEqual(limits.maxRangeSeconds)
   })
-  it('floors end to the minute and aligns 24h to the step', () => {
+  it('24 hours: ends at the next step and spans exactly 24h of buckets', () => {
     const w = historyWindow(rangeOptions(limits)[0], now, limits)
-    expect(w.end % 60).toBe(0)
-    expect(w.start % w.step).toBe(0)
-    expect(w.end - w.start).toBeGreaterThanOrEqual(86400)
+    expect(w.to % 900).toBe(0)
+    expect(w.to).toBeGreaterThan(now / 1000)
+    expect(w.to - w.from).toBe(86400)
+    expect(w.start).toBe(w.from + 900)
+  })
+  it('clamps to the server maximum when a DST change makes the range longer', () => {
+    // Pretend the server's limit is a little under the calendar window (as after a fall-back change).
+    const tight = { ...limits, maxRangeSeconds: 89 * 86400 + 23 * 3600 }
+    const w = historyWindow(d90, now, tight)
+    expect(w.end - w.start).toBeLessThanOrEqual(tight.maxRangeSeconds)
+    expect(w.from).toBe(w.start - w.step)
   })
 })
 
@@ -56,6 +70,12 @@ describe('queryListed', () => {
 })
 
 describe('quantileSeries', () => {
+  it('draws each point at the start of its bucket (the server totals the step before t)', () => {
+    const s = quantileSeries({ query: 'duration', unit: 'seconds', start: 0, end: 0, step: 86400, series: [
+      { labels: { quantile: '0.5' }, points: [{ t: 172800, v: 1 }] },
+    ] })
+    expect(s[0].points).toEqual([{ t: 86400, v: 1 }])
+  })
   it('labels p50 and p95 and drops empty series', () => {
     const s = quantileSeries({ query: 'duration', unit: 'seconds', start: 0, end: 1, step: 1, series: [
       { labels: { quantile: '0.95' }, points: [{ t: 1, v: 2 }] },
