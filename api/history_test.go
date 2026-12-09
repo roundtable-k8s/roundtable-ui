@@ -35,7 +35,7 @@ const promMatrix = `{"status":"success","data":{"resultType":"matrix","result":[
 
 func TestHistoryNotConfigured(t *testing.T) {
 	h := historyRouter(nil)
-	for _, p := range []string{"/api/history", "/api/history/cost"} {
+	for _, p := range []string{"/api/history", "/api/history/duration"} {
 		w := historyGet(t, h, p)
 		if w.Code != 503 || !strings.Contains(w.Body.String(), "not configured") {
 			t.Errorf("%s: %d %s", p, w.Code, w.Body)
@@ -51,10 +51,10 @@ func TestHistoryQueryNoPromQLInjection(t *testing.T) {
 		"/api/history/" + url.PathEscape("up"),
 		"/api/history/" + url.PathEscape("sum(up)"),
 		"/api/history/events", // reserved for #761
-		"/api/history/cost?table=" + url.QueryEscape(`x"} or vector(1) #`),
-		"/api/history/cost?table=" + url.QueryEscape("a{b}"),
-		"/api/history/cost?knight=" + url.QueryEscape(`x",table=~".*`),
-		"/api/history/cost?knight=" + url.QueryEscape("up or vector(1)"),
+		"/api/history/duration?table=" + url.QueryEscape(`x"} or vector(1) #`),
+		"/api/history/duration?table=" + url.QueryEscape("a{b}"),
+		"/api/history/duration?knight=" + url.QueryEscape(`x",table=~".*`),
+		"/api/history/duration?knight=" + url.QueryEscape("up or vector(1)"),
 	}
 	for _, p := range bad {
 		if w := historyGet(t, h, p); w.Code != 400 && w.Code != 404 {
@@ -97,7 +97,7 @@ func TestHistoryEmptyResult(t *testing.T) {
 	c := fakeProm(t, func(w http.ResponseWriter, r *http.Request) {
 		w.Write([]byte(`{"status":"success","data":{"resultType":"matrix","result":[]}}`))
 	})
-	w := historyGet(t, historyRouter(c), "/api/history/tasks")
+	w := historyGet(t, historyRouter(c), "/api/history/queue-wait")
 	if w.Code != 200 || !strings.Contains(w.Body.String(), `"series":[]`) {
 		t.Errorf("%d %s", w.Code, w.Body)
 	}
@@ -107,18 +107,18 @@ func TestHistoryLimits(t *testing.T) {
 	c := fakeProm(t, func(w http.ResponseWriter, r *http.Request) { w.Write([]byte(promMatrix)) })
 	h := historyRouter(c)
 	for name, p := range map[string]string{
-		"range too long": "/api/history/cost?start=1600000000&end=1700000000&step=86400",
-		"too many pts":   "/api/history/cost?start=1700000000&end=1700864000&step=60",
-		"step too small": "/api/history/cost?start=1700000000&end=1700000600&step=5",
-		"start>=end":     "/api/history/cost?start=1700000600&end=1700000000",
-		"bad step":       "/api/history/cost?step=abc",
-		"bad start":      "/api/history/cost?start=yesterday",
+		"range too long": "/api/history/duration?start=1600000000&end=1700000000&step=86400",
+		"too many pts":   "/api/history/duration?start=1700000000&end=1700864000&step=60",
+		"step too small": "/api/history/duration?start=1700000000&end=1700000600&step=5",
+		"start>=end":     "/api/history/duration?start=1700000600&end=1700000000",
+		"bad step":       "/api/history/duration?step=abc",
+		"bad start":      "/api/history/duration?start=yesterday",
 	} {
 		if w := historyGet(t, h, p); w.Code != 400 {
 			t.Errorf("%s: %d", name, w.Code)
 		}
 	}
-	if w := historyGet(t, h, "/api/history/cost?start=1700000000&end=1700086400&step=3600"); w.Code != 200 {
+	if w := historyGet(t, h, "/api/history/duration?start=1700000000&end=1700086400&step=3600"); w.Code != 200 {
 		t.Errorf("valid: %d", w.Code)
 	}
 }
@@ -128,7 +128,7 @@ func TestHistoryUnreachableTimeoutAndSize(t *testing.T) {
 	base := dead.URL
 	dead.Close()
 	c := &historyClient{base: base, http: &http.Client{}, timeout: time.Second}
-	if w := historyGet(t, historyRouter(c), "/api/history/cost"); w.Code != 502 {
+	if w := historyGet(t, historyRouter(c), "/api/history/duration"); w.Code != 502 {
 		t.Errorf("unreachable: %d", w.Code)
 	}
 
@@ -139,19 +139,19 @@ func TestHistoryUnreachableTimeoutAndSize(t *testing.T) {
 		}
 	})
 	slow.timeout = 50 * time.Millisecond
-	if w := historyGet(t, historyRouter(slow), "/api/history/cost"); w.Code != 504 {
+	if w := historyGet(t, historyRouter(slow), "/api/history/duration"); w.Code != 504 {
 		t.Errorf("timeout: %d", w.Code)
 	}
 
 	big := fakeProm(t, func(w http.ResponseWriter, r *http.Request) {
 		w.Write([]byte(strings.Repeat(" ", historyMaxBody+10)))
 	})
-	if w := historyGet(t, historyRouter(big), "/api/history/cost"); w.Code != 502 || !strings.Contains(w.Body.String(), "too large") {
+	if w := historyGet(t, historyRouter(big), "/api/history/duration"); w.Code != 502 || !strings.Contains(w.Body.String(), "too large") {
 		t.Errorf("big: %d %s", w.Code, w.Body)
 	}
 
 	bad := fakeProm(t, func(w http.ResponseWriter, r *http.Request) { http.Error(w, "secret internals", 500) })
-	w := historyGet(t, historyRouter(bad), "/api/history/cost")
+	w := historyGet(t, historyRouter(bad), "/api/history/duration")
 	if w.Code != 502 || strings.Contains(w.Body.String(), "secret") {
 		t.Errorf("upstream error leaked or wrong code: %d %s", w.Code, w.Body)
 	}
@@ -162,7 +162,7 @@ func TestHistoryIndex(t *testing.T) {
 	c := fakeProm(t, func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/api/v1/label/__name__/values" {
 			labelQuery = r.URL.Query()
-			w.Write([]byte(`{"status":"success","data":["roundtable_knight_tasks_total"]}`))
+			w.Write([]byte(`{"status":"success","data":["roundtable_knight_task_duration_seconds_bucket"]}`))
 			return
 		}
 		w.Write([]byte(`{"status":"success","data":{"resultType":"vector","result":[{"metric":{},"value":[1700000000,"1690000000"]}]}}`))
@@ -180,7 +180,7 @@ func TestHistoryIndex(t *testing.T) {
 		t.Errorf("reach = %+v", out)
 	}
 	for _, q := range out.Queries {
-		if q.Available == nil || *q.Available != (q.Name == "tasks") {
+		if q.Available == nil || *q.Available != (q.Name == "duration") {
 			t.Errorf("%s available = %v", q.Name, q.Available)
 		}
 	}
@@ -192,21 +192,30 @@ func TestHistoryIndex(t *testing.T) {
 	}
 }
 
-func TestHistoryCostKeepsTablesApart(t *testing.T) {
-	var expr string
-	c := fakeProm(t, func(w http.ResponseWriter, r *http.Request) {
-		expr = r.URL.Query().Get("query")
-		w.Write([]byte(promMatrix))
-	})
-	historyGet(t, historyRouter(c), "/api/history/cost")
-	if !strings.Contains(expr, "sum by (table, knight)") {
-		t.Errorf("cost expr = %s", expr)
+func TestHistoryRemovedQueriesAre404(t *testing.T) {
+	var hits int32
+	c := fakeProm(t, func(w http.ResponseWriter, r *http.Request) { atomic.AddInt32(&hits, 1); w.Write([]byte(promMatrix)) })
+	for _, name := range []string{"cost", "tokens", "tasks"} {
+		for _, h := range []http.Handler{historyRouter(c), historyRouter(nil)} {
+			if w := historyGet(t, h, "/api/history/"+name); w.Code != 404 {
+				t.Errorf("%s: want 404, got %d", name, w.Code)
+			}
+		}
+	}
+	if hits != 0 {
+		t.Errorf("Prometheus was queried %d times for removed queries", hits)
+	}
+	w := historyGet(t, historyRouter(c), "/api/history")
+	for _, name := range []string{`"cost"`, `"tokens"`, `"tasks"`} {
+		if strings.Contains(w.Body.String(), name) {
+			t.Errorf("index still lists %s", name)
+		}
 	}
 }
 
 func TestHistoryStepUpperLimit(t *testing.T) {
 	c := fakeProm(t, func(w http.ResponseWriter, r *http.Request) { w.Write([]byte(promMatrix)) })
-	if w := historyGet(t, historyRouter(c), "/api/history/cost?step=100000000"); w.Code != 400 {
+	if w := historyGet(t, historyRouter(c), "/api/history/duration?step=100000000"); w.Code != 400 {
 		t.Errorf("huge step: %d", w.Code)
 	}
 }
@@ -231,11 +240,11 @@ func TestHistoryIndexUnknownReach(t *testing.T) {
 }
 
 func TestHistoryMetricsCounted(t *testing.T) {
-	reqs := testutil.ToFloat64(historyRequestsTotal.WithLabelValues("cost"))
-	fails := testutil.ToFloat64(historyFailuresTotal.WithLabelValues("cost", "not_configured"))
-	historyGet(t, historyRouter(nil), "/api/history/cost")
-	if testutil.ToFloat64(historyRequestsTotal.WithLabelValues("cost"))-reqs != 1 ||
-		testutil.ToFloat64(historyFailuresTotal.WithLabelValues("cost", "not_configured"))-fails != 1 {
+	reqs := testutil.ToFloat64(historyRequestsTotal.WithLabelValues("duration"))
+	fails := testutil.ToFloat64(historyFailuresTotal.WithLabelValues("duration", "not_configured"))
+	historyGet(t, historyRouter(nil), "/api/history/duration")
+	if testutil.ToFloat64(historyRequestsTotal.WithLabelValues("duration"))-reqs != 1 ||
+		testutil.ToFloat64(historyFailuresTotal.WithLabelValues("duration", "not_configured"))-fails != 1 {
 		t.Error("history request/failure not counted")
 	}
 }
