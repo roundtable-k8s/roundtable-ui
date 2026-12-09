@@ -9,6 +9,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -25,8 +26,11 @@ type fakeRow struct {
 func fakeHistoryGateway(t *testing.T, rows map[string][]fakeRow, failPath string) (*mux.Router, *[]string) {
 	t.Helper()
 	var queries []string
+	var mu sync.Mutex
 	gw := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
 		queries = append(queries, r.URL.Path+"?"+r.URL.RawQuery)
+		mu.Unlock()
 		if r.URL.Path == failPath {
 			http.Error(w, "boom secret", 500)
 			return
@@ -375,5 +379,20 @@ func TestHistoryEventsMissingListKeyIsError(t *testing.T) {
 	_, resp := getHistoryEvents(t, rt, "/api/history/events?kinds=task")
 	if len(resp.Errors) != 1 || resp.NextCursor == "" {
 		t.Fatalf("want one error and an open cursor: %+v", resp)
+	}
+}
+
+func TestHistoryEventsReadsOnePagePerList(t *testing.T) {
+	var runs, tasks []fakeRow
+	for i := 0; i < 5; i++ {
+		runs = append(runs, hevRun(fmt.Sprintf("r%d", i), i))
+		tasks = append(tasks, hevTask(fmt.Sprintf("t%d", i), i))
+	}
+	r, calls := fakeHistoryGateway(t, hevRows(runs, tasks, nil), "")
+	if code, _ := getHistoryEvents(t, r, "/api/history/events?limit=200&since="+url.QueryEscape(histBase.Add(-time.Hour).Format(time.RFC3339))); code != 200 {
+		t.Fatalf("code %d", code)
+	}
+	if len(*calls) != 3 {
+		t.Errorf("want one gateway call per list, got %v", *calls)
 	}
 }

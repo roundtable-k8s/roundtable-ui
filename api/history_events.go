@@ -378,7 +378,7 @@ const historyFetchPages = 20
 // fetchHistoryList reads one list from its position. Normally that is one
 // gateway page; when the rows already returned at the position time fill the
 // page, it follows the gateway's own cursor until there are rows not yet
-// returned (or enough of them).
+// returned.
 func fetchHistoryList(ctx context.Context, g *gatewayClient, kind string, f historyFilter, pos historyPos) historyFetch {
 	// Rows at the position time are read again, so ask for that many more.
 	q := historyListQuery(kind, f, pos, f.limit+len(pos.IDs)+1)
@@ -418,7 +418,7 @@ func fetchHistoryList(ctx context.Context, g *gatewayClient, kind string, f hist
 				}
 			}
 		}
-		if next == "" || fresh > f.limit {
+		if next == "" || fresh > 0 {
 			break
 		}
 		q.Set("cursor", next)
