@@ -13,6 +13,8 @@ import (
 
 	"github.com/gorilla/mux"
 	"github.com/nats-io/nats.go/jetstream"
+	"github.com/prometheus/client_golang/prometheus"
+	"github.com/prometheus/client_golang/prometheus/testutil"
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
@@ -419,4 +421,79 @@ func TestListScaleEventsPageBound(t *testing.T) {
 	if hpa := len(calls) - 1; hpa != scaleEventMaxPages {
 		t.Fatalf("HPA pages = %d, want %d", hpa, scaleEventMaxPages)
 	}
+}
+
+func TestQueueSamplerExportsGauges(t *testing.T) {
+	env, s := newFakeQueueEnv(t)
+	env.knights["gauge-a"] = map[string]interface{}{"replicas": int64(2), "readyReplicas": int64(1)}
+	env.knights["gauge-b"] = map[string]interface{}{"replicas": int64(0)}
+	env.consumers["fleet_a_tasks/Gauge-a-consumer"] = &jetstream.ConsumerInfo{
+		NumPending: 7, NumAckPending: 3, NumRedelivered: 1,
+	}
+	env.tick(s)
+
+	val := func(g *prometheus.GaugeVec, knight string) float64 {
+		return testutil.ToFloat64(g.WithLabelValues(knight, tableNone))
+	}
+	if v := val(queuePendingGauge, "gauge-a"); v != 7 {
+		t.Errorf("pending = %v, want 7", v)
+	}
+	if v := val(queueAckPendingGauge, "gauge-a"); v != 3 {
+		t.Errorf("ack pending = %v, want 3", v)
+	}
+	if v := val(queueRedeliveredGauge, "gauge-a"); v != 1 {
+		t.Errorf("redelivered = %v, want 1", v)
+	}
+	if v := val(knightReplicasGauge, "gauge-a"); v != 2 {
+		t.Errorf("replicas = %v, want 2", v)
+	}
+	if v := val(knightReadyReplicasGauge, "gauge-a"); v != 1 {
+		t.Errorf("ready = %v, want 1", v)
+	}
+	// gauge-b has no readable consumer: replica gauges only, no queue series
+	if !gaugeHas(t, "roundtable_ui_knight_replicas", "gauge-b") {
+		t.Error("replicas series of gauge-b missing")
+	}
+	if gaugeHas(t, "roundtable_ui_queue_pending", "gauge-b") {
+		t.Error("pending series of gauge-b exported without a readable consumer")
+	}
+
+	// the consumer of gauge-a becomes unreadable: its queue values go, not stale
+	delete(env.consumers, "fleet_a_tasks/Gauge-a-consumer")
+	// gauge-b is deleted: all its series go on the next tick
+	delete(env.knights, "gauge-b")
+	env.tick(s)
+	if gaugeHas(t, "roundtable_ui_queue_pending", "gauge-a") {
+		t.Error("stale pending series of gauge-a")
+	}
+	if !gaugeHas(t, "roundtable_ui_knight_replicas", "gauge-a") {
+		t.Error("replicas series of gauge-a missing")
+	}
+	for _, name := range []string{"roundtable_ui_knight_replicas", "roundtable_ui_knight_ready_replicas", "roundtable_ui_queue_pending"} {
+		if gaugeHas(t, name, "gauge-b") {
+			t.Errorf("%s of deleted knight gauge-b still exported", name)
+		}
+	}
+}
+
+// gaugeHas reports whether the default registry exports metric name for knight.
+func gaugeHas(t *testing.T, name, knight string) bool {
+	t.Helper()
+	mfs, err := prometheus.DefaultGatherer.Gather()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, mf := range mfs {
+		if mf.GetName() != name {
+			continue
+		}
+		for _, m := range mf.GetMetric() {
+			for _, l := range m.GetLabel() {
+				if l.GetName() == "knight" && l.GetValue() == knight {
+					return true
+				}
+			}
+		}
+	}
+	return false
 }

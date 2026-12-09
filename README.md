@@ -496,6 +496,7 @@ Read-only view of the Trigger resource (source, target, recent firings). 503 whe
   - `roundtable_ui_gateway_requests_total{route,method,code}` — gateway relay calls by mux route template and upstream status. `code="error"` means no upstream status was received: the gateway was unreachable, or it answered with a body over the relay limit (both return 502 to the client). The series appears only after its first increment
   - `roundtable_ui_informer_sync_failures_total{resource}` — informer first-sync timeouts (`resource`) and watch errors (`resource_watch`). The series appears only after its first increment
   - `roundtable_ui_nats_disconnects_total` and `roundtable_ui_nats_connected` (1/0) — NATS connection health
+  - `roundtable_ui_queue_pending{knight,table}`, `roundtable_ui_queue_ack_pending{knight,table}`, `roundtable_ui_queue_redelivered{knight,table}`, `roundtable_ui_knight_replicas{knight,table}` and `roundtable_ui_knight_ready_replicas{knight,table}` — the queue sampler's latest sample per knight (`table` is `none` for a knight without a RoundTable). They are set every 15s but a default 1m scrape sees about every fourth sample. The queue series are absent while the consumer cannot be read, and all series of a deleted knight go on the next tick. Pending per knight is also available from KEDA's `keda_scaler_metrics_value` in the chart's queue panel
 
 ## Security
 

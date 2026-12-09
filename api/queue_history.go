@@ -132,7 +132,8 @@ type queueSampler struct {
 
 	mu       sync.RWMutex
 	knights  map[string]*knightHistory
-	seenEvts map[string]time.Time // event UID/count -> event time, for dedupe
+	seenEvts map[string]time.Time       // event UID/count -> event time, for dedupe
+	exported map[queueGaugeKey]struct{} // gauge series set last tick (#758);
 }
 
 func newQueueSampler(interval, retention time.Duration) *queueSampler {
@@ -296,6 +297,7 @@ func (s *queueSampler) sampleOnce(ctx context.Context) {
 	now := s.now()
 
 	samples := make(map[string]queueSample, len(crs))
+	tables := make(map[string]string, len(crs))
 	for i := range crs {
 		t := knightTarget(&crs[i])
 		smp := queueSample{
@@ -309,7 +311,9 @@ func (s *queueSampler) sampleOnce(ctx context.Context) {
 			smp.Pending, smp.AckPending, smp.Redelivered, smp.Waiting = &pending, &ack, &redeliv, &waiting
 		}
 		samples[t.name] = smp
+		tables[t.name] = tableOrNone(knightTableName(&crs[i]))
 	}
+	s.exportQueueGauges(samples, tables)
 
 	var evts []corev1.Event
 	if s.listEvents != nil {
