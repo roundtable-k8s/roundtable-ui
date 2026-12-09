@@ -5,6 +5,7 @@ import (
 	"net/url"
 	"regexp"
 	"strconv"
+	"time"
 )
 
 // validStateWord guards the status and phase filters forwarded to the gateway.
@@ -33,6 +34,34 @@ func listLimit(w http.ResponseWriter, r *http.Request, q url.Values, maxLimit in
 	return true
 }
 
+// validListCursor matches the opaque cursor the gateway returns as nextCursor:
+// printable, no spaces or quotes, bounded.
+var validListCursor = regexp.MustCompile(`^[A-Za-z0-9_.~+/=:-]{1,1000}$`)
+
+// listRange copies the optional since, until (RFC 3339) and cursor query values
+// to q after validating them. It answers 400 and returns false when one is bad.
+func listRange(w http.ResponseWriter, r *http.Request, q url.Values) bool {
+	for _, key := range []string{"since", "until"} {
+		v := r.URL.Query().Get(key)
+		if v == "" {
+			continue
+		}
+		if _, err := time.Parse(time.RFC3339, v); err != nil {
+			jsonError(w, key+" must be an RFC 3339 time", http.StatusBadRequest)
+			return false
+		}
+		q.Set(key, v)
+	}
+	if c := r.URL.Query().Get("cursor"); c != "" {
+		if !validListCursor.MatchString(c) {
+			jsonError(w, "Invalid cursor", http.StatusBadRequest)
+			return false
+		}
+		q.Set("cursor", c)
+	}
+	return true
+}
+
 // deadLetterListMax is the largest limit the gateway honours for /v1/dead-letters.
 const deadLetterListMax = 100
 
@@ -51,7 +80,7 @@ func validTaskStateQuery(w http.ResponseWriter, r *http.Request, q url.Values, k
 	return true
 }
 
-// gatewayTasksHandler proxies GET /v1/tasks (knight, runId, status, limit),
+// gatewayTasksHandler proxies GET /v1/tasks (knight, runId, status, since, until, limit, cursor),
 // newest first. Other query keys are dropped.
 func gatewayTasksHandler(g *gatewayClient) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
@@ -77,7 +106,7 @@ func gatewayTasksHandler(g *gatewayClient) http.HandlerFunc {
 			}
 			q.Set("status", s)
 		}
-		if !listLimit(w, r, q, gatewayListMax) {
+		if !listLimit(w, r, q, gatewayListMax) || !listRange(w, r, q) {
 			return
 		}
 		g.relay(w, r, http.MethodGet, "/v1/tasks", q, nil)
@@ -91,7 +120,7 @@ var validRunSource = map[string]bool{"gateway": true, "trigger": true, "pickup":
 var validRunIssue = regexp.MustCompile(`^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+#[0-9]{1,9}$`)
 
 // gatewayRunsHandler proxies GET /v1/runs (namespace, chain, phase, source,
-// active, issue, limit). Other query keys are dropped.
+// active, issue, since, until, limit, cursor). Other query keys are dropped.
 func gatewayRunsHandler(g *gatewayClient) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		q := url.Values{}
@@ -137,7 +166,7 @@ func gatewayRunsHandler(g *gatewayClient) http.HandlerFunc {
 			}
 			q.Set("issue", is)
 		}
-		if !listLimit(w, r, q, gatewayListMax) {
+		if !listLimit(w, r, q, gatewayListMax) || !listRange(w, r, q) {
 			return
 		}
 		g.relay(w, r, http.MethodGet, "/v1/runs", q, nil)

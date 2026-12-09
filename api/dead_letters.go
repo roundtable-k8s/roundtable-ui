@@ -247,14 +247,15 @@ func (g *gatewayClient) relayKeyed(w http.ResponseWriter, r *http.Request, metho
 	relayGatewayAnswer(w, r, path, status, b, hdr)
 }
 
-// deadLettersHandler proxies GET /v1/dead-letters (knight, reason, state, limit).
+// deadLettersHandler proxies GET /v1/dead-letters (knight, reason, state, since, until, limit, cursor).
 func deadLettersHandler(g *gatewayClient) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		q := url.Values{}
 		if !validTaskStateQuery(w, r, q, "knight", validKnightName, "Invalid knight name") ||
 			!validTaskStateQuery(w, r, q, "reason", validStateWord, "Invalid reason") ||
 			!validTaskStateQuery(w, r, q, "state", validStateWord, "Invalid state") ||
-			!listLimit(w, r, q, deadLetterListMax) {
+			!listLimit(w, r, q, deadLetterListMax) ||
+			!listRange(w, r, q) {
 			return
 		}
 		g.relay(w, r, http.MethodGet, "/v1/dead-letters", q, nil)
