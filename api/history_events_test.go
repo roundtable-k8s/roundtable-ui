@@ -34,8 +34,8 @@ func fakeHistoryGateway(t *testing.T, rows map[string][]fakeRow, failPath string
 		list := append([]fakeRow(nil), rows[r.URL.Path]...)
 		sort.SliceStable(list, func(i, j int) bool { return list[i].at.After(list[j].at) })
 		q := r.URL.Query()
-		since, _ := time.Parse(time.RFC3339, q.Get("since"))
-		until, _ := time.Parse(time.RFC3339, q.Get("until"))
+		since, _ := time.Parse(time.RFC3339Nano, q.Get("since"))
+		until, _ := time.Parse(time.RFC3339Nano, q.Get("until"))
 		limit, _ := strconv.Atoi(q.Get("limit"))
 		var in []string
 		for _, x := range list {
@@ -45,9 +45,14 @@ func fakeHistoryGateway(t *testing.T, rows map[string][]fakeRow, failPath string
 		}
 		key := map[string]string{"/v1/runs": "runs", "/v1/tasks": "tasks", "/v1/dead-letters": "deadLetters"}[r.URL.Path]
 		body := map[string]any{}
+		off, _ := strconv.Atoi(strings.TrimPrefix(q.Get("cursor"), "o"))
+		if off > len(in) {
+			off = len(in)
+		}
+		in = in[off:]
 		if limit > 0 && len(in) > limit {
 			in = in[:limit]
-			body["nextCursor"] = "more"
+			body["nextCursor"] = "o" + strconv.Itoa(off+limit)
 		}
 		raws := []json.RawMessage{}
 		for _, s := range in {
@@ -305,5 +310,70 @@ func TestHistoryEventsRouteBeforeQuery(t *testing.T) {
 	w := doReq(r, "GET", "/api/history/events", "")
 	if w.Code != 503 || !strings.Contains(w.Body.String(), "Gateway") {
 		t.Errorf("got %d %s", w.Code, w.Body)
+	}
+}
+
+func TestHistoryEventsSubSecondTimestampsPageToEnd(t *testing.T) {
+	var tasks []fakeRow
+	for i := 0; i < 30; i++ {
+		at := histBase.Add(time.Duration(i) * time.Millisecond)
+		tasks = append(tasks, fakeRow{at, fmt.Sprintf(`{"taskId":"t%02d","knight":"k1","status":"failed","createdAt":%q}`, i, at.Format(time.RFC3339Nano))})
+	}
+	// Ten more rows share one exact time, more than a page holds.
+	same := histBase.Add(time.Hour)
+	for i := 0; i < 10; i++ {
+		tasks = append(tasks, fakeRow{same, fmt.Sprintf(`{"taskId":"s%02d","knight":"k1","status":"failed","createdAt":%q}`, i, same.Format(time.RFC3339Nano))})
+	}
+	r, _ := fakeHistoryGateway(t, hevRows(nil, tasks, nil), "")
+	base := "/api/history/events?kinds=task&limit=3&since=" + url.QueryEscape(histBase.Add(-time.Hour).Format(time.RFC3339))
+	target := base
+	got := map[string]bool{}
+	var last time.Time
+	for page := 0; page < 100; page++ {
+		code, resp := getHistoryEvents(t, r, target)
+		if code != 200 {
+			t.Fatalf("code %d", code)
+		}
+		for _, e := range resp.Events {
+			if got[e.ID] {
+				t.Fatalf("row %s twice", e.ID)
+			}
+			got[e.ID] = true
+			if !last.IsZero() && e.at.After(last) {
+				t.Fatalf("not newest first at %s", e.ID)
+			}
+			last = e.at
+		}
+		if resp.NextCursor == "" {
+			break
+		}
+		target = base + "&cursor=" + url.QueryEscape(resp.NextCursor)
+	}
+	if len(got) != 40 {
+		t.Fatalf("got %d rows, want 40", len(got))
+	}
+}
+
+func TestHistoryEventsRunningSkipsTasks(t *testing.T) {
+	r, calls := fakeHistoryGateway(t, hevRows(nil, []fakeRow{hevTask("t1", 0)}, nil), "")
+	code, resp := getHistoryEvents(t, r, "/api/history/events?outcome=running&since="+url.QueryEscape(histBase.Add(-time.Hour).Format(time.RFC3339)))
+	if code != 200 || resp.Skipped[kindTask] == "" {
+		t.Fatalf("tasks not skipped: %d %v", code, resp.Skipped)
+	}
+	for _, c := range *calls {
+		if strings.HasPrefix(c, "/v1/tasks") {
+			t.Errorf("task list was read: %s", c)
+		}
+	}
+}
+
+func TestHistoryEventsMissingListKeyIsError(t *testing.T) {
+	gw := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { _, _ = w.Write([]byte(`{}`)) }))
+	defer gw.Close()
+	rt := mux.NewRouter()
+	rt.HandleFunc("/api/history/events", historyEventsHandler(&gatewayClient{baseURL: gw.URL, http: gw.Client()}))
+	_, resp := getHistoryEvents(t, rt, "/api/history/events?kinds=task")
+	if len(resp.Errors) != 1 || resp.NextCursor == "" {
+		t.Fatalf("want one error and an open cursor: %+v", resp)
 	}
 }

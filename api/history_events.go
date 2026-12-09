@@ -135,13 +135,15 @@ type historyListError struct {
 }
 
 type historyEventsResponse struct {
-	Events     []historyEvent     `json:"events"`
-	NextCursor string             `json:"nextCursor,omitempty"`
-	Oldest     map[string]string  `json:"oldest"`
-	Errors     []historyListError `json:"errors,omitempty"`
-	Skipped    map[string]string  `json:"skipped,omitempty"` // kind -> why it was not read
-	Since      string             `json:"since"`
-	Until      string             `json:"until"`
+	Events     []historyEvent `json:"events"`
+	NextCursor string         `json:"nextCursor,omitempty"`
+	// Oldest is an estimate per kind from the retention settings (now minus
+	// the retention), not the time of the oldest row actually stored.
+	Oldest  map[string]string  `json:"oldest"`
+	Errors  []historyListError `json:"errors,omitempty"`
+	Skipped map[string]string  `json:"skipped,omitempty"` // kind -> why it was not read
+	Since   string             `json:"since"`
+	Until   string             `json:"until"`
 }
 
 // historyFilter is the validated request.
@@ -251,6 +253,9 @@ func historyKindSkip(kind string, f historyFilter) string {
 		if f.chain != "" {
 			return "tasks have no chain"
 		}
+		if f.outcome == "running" {
+			return "tasks are pending, succeeded or failed, never running"
+		}
 	case kindDeadLetter:
 		if f.outcome != "" && f.outcome != "failed" {
 			return "dead letters are failures"
@@ -260,20 +265,21 @@ func historyKindSkip(kind string, f historyFilter) string {
 }
 
 // historyListQuery builds the gateway query for one list. The range starts at the
-// position: until is the position's second plus one, so that rows at the
-// position time itself are read again and then skipped by id.
+// position: until is the position's time plus 1 ns (the gateway takes fractional
+// seconds), so that rows at the position time itself are read again and then
+// skipped by id, and no older row is crowded out by rows already returned.
 func historyListQuery(kind string, f historyFilter, pos historyPos, want int) url.Values {
 	q := url.Values{}
 	until := f.until
 	if pos.T != "" {
 		if t, err := time.Parse(time.RFC3339Nano, pos.T); err == nil {
-			if u := t.UTC().Truncate(time.Second).Add(time.Second); u.Before(until) {
+			if u := t.UTC().Add(time.Nanosecond); u.Before(until) {
 				until = u
 			}
 		}
 	}
-	q.Set("since", f.since.Format(time.RFC3339))
-	q.Set("until", until.Format(time.RFC3339))
+	q.Set("since", f.since.Format(time.RFC3339Nano))
+	q.Set("until", until.Format(time.RFC3339Nano))
 	max := gatewayListMax
 	if kind == kindDeadLetter {
 		max = deadLetterListMax
@@ -365,34 +371,57 @@ func toHistoryEvent(kind string, raw json.RawMessage) (historyEvent, bool) {
 	return e, true
 }
 
-// fetchHistoryList reads one page of one list.
+// historyFetchPages is the most gateway pages read for one list in one request,
+// when rows at the position time fill whole pages.
+const historyFetchPages = 20
+
+// fetchHistoryList reads one list from its position. Normally that is one
+// gateway page; when the rows already returned at the position time fill the
+// page, it follows the gateway's own cursor until there are rows not yet
+// returned (or enough of them).
 func fetchHistoryList(ctx context.Context, g *gatewayClient, kind string, f historyFilter, pos historyPos) historyFetch {
 	// Rows at the position time are read again, so ask for that many more.
 	q := historyListQuery(kind, f, pos, f.limit+len(pos.IDs)+1)
-	status, b, err := g.do(ctx, "/api/history/events", http.MethodGet, historyPaths[kind], q, nil)
-	if err != nil {
-		slog.WarnContext(ctx, "history list failed", "kind", kind, "error", err)
-		return historyFetch{err: fmt.Errorf("gateway unavailable")}
+	seen := map[string]bool{}
+	for _, id := range pos.IDs {
+		seen[id] = true
 	}
-	if status != http.StatusOK {
-		slog.WarnContext(ctx, "history list status", "kind", kind, "status", status)
-		return historyFetch{err: fmt.Errorf("gateway answered %d", status)}
-	}
-	var body map[string]json.RawMessage
-	if json.Unmarshal(b, &body) != nil {
-		return historyFetch{err: fmt.Errorf("gateway answer is not JSON")}
-	}
-	var list []json.RawMessage
-	if v, ok := body[historyListKeys[kind]]; ok && json.Unmarshal(v, &list) != nil {
-		return historyFetch{err: fmt.Errorf("gateway answer has no %s list", historyListKeys[kind])}
-	}
-	var next string
-	_ = json.Unmarshal(body["nextCursor"], &next)
-	out := historyFetch{more: next != ""}
-	for _, raw := range list {
-		if e, ok := toHistoryEvent(kind, raw); ok {
-			out.rows = append(out.rows, e)
+	out := historyFetch{}
+	fresh := 0
+	for page := 0; page < historyFetchPages; page++ {
+		status, b, err := g.do(ctx, "/api/history/events", http.MethodGet, historyPaths[kind], q, nil)
+		if err != nil {
+			slog.WarnContext(ctx, "history list failed", "kind", kind, "error", err)
+			return historyFetch{err: fmt.Errorf("gateway unavailable")}
 		}
+		if status != http.StatusOK {
+			slog.WarnContext(ctx, "history list status", "kind", kind, "status", status)
+			return historyFetch{err: fmt.Errorf("gateway answered %d", status)}
+		}
+		var body map[string]json.RawMessage
+		if json.Unmarshal(b, &body) != nil {
+			return historyFetch{err: fmt.Errorf("gateway answer is not JSON")}
+		}
+		v, ok := body[historyListKeys[kind]]
+		var list []json.RawMessage
+		if !ok || json.Unmarshal(v, &list) != nil {
+			return historyFetch{err: fmt.Errorf("gateway answer has no %s list", historyListKeys[kind])}
+		}
+		var next string
+		_ = json.Unmarshal(body["nextCursor"], &next)
+		out.more = next != ""
+		for _, raw := range list {
+			if e, ok := toHistoryEvent(kind, raw); ok {
+				out.rows = append(out.rows, e)
+				if !seen[e.key] {
+					fresh++
+				}
+			}
+		}
+		if next == "" || fresh > f.limit {
+			break
+		}
+		q.Set("cursor", next)
 	}
 	// The gateway sorts by its own key; the merge needs time, then id.
 	sortHistory(out.rows)
@@ -432,8 +461,9 @@ func keepHistoryRow(e historyEvent, f historyFilter) bool {
 	return true
 }
 
-// mergeHistoryEvents builds one page from the lists. It returns the page, the new
-// position of each list and the lists that failed.
+// mergeHistoryEvents builds one page from the fetched lists. It returns the
+// page and the new position of each list; lists that failed keep their
+// position so a retry can read them.
 func mergeHistoryEvents(f historyFilter, in map[string]historyPos, fetched map[string]historyFetch) ([]historyEvent, map[string]historyPos) {
 	out := map[string]historyPos{}
 	for k, p := range in {
