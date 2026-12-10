@@ -3,8 +3,8 @@ import { resetPolledStore } from '../lib/polledStore'
 
 /** What a stubbed endpoint answers: a JSON body, a text body, an error status or a request that never finishes. */
 export type StubReply =
-  | { json: unknown }
-  | { text: string }
+  | { json: unknown; headers?: Record<string, string> }
+  | { text: string; headers?: Record<string, string> }
   | { status: number; body?: string }
   | 'pending'
 
@@ -15,8 +15,8 @@ function respond(reply: StubReply, signal?: AbortSignal | null): Promise<Respons
   if (reply === 'pending') {
     return new Promise((_, reject) => signal?.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError'))))
   }
-  if ('json' in reply) return Promise.resolve(new Response(JSON.stringify(reply.json), { status: 200, headers: { 'Content-Type': 'application/json' } }))
-  if ('text' in reply) return Promise.resolve(new Response(reply.text, { status: 200, headers: { 'Content-Type': 'text/plain' } }))
+  if ('json' in reply) return Promise.resolve(new Response(JSON.stringify(reply.json), { status: 200, headers: { 'Content-Type': 'application/json', ...reply.headers } }))
+  if ('text' in reply) return Promise.resolve(new Response(reply.text, { status: 200, headers: { 'Content-Type': 'text/plain', ...reply.headers } }))
   return Promise.resolve(new Response(reply.body ?? '', { status: reply.status }))
 }
 

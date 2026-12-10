@@ -62,6 +62,20 @@ export interface ChainStep {
   tokens?: TokenTotals | null
   /** The knight is subscription-billed: costUSD is an API-equivalent estimate, not spend. */
   costNotional?: boolean
+  /** Task id of the step's current attempt. */
+  taskId?: string
+  /** Why the step failed; unset otherwise. */
+  error?: string
+  /** Why the step is in its phase (api StepSummary.reason). */
+  reason?: string
+  /** In-flight registry view of the running task. */
+  inFlight?: ChainTaskInFlight | null
+  /** The step was skipped. */
+  skipped?: boolean
+  /** The step fans out over a forEach list. */
+  forEach?: boolean
+  /** What a failed item does to the step (forEach failure policy). */
+  failurePolicy?: string
 }
 
 /** Input and output token totals (api TokenTotals). */
@@ -156,6 +170,8 @@ export interface Chain {
   startTime: string | null
   completionTime: string | null
   steps: ChainStep[] | null
+  /** status.runId of the current run. */
+  runId?: string
   schedule?: string
   description?: string
   timeoutSeconds?: number

@@ -1,6 +1,7 @@
 {
   "name": "cost-run",
   "namespace": "roundtable",
+  "table": "none",
   "phase": "Succeeded",
   "currentStep": "",
   "startTime": "2026-11-24T12:00:00Z",
