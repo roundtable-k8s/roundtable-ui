@@ -85,10 +85,11 @@ vi.mock('../lib/api', () => ({
   },
 }))
 
-function renderDashboard(props = {}) {
+function renderDashboard(url?: string) {
+  if (url) window.history.replaceState(null, '', url)
   return render(
     <BrowserRouter>
-      <DashboardPage {...props} />
+      <DashboardPage />
     </BrowserRouter>
   )
 }
@@ -104,6 +105,7 @@ beforeEach(() => {
   }
 })
 afterEach(() => {
+  window.history.replaceState(null, '', '/')
   vi.mocked(apiGet).mockReset().mockImplementation(defaults.apiGet as typeof apiGet)
   vi.mocked(apiGetWithTotal).mockReset().mockImplementation(defaults.apiGetWithTotal as typeof apiGetWithTotal)
   vi.mocked(useFleet).mockReset().mockImplementation(defaults.useFleet as typeof useFleet)
@@ -144,6 +146,7 @@ describe('DashboardPage', () => {
   })
 
   it('cost panel is collapsed by default', () => {
+    window.history.replaceState(null, '', '/')
     renderDashboard()
     // Panel should be collapsed, so detailed breakdown not visible initially
     const costPanel = screen.queryByText(/Per-Knight Breakdown/i)
@@ -151,15 +154,24 @@ describe('DashboardPage', () => {
     expect(costPanel).not.toBeInTheDocument()
   })
 
-  it('cost panel is expanded when defaultCostExpanded is true', async () => {
-    renderDashboard({ defaultCostExpanded: true })
+  it('cost panel is expanded when the URL has costs=1', async () => {
+    renderDashboard('/?costs=1')
     await waitFor(() => {
       expect(screen.getByText(/Daily Cost Trend/i)).toBeInTheDocument()
     })
   })
 
+  it('shows the usage trends inside the open cost panel and keeps costs=1 in the URL', async () => {
+    renderDashboard('/?costs=1&x=1')
+    await waitFor(() => expect(screen.getByRole('button', { name: /Cost Details/i })).toHaveAttribute('aria-expanded', 'true'))
+    expect(window.location.search).toBe('?costs=1&x=1')
+    await userEvent.setup().click(screen.getByRole('button', { name: /Cost Details/i }))
+    expect(window.location.search).toBe('?x=1')
+  })
+
   it('toggles cost panel when clicked', async () => {
     const user = userEvent.setup()
+    window.history.replaceState(null, '', '/')
     renderDashboard()
 
     // Find and click the cost panel toggle button
@@ -266,7 +278,7 @@ describe('DashboardPage', () => {
   })
 
   it('puts the date-range selector on the chain cost table only', async () => {
-    renderDashboard({ defaultCostExpanded: true })
+    renderDashboard('/?costs=1')
     await waitFor(() => {
       expect(screen.getByRole('button', { name: 'Last 7 days' })).toBeInTheDocument()
     })
@@ -279,7 +291,7 @@ describe('DashboardPage', () => {
       data: { knight: 'galahad', cost: 0.5, success: true, task_id: 't-1' },
     }]
     vi.mocked(useWebSocket).mockReturnValue({ events, connected: true } as unknown as ReturnType<typeof useWebSocket>)
-    renderDashboard({ defaultCostExpanded: true })
+    renderDashboard('/?costs=1')
     const toggle = screen.getByRole('button', { name: /Cost Details/i })
     expect(toggle).toHaveTextContent(/last 1 events, since/)
     expect(toggle).not.toHaveTextContent(/days?\b|24h/i)
@@ -395,7 +407,7 @@ describe('DashboardPage daily trend order (#645)', () => {
     vi.mocked(useWebSocket).mockReturnValue({
       events: [at(2026, 0, 1, 3), at(2025, 11, 31, 2), at(2025, 11, 30, 1)], connected: true,
     } as unknown as ReturnType<typeof useWebSocket>)
-    renderDashboard({ defaultCostExpanded: true })
+    renderDashboard('/?costs=1')
     const heading = await screen.findByText(/Daily Cost Trend/i)
     const panel = heading.closest('div')!.parentElement!
     const costs = [...panel.querySelectorAll('.text-roundtable-gold.font-medium')].map(e => e.textContent)
@@ -522,7 +534,7 @@ describe('DashboardPage cost by chain (#515)', () => {
       { name: 'digest-2', runTemplate: 'digest', phase: 'Succeeded', startTime: at(90), completionTime: at(80), costUSD: '0.20', steps: [] },
       { name: 'digest-3', runTemplate: 'digest', phase: 'Succeeded', startTime: at(150), completionTime: at(140), costUSD: '0.30', steps: [] },
     ])
-    renderDashboard({ defaultCostExpanded: true })
+    renderDashboard('/?costs=1')
     const table = await screen.findByRole('table', { name: 'Cost by chain' })
     const rows = within(table).getAllByRole('row').slice(1)
     expect(rows).toHaveLength(1)
@@ -535,7 +547,7 @@ describe('DashboardPage cost by chain (#515)', () => {
     withCostChains([
       { name: 'quiet', phase: 'Succeeded', startTime: at(10), completionTime: at(5), steps: [] },
     ])
-    renderDashboard({ defaultCostExpanded: true })
+    renderDashboard('/?costs=1')
     const table = await screen.findByRole('table', { name: 'Cost by chain' })
     const row = within(table).getAllByRole('row')[1]
     expect(within(row).getByText('—')).toBeInTheDocument()
@@ -546,7 +558,7 @@ describe('DashboardPage cost by chain (#515)', () => {
     withCostChains([
       { name: 'sub', phase: 'Succeeded', startTime: at(10), completionTime: at(5), costUSD: '0.50', notionalCostUSD: '0.50', steps: [] },
     ])
-    renderDashboard({ defaultCostExpanded: true })
+    renderDashboard('/?costs=1')
     const table = await screen.findByRole('table', { name: 'Cost by chain' })
     expect(within(table).getByText('notional')).toBeInTheDocument()
   })
@@ -555,7 +567,7 @@ describe('DashboardPage cost by chain (#515)', () => {
     withCostChains([
       { name: 'old', phase: 'Succeeded', startTime: at(60 * 24 * 10), completionTime: at(60 * 24 * 10), costUSD: '4', steps: [] },
     ])
-    renderDashboard({ defaultCostExpanded: true })
+    renderDashboard('/?costs=1')
     expect(await screen.findByText('No chain runs in this range')).toBeInTheDocument()
   })
 })
@@ -584,7 +596,7 @@ describe('DashboardPage cost CSV download (#514)', () => {
     })
 
     try {
-      renderDashboard({ defaultCostExpanded: true })
+      renderDashboard('/?costs=1')
       const button = screen.getByRole('button', { name: 'Download CSV' })
       expect(screen.getByTestId('cost-coverage')).toBeInTheDocument()
       await user.click(button)

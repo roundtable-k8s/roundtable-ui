@@ -13,3 +13,7 @@ export const Loaded: Story = pageStory({ state: 'loaded', url: '/' })
 export const Empty: Story = pageStory({ state: 'empty', url: '/' })
 export const Loading: Story = pageStory({ state: 'loading', url: '/' })
 export const Error: Story = pageStory({ state: 'error', url: '/' })
+
+/** The cost panel open (`/?costs=1`, where `/costs` redirects), with the usage trends. */
+export const CostDetails: Story = pageStory({ state: 'loaded', url: '/?costs=1' })
+export const CostDetailsEmpty: Story = pageStory({ state: 'empty', url: '/?costs=1' })

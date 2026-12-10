@@ -27,7 +27,6 @@ const ChainsPage = lazy(() => import('./pages/Chains').then(m => ({ default: m.C
 const SessionsPage = lazy(() => import('./pages/Sessions').then(m => ({ default: m.SessionsPage })))
 const DashboardPage = lazy(() => import('./pages/Dashboard').then(m => ({ default: m.DashboardPage })))
 const MissionsPage = lazy(() => import('./pages/Missions').then(m => ({ default: m.MissionsPage })))
-const CostDashboardPage = lazy(() => import('./pages/CostDashboard').then(m => ({ default: m.CostDashboardPage })))
 const ArchitecturePage = lazy(() => import('./pages/Architecture').then(m => ({ default: m.ArchitecturePage })))
 const RunningPage = lazy(() => import('./pages/Running').then(m => ({ default: m.RunningPage })))
 const HistoryPage = lazy(() => import('./pages/History').then(m => ({ default: m.HistoryPage })))
@@ -100,7 +99,7 @@ export default function App() {
   const mainRef = useRef<HTMLElement>(null)
   const lastPath = useRef(location.pathname)
   const current = findPage(PAGES, location.pathname)
-  const pageLabel = current ? pageTitle(current, new URLSearchParams(location.search).get('tab')) : 'Page not found'
+  const pageLabel = current ? pageTitle(current, new URLSearchParams(location.search).get('tab'), location.search) : 'Page not found'
   const palettePages = useMemo(() => paletteEntries(PAGES), [])
   const moved = redirectTarget(location.pathname, location.search, location.hash)
   useEffect(() => {
@@ -242,7 +241,6 @@ export default function App() {
             <Route path="/schedules" element={<SchedulesPage />} />
             <Route path="/schedules/new" element={<ScheduleFormPage />} />
             <Route path="/schedules/:namespace/:name/edit" element={<ScheduleFormPage />} />
-            <Route path="/costs" element={<CostDashboardPage />} />
             <Route path="/sessions" element={<SessionsPage />} />
             <Route path="/architecture" element={<ArchitecturePage />} />
             <Route path="*" element={
