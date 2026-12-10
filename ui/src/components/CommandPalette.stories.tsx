@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { Decorator, Meta, StoryObj } from '@storybook/react'
-import { userEvent, within } from '@storybook/test'
+import { expect, userEvent, within } from '@storybook/test'
 import { CommandPalette } from './CommandPalette'
 
 // The lists are passed through the `sources` prop, so the palette fetches nothing.
@@ -37,11 +37,19 @@ const pendingFetch: Decorator = (Story) => {
   return <Story />
 }
 
-const typeQuery = (q: string) => async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+type Check = (body: ReturnType<typeof within>) => Promise<void>
+
+/** Types `q` into the search box, then runs `check` against the page. */
+const typeQuery = (q: string, check: Check) => async ({ canvasElement }: { canvasElement: HTMLElement }) => {
   // The palette renders in a modal portal on document.body.
-  const input = await within(canvasElement.ownerDocument.body).findByRole('combobox')
+  const body = within(canvasElement.ownerDocument.body)
+  const input = await body.findByRole('combobox')
   await userEvent.type(input, q)
+  await expect(input).toHaveValue(q)
+  await check(body)
 }
+
+const optionTexts = (body: ReturnType<typeof within>): string[] => body.queryAllByRole('option').map((o: HTMLElement) => o.textContent ?? '')
 
 const meta: Meta<typeof CommandPalette> = {
   title: 'Components/CommandPalette',
@@ -58,15 +66,31 @@ type Story = StoryObj<typeof CommandPalette>
 export const Open: Story = {}
 
 /** A query matching a knight, a chain and a mission. */
-export const WithQuery: Story = { play: typeQuery('se') }
+export const WithQuery: Story = {
+  play: typeQuery('se', async (body) => {
+    const texts = optionTexts(body)
+    await expect(texts.some((t) => t.includes('security-audit-2026-11'))).toBe(true)
+    await expect(texts.some((t) => t.includes('galahad'))).toBe(true)
+    await expect(body.getAllByRole('option')[0]).toHaveAttribute('aria-selected', 'true')
+    await expect(body.queryByText('No matches')).not.toBeInTheDocument()
+  }),
+}
 
 /** A query that matches nothing. */
-export const NoMatches: Story = { play: typeQuery('zzz') }
+export const NoMatches: Story = {
+  play: typeQuery('zzz', async (body) => {
+    await expect(body.queryAllByRole('option')).toHaveLength(0)
+    await expect(body.getByText('No matches')).toBeInTheDocument()
+  }),
+}
 
 /** Some lists failed to load: the warning names them, the rest still search. */
 export const PartlyFailed: Story = {
   args: { sources: { knights: sources.knights, chains: [], schedules: [], missions: [], triggers: [] }, failed: ['chains', 'schedules'] },
-  play: typeQuery('a'),
+  play: typeQuery('a', async (body) => {
+    await expect(body.getByRole('alert')).toHaveTextContent('Could not load: chains, schedules')
+    await expect(optionTexts(body).some((t) => t.includes('galahad'))).toBe(true)
+  }),
 }
 
 /** Lists still loading (fetch is stubbed to never answer). */
@@ -86,5 +110,7 @@ export const ManyLongNames: Story = {
       })),
     },
   },
-  play: typeQuery('knight'),
+  play: typeQuery('knight', async (body) => {
+    await expect(body.getAllByRole('option')).toHaveLength(20)
+  }),
 }
