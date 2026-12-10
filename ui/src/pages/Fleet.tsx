@@ -13,7 +13,7 @@ import { useWebSocket } from '../hooks/useWebSocket'
 import { getKnightConfig, domainIndex } from '../lib/knights'
 import { parseEvent, resultFailureReason, eventListKeys } from '../lib/events'
 import { computeKnightActivity } from '../lib/knightActivity'
-import { PageHeader, RefreshButton, StatCard, ErrorBanner, Spinner, Button } from '../components/ui'
+import { PageHeader, RefreshButton, StatCard, ErrorBanner, Spinner, Button, Tabs } from '../components/ui'
 import { formatCost, formatTimestampOrDate } from '../lib/format'
 import { useCards } from '../hooks/useCards'
 import { SkillFilter } from '../components/SkillFilter'
@@ -22,6 +22,10 @@ import { cardForKnight, cardSkillTags, matchesSkillFilter, type SkillFilter as S
 import { namespacedKey } from '../lib/keys'
 import { useUsage } from '../hooks/useUsage'
 import { successRates, usageWindow } from '../lib/usage'
+import { PAGES } from '../lib/pages'
+import { QueuesPage } from './Queues'
+
+const FLEET_TABS = PAGES.find((p) => p.path === '/fleet')?.tabs ?? []
 
 /** Busy: pending + inFlight > 0; Idle: both 0. No counts for the knight: neither. */
 function matchesLoad(loads: KnightLoadMap, k: Knight, want: string): boolean {
@@ -148,6 +152,9 @@ export function FleetPage() {
 
   return (
     <div>
+      <Tabs tabs={FLEET_TABS} label="Fleet views">
+      {(tab) => tab === 'queues' ? <QueuesPage /> : (
+      <>
       {/* Header */}
       <PageHeader
         icon={Crown}
@@ -361,6 +368,10 @@ export function FleetPage() {
           {notIsolatedOnly || q || status || loadFilter ? 'No knight matches these filters.' : 'No knight has a skill matching this filter.'}
         </p>
       )}
+
+      </>
+      )}
+      </Tabs>
 
       {/* Knight detail drawer */}
       <KnightDetailDrawer

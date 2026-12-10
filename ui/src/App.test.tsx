@@ -112,13 +112,19 @@ describe('App shell accessibility', { timeout: 15000 }, () => {
     expect(screen.queryByTitle('dead-letter count unavailable')).not.toBeInTheDocument()
   })
 
-  it('groups the sidebar under four headings holding all 15 destinations', () => {
+  it('groups the sidebar under four headings holding all 14 destinations', () => {
     renderAt('/')
     const nav = screen.getByRole('navigation', { name: 'Main' })
     const headings = within(nav).getAllByRole('heading', { level: 2 }).map(h => h.textContent)
     expect(headings).toEqual(['Overview', 'Knights', 'Activity', 'Automation'])
     expect(within(nav).getAllByRole('link')).toHaveLength(14)
-    expect(within(within(nav).getByRole('group', { name: 'Knights' })).getByRole('link', { name: /Queues/ })).toBeTruthy()
+    expect(within(nav).queryByRole('link', { name: /Queues/ })).toBeNull()
+  })
+
+  it('redirects /queues to the Fleet Queues tab and keeps the query string', async () => {
+    renderAt('/queues?table=x')
+    expect(await screen.findByRole('heading', { name: 'Fleet stub' })).toBeTruthy()
+    expect(document.title).toContain('Fleet: Queues')
   })
 
   it('highlights Schedules on trigger detail pages and has no Triggers entry', async () => {

@@ -34,11 +34,11 @@ describe('glanceItems', () => {
   })
   it('flags queues with a warning', () => {
     const q = { consumerFound: true, oldestWaitSeconds: 900, pending: 1, freeSlots: 0 } as never
-    expect(glanceItems({ ...ok, queues: [q] })).toEqual([{ id: 'queues', label: '1 queue backed up', tone: 'warn', to: '/queues' }])
+    expect(glanceItems({ ...ok, queues: [q] })).toEqual([{ id: 'queues', label: '1 queue backed up', tone: 'warn', to: '/fleet?tab=queues' }])
   })
   it('treats a failed source as unknown, never ok', () => {
     expect(ids({ health: null, knights: null, deadLetters: null, schedules: null, queues: null })).toEqual(['api', 'knights', 'failed', 'schedules', 'queues'])
-    expect(glanceItems({ ...ok, queues: null })).toEqual([{ id: 'queues', label: 'Queues unknown', tone: 'unknown', to: '/queues' }])
+    expect(glanceItems({ ...ok, queues: null })).toEqual([{ id: 'queues', label: 'Queues unknown', tone: 'unknown', to: '/fleet?tab=queues' }])
   })
   it('shows the API chip as unknown when the health poll failed after a success', () => {
     const stale = { ...ok, health: { kubernetes: 'ok', nats: 'connected', error: true } }

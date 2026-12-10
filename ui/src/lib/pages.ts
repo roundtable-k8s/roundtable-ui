@@ -1,5 +1,5 @@
 import type { ComponentType } from 'react'
-import { Shield, GitGraph, BookOpen, Link2, TreePine, LayoutDashboard, Target, Network, Activity, Inbox, Skull, MessageSquare, CalendarClock, History } from 'lucide-react'
+import { Shield, GitGraph, BookOpen, Link2, TreePine, LayoutDashboard, Target, Network, Activity, Skull, MessageSquare, CalendarClock, History } from 'lucide-react'
 
 export type SidebarGroup = 'Overview' | 'Knights' | 'Activity' | 'Automation'
 
@@ -33,8 +33,7 @@ export const PAGES: PageDef[] = [
   { path: '/', icon: LayoutDashboard, label: 'Command Center', group: 'Overview', views: [{ param: 'costs', value: '1', label: 'Cost details' }] },
   { path: '/chronicles', icon: BookOpen, label: 'Chronicles', group: 'Overview' },
   { path: '/architecture', icon: Network, label: 'Architecture', group: 'Overview' },
-  { path: '/fleet', icon: Shield, label: 'Fleet', group: 'Knights' },
-  { path: '/queues', icon: Inbox, label: 'Queues', group: 'Knights' },
+  { path: '/fleet', icon: Shield, label: 'Fleet', group: 'Knights', tabs: [{ id: 'knights', label: 'Knights' }, { id: 'queues', label: 'Queues' }] },
   { path: '/talk', icon: MessageSquare, label: 'Talk', group: 'Knights', tabs: [{ id: 'chat', label: 'Chat' }, { id: 'dispatch', label: 'Dispatch' }] },
   { path: '/sessions', icon: TreePine, label: 'Sessions', group: 'Knights' },
   { path: '/running', icon: Activity, label: 'Running', group: 'Activity' },

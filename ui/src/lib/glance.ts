@@ -67,10 +67,10 @@ export function glanceItems(input: GlanceInput): GlanceItem[] {
     const n = schedules.filter((s) => s.lastResult?.outcome === 'failed' || s.lastResult?.outcome === 'lost').length
     items.push({ id: 'schedules', label: `${n} ${n === 1 ? 'schedule' : 'schedules'} failing`, tone: n > 0 ? 'bad' : 'ok', to: '/schedules' })
   }
-  if (!queues) items.push({ id: 'queues', label: 'Queues unknown', tone: 'unknown', to: '/queues' })
+  if (!queues) items.push({ id: 'queues', label: 'Queues unknown', tone: 'unknown', to: '/fleet?tab=queues' })
   else {
     const n = queues.filter((q) => queueWarnings(q, undefined).length > 0).length
-    items.push({ id: 'queues', label: `${n} ${n === 1 ? 'queue' : 'queues'} backed up`, tone: n > 0 ? 'warn' : 'ok', to: '/queues' })
+    items.push({ id: 'queues', label: `${n} ${n === 1 ? 'queue' : 'queues'} backed up`, tone: n > 0 ? 'warn' : 'ok', to: '/fleet?tab=queues' })
   }
 
   const notOk = items.filter((i) => i.tone !== 'ok')

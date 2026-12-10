@@ -32,7 +32,6 @@ const HistoryPage = lazy(() => import('./pages/History').then(m => ({ default: m
 import { withTable } from './lib/tables'
 import { PAGES, SIDEBAR_GROUPS, findPage, groupPages, pageActive, pageTitle, paletteEntries } from './lib/pages'
 import { redirectTarget } from './lib/redirects'
-const QueuesPage = lazy(() => import('./pages/Queues').then(m => ({ default: m.QueuesPage })))
 const FailedTasksPage = lazy(() => import('./pages/FailedTasks').then(m => ({ default: m.FailedTasksPage })))
 const TalkPage = lazy(() => import('./pages/Talk').then(m => ({ default: m.TalkPage })))
 
@@ -226,7 +225,6 @@ export default function App() {
             <Route path="/history" element={<HistoryPage />} />
             <Route path="/missions" element={<MissionsPage />} />
             <Route path="/talk" element={<TalkPage />} />
-            <Route path="/queues" element={<QueuesPage />} />
             <Route path="/failed" element={<FailedTasksPage />} />
             <Route path="/flow" element={<LivePage />} />
             <Route path="/chronicles" element={<BriefingsPage />} />
