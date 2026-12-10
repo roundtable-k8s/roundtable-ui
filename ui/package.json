@@ -12,7 +12,7 @@
     "test:ui": "vitest --ui",
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build",
-    "lint": "eslint src/pages src/components src/hooks src/lib",
+    "lint": "eslint src/pages src/components src/hooks src/lib src/test",
     "check:layout": "node scripts/story-layout-check.mjs"
   },
   "dependencies": {
@@ -38,6 +38,7 @@
     "@types/react-dom": "^18.3.5",
     "@vitejs/plugin-react": "^4.3.0",
     "@vitest/coverage-v8": "^4.1.11",
+    "@vitest/eslint-plugin": "1.6.10",
     "@vitest/ui": "^4.0.18",
     "autoprefixer": "^10.4.20",
     "axe-core": "^4.14.1",

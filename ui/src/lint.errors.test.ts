@@ -4,7 +4,7 @@ import path from 'path'
 // Makes lint errors fail `npm test` (and so the required build check). Lints the same directories
 // as `npm run lint` in a single cached ESLint run and lists every error with file, line and rule.
 const cwd = path.resolve(__dirname, '..')
-const LINT_DIRS = ['src/pages', 'src/components', 'src/hooks', 'src/lib']
+const LINT_DIRS = ['src/pages', 'src/components', 'src/hooks', 'src/lib', 'src/test']
 
 describe('eslint', () => {
   it('reports no errors in the directories npm run lint covers', { timeout: 300_000 }, async () => {
