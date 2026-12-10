@@ -3,3 +3,4 @@ storybook-static
 # TypeScript incremental build cache
 tsconfig.tsbuildinfo
 layout-check-output
+coverage/

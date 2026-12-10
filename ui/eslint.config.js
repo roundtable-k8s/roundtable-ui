@@ -4,12 +4,8 @@ import jsxA11y from 'eslint-plugin-jsx-a11y'
 import storybook from 'eslint-plugin-storybook'
 
 // Rules left at 'warn' are tracked debt: existing violations that were more than a few lines to
-// fix. Fix them and move the rule back to 'error'; never disable a rule wholesale.
-const a11yDebt = {
-  'jsx-a11y/click-events-have-key-events': 'warn',
-  'jsx-a11y/no-static-element-interactions': 'warn',
-  'jsx-a11y/no-autofocus': 'warn',
-}
+// fix. Fix them and move the rule back to 'error'; never disable a rule wholesale. Currently none.
+const a11yDebt = {}
 
 const parser = { parser: tseslint.parser, parserOptions: { ecmaFeatures: { jsx: true } } }
 

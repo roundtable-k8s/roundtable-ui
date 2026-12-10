@@ -108,6 +108,13 @@ docker run --rm --read-only -p 8080:8080 roundtable-ui-storybook
 `warn` in `ui/eslint.config.js` are tracked debt from existing code: do not add new warnings, and
 when you fix the last one for a rule, move it back to `error`.
 
+Lint and the coverage floor are part of `npm test`: `ui/src/lint.errors.test.ts` runs ESLint over
+those directories and fails on any error (file, line and rule are listed), and `vitest.config.ts`
+enables v8 coverage with thresholds, so a run fails if coverage falls below the floor. Raise the
+thresholds when coverage rises; do not lower them. Reports are written to `ui/coverage/`. When running
+a subset of tests (e.g. `npx vitest run src/pages/Chains.test.tsx`) pass `--coverage.enabled=false`,
+otherwise the thresholds fail on the partial run.
+
 ### Story rules
 
 Every story must pass these rules (`ui/src/test/storyRules.ts`), checked in jsdom after render:

@@ -42,6 +42,8 @@ export function CommandPalette({ onClose, pages, table, sources: given, failed: 
   const loading = given ? false : fetching
   const failed = given ? givenFailed ?? [] : fetchFailed
   const listRef = useRef<HTMLUListElement>(null)
+  const inputRef = useRef<HTMLInputElement>(null)
+  useEffect(() => { inputRef.current?.focus() }, [])
 
   // Loaded on open (the palette is unmounted when closed); lists fetched in the last 30 s are reused.
   useEffect(() => {
@@ -90,7 +92,7 @@ export function CommandPalette({ onClose, pages, table, sources: given, failed: 
     <Modal onClose={onClose} title="Search" icon={<Search className="w-5 h-5" aria-hidden="true" />}>
       <div className="p-4 space-y-3">
         <input
-          autoFocus
+          ref={inputRef}
           role="combobox"
           aria-expanded="true"
           aria-controls="palette-results"
@@ -109,7 +111,8 @@ export function CommandPalette({ onClose, pages, table, sources: given, failed: 
         <ul id="palette-results" role="listbox" ref={listRef} className="max-h-80 overflow-y-auto">
           {results.map((r, i) => (
             <li key={`${r.kind}:${r.to}:${r.sub}`} id={`palette-opt-${i}`} role="option" aria-selected={i === sel}
-              onMouseEnter={() => setActive(i)} onClick={() => go(r)}
+              onMouseEnter={() => setActive(i)} onClick={() => go(r)} tabIndex={-1}
+              onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); go(r) } }}
               className={`flex items-center gap-3 px-3 py-2 rounded-lg cursor-pointer ${i === sel ? 'bg-roundtable-gold/10' : ''}`}>
               <span className={`px-2 py-0.5 rounded text-xs ${BADGE[r.kind]}`}>{r.kind}</span>
               <span className="text-white truncate">{r.label}</span>

@@ -49,6 +49,8 @@ export function MissionCard({ mission, onClick, showTable, href, onDeleted }: Mi
   return (
     <div
       onClick={onClick}
+      // Mouse-only convenience: keyboard users reach the mission through the title link (href).
+      role="presentation"
       className={`bg-roundtable-slate border border-roundtable-steel rounded-xl p-5 hover:border-roundtable-gold/30 transition-all${onClick ? ' cursor-pointer' : ''} group`}
     >
       <div className="flex items-start justify-between mb-4">
