@@ -111,7 +111,7 @@ export function ChainCard({ chain, focused = false, successRate, successStep = 8
             {chain.roundTableRef && (
               <div>
                 <span className="text-gray-400">Round Table:</span> 
-                <RouterLink to={`/roundtables?table=${encodeURIComponent(chain.roundTableRef)}`} className="text-blue-400 hover:text-blue-300 ml-1">
+                <RouterLink to={`/missions?tab=tables&table=${encodeURIComponent(chain.roundTableRef)}`} className="text-blue-400 hover:text-blue-300 ml-1">
                   {chain.roundTableRef}
                 </RouterLink>
               </div>

@@ -31,6 +31,9 @@ describe('REDIRECTS', () => {
   it('does not move trigger detail routes', () => {
     expect(redirectTarget('/triggers/ns/name', '', '', REDIRECTS)).toBeNull()
   })
+  it('sends /roundtables to the Round Tables tab of Missions, keeping ?table=', () => {
+    expect(redirectTarget('/roundtables', '?table=x', '', REDIRECTS)).toBe('/missions?tab=tables&table=x')
+  })
 })
 
 describe('REDIRECTS', () => {

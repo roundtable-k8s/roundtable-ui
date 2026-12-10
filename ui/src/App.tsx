@@ -35,7 +35,6 @@ import { redirectTarget } from './lib/redirects'
 const QueuesPage = lazy(() => import('./pages/Queues').then(m => ({ default: m.QueuesPage })))
 const FailedTasksPage = lazy(() => import('./pages/FailedTasks').then(m => ({ default: m.FailedTasksPage })))
 const TalkPage = lazy(() => import('./pages/Talk').then(m => ({ default: m.TalkPage })))
-const RoundTablesPage = lazy(() => import('./pages/RoundTables').then(m => ({ default: m.RoundTablesPage })))
 
 function PageLoading() {
   return <div className="text-gray-400 p-4" role="status">Loading…</div>
@@ -226,7 +225,6 @@ export default function App() {
             <Route path="/running" element={<RunningPage />} />
             <Route path="/history" element={<HistoryPage />} />
             <Route path="/missions" element={<MissionsPage />} />
-            <Route path="/roundtables" element={<RoundTablesPage />} />
             <Route path="/talk" element={<TalkPage />} />
             <Route path="/queues" element={<QueuesPage />} />
             <Route path="/failed" element={<FailedTasksPage />} />

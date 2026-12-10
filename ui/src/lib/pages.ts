@@ -1,5 +1,5 @@
 import type { ComponentType } from 'react'
-import { Shield, GitGraph, BookOpen, Link2, TreePine, LayoutDashboard, Target, Crown, Network, Activity, Inbox, Skull, MessageSquare, CalendarClock, History } from 'lucide-react'
+import { Shield, GitGraph, BookOpen, Link2, TreePine, LayoutDashboard, Target, Network, Activity, Inbox, Skull, MessageSquare, CalendarClock, History } from 'lucide-react'
 
 export type SidebarGroup = 'Overview' | 'Knights' | 'Activity' | 'Automation'
 
@@ -10,6 +10,9 @@ export const SIDEBAR_GROUPS: SidebarGroup[] = ['Overview', 'Knights', 'Activity'
 export interface PageView { param: string; value: string; label: string }
 
 export interface PageTab { id: string; label: string }
+
+/** Tabs of the Missions page; the Round Tables tab replaced the old /roundtables page. */
+export const MISSIONS_TABS: PageTab[] = [{ id: 'missions', label: 'Missions' }, { id: 'tables', label: 'Round Tables' }]
 
 export interface PageDef {
   path: string
@@ -40,8 +43,7 @@ export const PAGES: PageDef[] = [
   { path: '/failed', icon: Skull, label: 'Failed & lost', group: 'Activity' },
   { path: '/chains', icon: Link2, label: 'Chains', group: 'Automation' },
   { path: '/schedules', icon: CalendarClock, label: 'Schedules', group: 'Automation', owns: ['/triggers'], tabs: [{ id: 'schedules', label: 'Schedules' }, { id: 'triggers', label: 'All triggers' }] },
-  { path: '/missions', icon: Target, label: 'Missions', group: 'Automation' },
-  { path: '/roundtables', icon: Crown, label: 'Round Tables', group: 'Automation' },
+  { path: '/missions', icon: Target, label: 'Missions', group: 'Automation', tabs: MISSIONS_TABS },
 ]
 
 export function isActivePath(pathname: string, path: string): boolean {

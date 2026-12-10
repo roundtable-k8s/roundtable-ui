@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, within, cleanup } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { MissionsPage } from './Missions'
@@ -46,7 +46,19 @@ beforeEach(() => {
   state = { missions: [], loading: false, error: null }
 })
 
+vi.mock('./RoundTables', () => ({ RoundTablesPage: () => <h2>Round tables panel</h2> }))
+
 describe('MissionsPage', () => {
+  it('shows Missions by default and Round Tables on ?tab=tables', () => {
+    renderPage()
+    expect(screen.getByRole('tab', { name: 'Missions', selected: true })).toBeInTheDocument()
+    expect(screen.queryByText('Round tables panel')).toBeNull()
+    cleanup()
+    renderPage('/missions?tab=tables&table=x')
+    expect(screen.getByRole('tab', { name: 'Round Tables', selected: true })).toBeInTheDocument()
+    expect(screen.getByText('Round tables panel')).toBeInTheDocument()
+  })
+
   it('links each card to its detail page and navigates on click', async () => {
     state = { missions: [mission('a b', 'Active')], loading: false, error: null }
     renderPage()
