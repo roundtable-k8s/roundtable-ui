@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react'
 import { Users } from 'lucide-react'
+import { expect, fn, userEvent, within } from '@storybook/test'
 import { ListState } from './index'
 
 const meta: Meta<typeof ListState> = {
@@ -19,3 +20,24 @@ export const EmptyWithExtra: Story = { parameters: { expect: ['Extra hint below 
 export const ErrorNoData: Story = { parameters: { expect: ['Failed to load knights: connection refused'] }, args: { error: 'connection refused', onRetry: () => {} } }
 export const ErrorWithData: Story = { parameters: { expect: ['connection refused', 'galahad'] }, args: { error: 'connection refused', count: 2, children: list } }
 export const Loaded: Story = { parameters: { expect: ['galahad', 'lancelot'] }, args: { count: 2, children: list } }
+
+/** Retry in the error banner calls onRetry. */
+export const RetryCallsOnRetry: Story = {
+  args: { error: 'connection refused', onRetry: fn() },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement)
+    await expect(canvas.getByText(/Failed to load knights: connection refused/)).toBeInTheDocument()
+    await userEvent.click(canvas.getByRole('button', { name: 'Retry' }))
+    await expect(args.onRetry).toHaveBeenCalledTimes(1)
+  },
+}
+
+/** With data already shown, the error banner offers no Retry. */
+export const NoRetryWithData: Story = {
+  args: { error: 'connection refused', count: 2, children: list, onRetry: fn() },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(canvas.queryByRole('button', { name: 'Retry' })).not.toBeInTheDocument()
+    await expect(canvas.getByText('galahad')).toBeInTheDocument()
+  },
+}
