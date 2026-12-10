@@ -15,6 +15,9 @@ export interface GatewayRun {
   runningSeconds?: number
   traceId?: string
   caller?: string
+  /** Always sent by the gateway (OpenAPI Run). */
+  done?: boolean
+  createdAt?: string
   issue?: RunIssue
 }
 
