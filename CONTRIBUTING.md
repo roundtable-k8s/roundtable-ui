@@ -67,6 +67,29 @@ cd ui && npm ci && npm run build
 cd api && go test -run Smoke ./...
 ```
 
+### API contract golden files
+
+`api/fixture_contract_test.go` runs the real handlers of the Go-built
+endpoints (chains, fleet, roundtables, triggers, running, queues, health,
+cards, missions) against the inputs in `api/testdata/contract` and
+`api/testdata/chains`, and compares each response with its golden file in
+`ui/src/test/fixtures/api/contract/`. `ui/src/test/contract.test.ts` then
+checks the page fixtures (`ui/src/test/fixtures/pageApi.ts`) against those
+golden files: every fixture key must exist in the golden file with the same
+JSON type, and every key the golden file always has must be in the fixture.
+
+When you change a response on purpose (a new field, a renamed JSON tag),
+rewrite the golden files and make the fixtures follow:
+
+```bash
+cd api && go test -run TestFixtureContract -update .
+cd ui && npx vitest run src/test/contract.test.ts
+```
+
+Commit the updated golden files with the change. To show an optional
+(`omitempty`) field, add an input in `api/testdata/contract` that leaves it
+out, so the golden files do not require it.
+
 ## Code Style
 
 - Add a dependency to `ui/package.json` only when code imports it, and commit the updated `ui/package-lock.json` with it
