@@ -1,5 +1,4 @@
 import type { Meta, StoryObj } from '@storybook/react'
-import { MemoryRouter } from 'react-router-dom'
 import { UsageTrends } from './UsageTrends'
 import { stubFetch } from '../test/storyFetch'
 import { USAGE_NOW, usageByKind, usageByKnight, usageByModel, usageEmpty } from '../test/fixtures/usage'
@@ -9,7 +8,7 @@ const meta: Meta<typeof UsageTrends> = {
   component: UsageTrends,
   tags: ['autodocs'],
   args: { now: USAGE_NOW },
-  decorators: [(Story) => <MemoryRouter><div className="max-w-3xl"><Story /></div></MemoryRouter>],
+  decorators: [(Story) => <div className="max-w-3xl"><Story /></div>],
 }
 export default meta
 type Story = StoryObj<typeof UsageTrends>
