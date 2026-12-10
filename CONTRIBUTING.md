@@ -130,6 +130,25 @@ Every story must pass these rules (`ui/src/test/storyRules.ts`), checked in jsdo
 
 A failure names the story and the rule: `"./Foo.stories.tsx > Default" breaks accessible-name: ...`.
 
+The `no-network` rule fails a story for every request its `stubFetch` (or `pageStory` `routes`) did not answer. A stub (`ui/src/test/storyFetch.tsx`) maps a request path to a reply:
+
+```tsx
+stubFetch({
+  // Path only: answers any method and query string.
+  '/api/config': { json: { fleetPrefix: 'fleet-a' } },
+  // Method: a GET to this path is unstubbed and fails the story.
+  '/api/chains/pr-pipeline/run': { method: 'POST', reply: { json: run } },
+  // Query: each listed parameter must be present (a string must equal the value, `true` only
+  // requires the parameter; extra parameters are allowed). A list is tried in order.
+  '/api/schedules/ns/name/manifest': [
+    { method: 'GET', query: { format: 'json' }, reply: { json: manifest } },
+    { method: 'GET', reply: { text: yaml } },
+  ],
+})
+```
+
+A reply is `{ json }`, `{ text }`, `{ status, body? }`, `'pending'` (never answers) or a function of the full URL returning one. Give a stub its `method` when the page sends a non-GET request or the path takes more than one method, and its `query` when the reply depends on the query string. `takeRequests()` returns and clears every request the stub received as `{ method, path, query }`, so a test or `play` function can assert what the page sent.
+
 **Adding a rule:** write one exported function in `storyRules.ts` that returns a list of violations, add it to `storyRules`, and add a unit test to `storyRules.test.tsx`. Every story then runs it; fix or opt out the stories that break it in the same pull request.
 
 **Opting out:** a story can skip a rule with a reason; the reason is required and the opt-outs are printed by the test run.
