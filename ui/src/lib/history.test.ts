@@ -162,11 +162,11 @@ describe('chain trend helpers', () => {
     expect(p.get('end')).toBe('2026-12-10T00:00:00Z')
   })
 
-  it('chainCostSeries takes the usage figure as is and divides by runs', () => {
+  it('chainCostSeries keeps only rows of the asked chain (group.chain), takes the usage figure as is and divides by runs', () => {
     const { cost, perRun } = chainCostSeries({ rows: [
-      { bucket: '2026-12-08T00:00:00Z', chain: 'c', costUSD: 3, runs: 2 },
-      { bucket: '2026-12-09T00:00:00Z', chain: 'c', costUSD: 1, runs: 0 },
-      { bucket: '2026-12-09T00:00:00Z', chain: 'other', costUSD: 9, runs: 1 },
+      { bucket: '2026-12-08T00:00:00Z', group: { chain: 'c' }, costUSD: 3, runs: 2 },
+      { bucket: '2026-12-09T00:00:00Z', group: { chain: 'c' }, costUSD: 1, runs: 0 },
+      { bucket: '2026-12-09T00:00:00Z', group: { chain: 'other' }, costUSD: 9, runs: 1 },
     ] }, 'c')
     expect(cost[0].points.map((p) => p.v)).toEqual([3, 1])
     expect(perRun[0].points.map((p) => p.v)).toEqual([1.5])

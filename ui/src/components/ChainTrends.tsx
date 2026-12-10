@@ -4,8 +4,9 @@ import { useHistoryIndex, useHistorySeries } from '../hooks/useHistory'
 import { usePolledFetch } from '../hooks/usePolledFetch'
 import {
   chainCostSeries, chainSuccessRates, chainUsageUrl, historyWindow, labelSeries, queryListed, rangeOptions, segments, USAGE_MAX_RANGE, stepQuantileSeries,
-  type HistoryWindow, type TrendSeries, type UsageResponse,
+  type HistoryWindow, type TrendSeries,
 } from '../lib/history'
+import type { UsageResponse } from '../lib/usage'
 import { RangePicker } from './RangePicker'
 import { TrendChart } from './TrendChart'
 
