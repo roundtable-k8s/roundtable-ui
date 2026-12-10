@@ -2,12 +2,11 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Target, Clock, Users, Link2, DollarSign, FileText, Brain, ChevronDown, ChevronUp, Hash } from 'lucide-react'
 import type { Mission } from '../hooks/useMissions'
-import { MissionPhaseBadge } from './MissionPhaseBadge'
 import { PlanningResultViewer } from './PlanningResultViewer'
 import { getKnightConfig } from '../lib/knights'
 import { MissionResults, KnightStatusList, ChainStatusList } from './MissionSections'
 import { formatRelativeTime, formatCost } from '../lib/format'
-import { Spinner, TableBadge, Button } from './ui'
+import { Spinner, TableBadge, Button, PhaseBadge } from './ui'
 import { TraceLink } from './TraceLink'
 import { CostTag } from './CostTag'
 import { tokensText } from '../lib/cost'
@@ -73,7 +72,7 @@ export function MissionCard({ mission, onClick, showTable, href, onDeleted }: Mi
             <p className="text-sm text-gray-400 line-clamp-1">{mission.objective}</p>
           </div>
         </div>
-        <MissionPhaseBadge phase={mission.phase} />
+        <PhaseBadge phase={mission.phase} />
       </div>
 
       {/* Planning Status - show spinner while planning */}

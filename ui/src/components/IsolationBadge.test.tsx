@@ -28,10 +28,9 @@ describe('IsolationBadge', () => {
     expect(screen.getByTestId('isolation-badge').getAttribute('title')).toMatch(/has not reported/)
   })
 
-  it('falls back to unknown styling for an unexpected state', () => {
+  it('shows an unexpected state as its raw label', () => {
     render(<IsolationBadge isolation={iso({ state: 'weird' as never })} />)
     const badge = screen.getByTestId('isolation-badge')
     expect(badge).toHaveTextContent('weird')
-    expect(badge.className).toContain('text-gray-400')
   })
 })

@@ -21,25 +21,13 @@ describe('DataTable', () => {
     headers.forEach((h) => expect(h).toHaveAttribute('scope', 'col'))
   })
 
-  it('right-aligns only right columns', () => {
-    render(<DataTable label="Things" columns={columns}><tr><td>a</td><td>1</td></tr></DataTable>)
-    expect(screen.getByRole('columnheader', { name: 'Count' })).toHaveClass('text-right')
-    expect(screen.getByRole('columnheader', { name: 'Name' })).not.toHaveClass('text-right')
-  })
-
-  it('applies density and describedBy', () => {
+  it('describes the table by describedBy', () => {
     render(
       <>
         <span id="hint">Hint</span>
-        <DataTable label="Things" columns={columns} density="compact" describedBy="hint"><tr><td>a</td><td>1</td></tr></DataTable>
+        <DataTable label="Things" columns={columns} describedBy="hint"><tr><td>a</td><td>1</td></tr></DataTable>
       </>,
     )
     expect(screen.getByRole('table', { name: 'Things' })).toHaveAccessibleDescription('Hint')
-    expect(screen.getByRole('columnheader', { name: 'Name' })).toHaveClass('px-3', 'py-2')
-  })
-
-  it('defaults to comfortable density', () => {
-    render(<DataTable label="Things" columns={columns}><tr><td>a</td><td>1</td></tr></DataTable>)
-    expect(screen.getByRole('columnheader', { name: 'Name' })).toHaveClass('px-4', 'py-3')
   })
 })

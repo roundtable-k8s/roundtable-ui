@@ -3,12 +3,11 @@ import { Target, ArrowLeft } from 'lucide-react'
 import { useMission } from '../hooks/useMission'
 import type { Mission } from '../hooks/useMissions'
 import { DeleteMission } from '../components/DeleteMission'
-import { MissionPhaseBadge } from '../components/MissionPhaseBadge'
 import { MissionResults, KnightStatusList, ChainStatusList } from '../components/MissionSections'
 import { PlanningResultViewer } from '../components/PlanningResultViewer'
 import { TraceLink } from '../components/TraceLink'
 import { CostTag } from '../components/CostTag'
-import { PageHeader, RefreshButton, ErrorBanner, Spinner, EmptyState, TableBadge } from '../components/ui'
+import { PageHeader, RefreshButton, ErrorBanner, Spinner, EmptyState, TableBadge, PhaseBadge } from '../components/ui'
 import { getKnightConfig } from '../lib/knights'
 import { formatCost, formatDateTime } from '../lib/format'
 import { tokensText } from '../lib/cost'
@@ -168,7 +167,7 @@ export function MissionDetailPage() {
       {mission && (
         <>
           <div className="mb-4 flex flex-wrap items-center gap-2">
-            <MissionPhaseBadge phase={mission.phase} />
+            <PhaseBadge phase={mission.phase} />
             <TableBadge table={mission.table} />
             <div className="ml-auto"><DeleteMission name={mission.name} onDeleted={() => navigate('/missions')} /></div>
           </div>

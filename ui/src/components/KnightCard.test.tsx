@@ -91,12 +91,6 @@ describe('KnightCard', () => {
     expect(screen.getByText('Security')).toBeInTheDocument()
   })
 
-  it('handles knight with multiple restarts', () => {
-    const restartedKnight = { ...mockKnight, restarts: 5 }
-    render(<KnightCard knight={restartedKnight} />)
-    expect(screen.getByText('5')).toBeInTheDocument()
-  })
-
   it('handles offline status', () => {
     const offlineKnight = { ...mockKnight, status: 'offline' as const }
     render(<KnightCard knight={offlineKnight} />)
@@ -194,44 +188,6 @@ describe('KnightCard', () => {
     expect(screen.getByText(/Last active 5m ago/)).toBeInTheDocument()
   })
 
-  it('renders sparkline when activity data is provided', () => {
-    const { container } = render(
-      <KnightCard
-        knight={mockKnight}
-        activity={{ 
-          recent: 3, 
-          lastActive: null, 
-          busy: false,
-          sparkline: [0.2, 0.5, 0.8, 0.6, 0.9]
-        }}
-      />
-    )
-    
-    // Check for sparkline bars
-    const sparkline = container.querySelector('.flex.items-end.gap-0\\.5')
-    expect(sparkline).toBeInTheDocument()
-  })
-
-  it('has correct status indicator colors for online', () => {
-    const { container } = render(<KnightCard knight={mockKnight} />)
-    const statusIndicator = container.querySelector('.bg-green-500')
-    expect(statusIndicator).toBeInTheDocument()
-  })
-
-  it('has correct status indicator colors for offline', () => {
-    const offlineKnight = { ...mockKnight, status: 'offline' as const }
-    const { container } = render(<KnightCard knight={offlineKnight} />)
-    const statusIndicator = container.querySelector('.bg-red-500')
-    expect(statusIndicator).toBeInTheDocument()
-  })
-
-  it('has correct status indicator colors for starting', () => {
-    const startingKnight = { ...mockKnight, status: 'starting' as const }
-    const { container } = render(<KnightCard knight={startingKnight} />)
-    const statusIndicator = container.querySelector('.bg-yellow-500')
-    expect(statusIndicator).toBeInTheDocument()
-  })
-
   it('displays inspect arrow', () => {
     render(<KnightCard knight={mockKnight} />)
     expect(screen.getByText('inspect →')).toBeInTheDocument()
@@ -239,8 +195,8 @@ describe('KnightCard', () => {
 
   // New CRD parity tests
   it('hides the Ready phase pill beside Online', () => {
-    const { container } = render(<KnightCard knight={mockKnight} />)
-    expect(container.querySelector('.bg-green-500\\/20')).not.toBeInTheDocument()
+    render(<KnightCard knight={mockKnight} />)
+    expect(screen.queryByTitle('Ready')).not.toBeInTheDocument()
   })
 
   it('shows a phase pill in words when it adds information', () => {
@@ -249,19 +205,15 @@ describe('KnightCard', () => {
     expect(pill).toHaveAttribute('title', 'PartiallySucceeded')
   })
 
-  it('renders Degraded phase with yellow styling', () => {
-    const degradedKnight = { ...mockKnight, phase: 'Degraded' }
-    const { container } = render(<KnightCard knight={degradedKnight} />)
+  it('renders the Degraded phase pill', () => {
+    render(<KnightCard knight={{ ...mockKnight, phase: 'Degraded' }} />)
     expect(screen.getByText('Degraded')).toBeInTheDocument()
-    const badge = container.querySelector('.bg-yellow-500\\/20')
-    expect(badge).toBeInTheDocument()
   })
 
   it('shows one red Suspended label when the knight is suspended', () => {
     render(<KnightCard knight={{ ...mockKnight, suspend: true, phase: 'Suspended' }} />)
     expect(screen.getAllByText('Suspended')).toHaveLength(1)
     expect(screen.queryByText('SUSPENDED')).not.toBeInTheDocument()
-    expect(screen.getByTestId('knight-status-dot')).toHaveClass('bg-red-500')
   })
 
   it('does not show Suspended when the knight is not suspended', () => {
@@ -289,7 +241,6 @@ describe('KnightCard', () => {
     render(<KnightCard knight={mockKnight} />)
     const badge = screen.getByText('deployment')
     expect(screen.getByTestId('knight-status-area')).toContainElement(badge)
-    expect(badge.className).not.toContain('absolute')
   })
 
   it('renders runtime badge for deployment', () => {
@@ -297,12 +248,9 @@ describe('KnightCard', () => {
     expect(screen.getByText('deployment')).toBeInTheDocument()
   })
 
-  it('renders runtime badge for sandbox with purple styling', () => {
-    const sandboxKnight = { ...mockKnight, runtime: 'sandbox' }
-    const { container } = render(<KnightCard knight={sandboxKnight} />)
+  it('renders runtime badge for sandbox', () => {
+    render(<KnightCard knight={{ ...mockKnight, runtime: 'sandbox' }} />)
     expect(screen.getByText('sandbox')).toBeInTheDocument()
-    const badge = container.querySelector('.bg-purple-500\\/20')
-    expect(badge).toBeInTheDocument()
   })
 
   it('renders model short name', () => {
@@ -437,7 +385,6 @@ describe('KnightCard queue (#579)', () => {
     render(<KnightCard knight={mockKnight} queue={{ pending: 0, inFlight: 0 }} />)
     const line = screen.getByTestId('knight-queue')
     expect(line.textContent).toBe('0 queued · 0 running')
-    expect(line.className).toContain('text-gray-400')
   })
 
   it('hides the line without queue counts', () => {

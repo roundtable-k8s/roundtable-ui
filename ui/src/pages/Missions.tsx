@@ -5,9 +5,8 @@ import { useTableFilter } from '../hooks/useTableFilter'
 import { useUrlParam } from '../hooks/useUrlParam'
 import { useMissions } from '../hooks/useMissions'
 import { MissionCard } from '../components/MissionCard'
-import { MissionPhaseBadge } from '../components/MissionPhaseBadge'
 import { MissionWizard } from './MissionWizard'
-import { PageHeader, RefreshButton, StatCard, ListState, Button } from '../components/ui'
+import { PageHeader, RefreshButton, StatCard, ListState, Button, PhaseBadge } from '../components/ui'
 import { countLabel, formatCost } from '../lib/format'
 
 const PHASE_FILTERS = [
@@ -95,7 +94,7 @@ export function MissionsPage() {
                     : 'border border-roundtable-steel text-gray-400 hover:text-white hover:border-gray-500'
                 }`}
               >
-                {phase === 'All' ? phase : <MissionPhaseBadge phase={phase} />}
+                {phase === 'All' ? phase : <PhaseBadge phase={phase} />}
               </button>
             ))}
           </div>
