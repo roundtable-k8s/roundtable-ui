@@ -15,6 +15,7 @@ import (
 	"net/url"
 	"strings"
 	"time"
+	_ "time/tzdata" // the runtime image has no zoneinfo; tz must work there
 
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/client_golang/prometheus/promauto"
@@ -24,7 +25,7 @@ const (
 	usageTimeout      = 10 * time.Second
 	usageMaxBody      = 2 << 20 // smaller than gatewayMaxBody: a usage answer is rows, not task output
 	usageDefaultRange = 7 * 24 * time.Hour
-	usageMaxRange     = 31 * 24 * time.Hour // a little over the gateway's 30 day record retention
+	usageMaxRange     = 30 * 24 * time.Hour // the gateway's record retention (720h); it refuses longer ranges
 	usageMaxHourRange = 7 * 24 * time.Hour  // at most 168 hourly buckets
 	usageNotAvailable = "usage not available"
 )
@@ -65,7 +66,7 @@ func parseUsageQuery(r *http.Request, now time.Time) (url.Values, string) {
 		return nil, "start must be before end"
 	}
 	if end.Sub(start) > usageMaxRange {
-		return nil, "range must not exceed 31 days"
+		return nil, "range must not exceed 30 days"
 	}
 	bucket := in.Get("bucket")
 	switch bucket {
@@ -134,6 +135,10 @@ func usageHandler(g *gatewayClient) http.HandlerFunc {
 		defer cancel()
 		status, b, hdr, err := g.doKeyed(ctx, routeLabel(r), http.MethodGet, "/v1/usage", q, nil, "")
 		if err != nil {
+			if errors.Is(err, context.Canceled) || r.Context().Err() == context.Canceled {
+				g.fail(w, r, "/v1/usage", err) // client left: logs at debug, not a failure
+				return
+			}
 			usageRequestsTotal.WithLabelValues("error").Inc()
 			usageFailuresTotal.WithLabelValues(usageFailReason(err)).Inc()
 			g.fail(w, r, "/v1/usage", err)

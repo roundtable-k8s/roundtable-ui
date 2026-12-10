@@ -2,6 +2,8 @@ package main
 
 import (
 	"context"
+	"go/parser"
+	"go/token"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -30,7 +32,7 @@ func usageRouter(t *testing.T, h http.HandlerFunc) (*mux.Router, *[]string) {
 }
 
 func TestUsageNormal(t *testing.T) {
-	body := `{"oldest":"2026-12-01T00:00:00Z","rows":[{"bucket":"2026-12-08T00:00:00Z","knight":"k1","tasks":2,"costUSD":1.5}]}`
+	body := `{"oldestRecordAt":"2026-12-01T00:00:00Z","rows":[{"bucket":"2026-12-08T00:00:00Z","knight":"k1","tasks":2,"costUSD":1.5}]}`
 	r, qs := usageRouter(t, func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		_, _ = w.Write([]byte(body))
@@ -122,6 +124,7 @@ func TestUsageInvalid(t *testing.T) {
 		"start=yesterday", "end=nope",
 		"start=2026-12-08T00:00:00Z&end=2026-12-01T00:00:00Z",
 		"start=2026-10-01T00:00:00Z&end=2026-12-01T00:00:00Z",
+		"start=2026-11-01T00:00:00Z&end=2026-12-01T12:00:00Z",
 		"bucket=week",
 		"bucket=hour&start=2026-12-01T00:00:00Z&end=2026-12-20T00:00:00Z",
 		"tz=Mars/Base", "tz=" + strings.Repeat("a", 100),
@@ -148,5 +151,33 @@ func TestUsageGatewayNotConfigured(t *testing.T) {
 func TestGatewayRouteTemplateUsage(t *testing.T) {
 	if got := gatewayRouteTemplate("/v1/usage"); got != "/v1/usage" {
 		t.Fatalf("got %q", got)
+	}
+}
+
+// The runtime image (alpine, no tzdata) cannot resolve zone names unless the
+// binary embeds them, so usage.go must import time/tzdata.
+func TestUsageEmbedsTzdata(t *testing.T) {
+	f, err := parser.ParseFile(token.NewFileSet(), "usage.go", nil, parser.ImportsOnly)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, im := range f.Imports {
+		if im.Path.Value == `"time/tzdata"` {
+			return
+		}
+	}
+	t.Fatal("usage.go does not import time/tzdata")
+}
+
+func TestUsageCancelledNotCounted(t *testing.T) {
+	r, _ := usageRouter(t, func(w http.ResponseWriter, r *http.Request) { <-r.Context().Done() })
+	req := httptest.NewRequest("GET", "/api/usage", nil)
+	ctx, cancel := context.WithCancel(req.Context())
+	time.AfterFunc(50*time.Millisecond, cancel)
+	before := testutil.ToFloat64(usageFailuresTotal.WithLabelValues("unreachable")) + testutil.ToFloat64(usageRequestsTotal.WithLabelValues("error"))
+	r.ServeHTTP(httptest.NewRecorder(), req.WithContext(ctx))
+	after := testutil.ToFloat64(usageFailuresTotal.WithLabelValues("unreachable")) + testutil.ToFloat64(usageRequestsTotal.WithLabelValues("error"))
+	if after != before {
+		t.Fatal("cancelled request counted as a failure")
 	}
 }
