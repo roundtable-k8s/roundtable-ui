@@ -249,10 +249,18 @@ describe('SchedulesPage', () => {
     expect(await screen.findByRole('link', { name: /New schedule/ })).toHaveAttribute('href', '/schedules/new')
   })
 
-  it('links to the Triggers page', async () => {
+  it('has Schedules and All triggers tabs, Schedules by default', async () => {
     serve([])
     renderPage()
-    expect(await screen.findByRole('link', { name: /All triggers/ })).toHaveAttribute('href', '/triggers')
+    expect(await screen.findByRole('tab', { name: 'Schedules' })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByRole('tab', { name: 'All triggers' })).toHaveAttribute('aria-selected', 'false')
+  })
+
+  it('shows the triggers list on ?tab=triggers', async () => {
+    mockApiGet.mockResolvedValue([])
+    renderPage('/schedules?tab=triggers')
+    expect(await screen.findByRole('tab', { name: 'All triggers' })).toHaveAttribute('aria-selected', 'true')
+    expect(await screen.findByRole('heading', { name: 'Triggers' })).toBeInTheDocument()
   })
 
   it('shows an error banner when loading fails', async () => {

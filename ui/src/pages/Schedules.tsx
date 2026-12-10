@@ -1,15 +1,16 @@
 import { useMemo, useState } from 'react'
 import { useUrlParam } from '../hooks/useUrlParam'
 import { Link } from 'react-router-dom'
-import { CalendarClock, ExternalLink, GitBranch, Link2, Pencil, Plus, Shield, Target, Play, Pause, PlayCircle, Trash2, Zap } from 'lucide-react'
+import { CalendarClock, ExternalLink, GitBranch, Link2, Pencil, Plus, Shield, Target, Play, Pause, PlayCircle, Trash2 } from 'lucide-react'
 import { usePolledFetch } from '../hooks/usePolledFetch'
 import { useTableFilter } from '../hooks/useTableFilter'
 import { inTable, withTable } from '../lib/tables'
 import { apiDelete, apiPost } from '../lib/api'
-import { PageHeader, RefreshButton, ErrorBanner, Spinner, EmptyState, TableBadge, Badge, Button, LinkButton, ConfirmDialog as ConfirmModal, DataTable } from '../components/ui'
+import { PageHeader, RefreshButton, ErrorBanner, Spinner, EmptyState, TableBadge, Badge, Button, LinkButton, ConfirmDialog as ConfirmModal, DataTable, Tabs } from '../components/ui'
 import { countLabel, formatDateTime, formatRelativeTime, until } from '../lib/format'
 import { sanitizeText } from '../lib/untrusted'
 import { chainLink, type Trigger } from '../lib/triggers'
+import { TriggersPage } from './Triggers'
 import {
   describePolicy, describeSuspension, filterSchedules, firstLine, scheduleEditPath, scheduleKey, scheduleApi, scheduleLink, targetName, SCHEDULE_DOCS_URL, SCHEDULE_STATES,
   type Schedule, type ScheduleList, type ScheduleRunNow, type ScheduleSuspendState, type TableSchedulesResult,
@@ -254,7 +255,7 @@ function ConfirmDialog({ pending, task, working, onCancel, onConfirm }: {
   )
 }
 
-export function SchedulesPage() {
+function SchedulesTab() {
   const { table } = useTableFilter()
   const { data, loading, error, updatedAt, refresh } = usePolledFetch<ScheduleList>(withTable('/api/schedules', table), POLL_MS, { schedules: [] })
   // Task text is not in the gateway's schedule view: read it from the Triggers.
@@ -335,9 +336,6 @@ export function SchedulesPage() {
   return (
     <div>
       <PageHeader icon={CalendarClock} title="Schedules" subtitle={[!loading && !(error && all.length === 0) && countLabel(shown.length, all.length, 'schedules'), 'What runs on a cadence across the fleet'].filter(Boolean).join(' · ')}>
-        <Link to="/triggers" className="inline-flex items-center gap-1 text-sm text-gray-400 hover:text-white">
-          <Zap className="w-4 h-4" aria-hidden /> All triggers
-        </Link>
         {table && table !== 'none' && all.length > 0 && (
           <>
             <Button size="sm" disabled={!!busy || tableCount('suspend') === 0} onClick={() => startTableAction('suspend')}>
@@ -408,5 +406,15 @@ export function SchedulesPage() {
           onCancel={() => setPending(null)} onConfirm={confirm} />
       )}
     </div>
+  )
+}
+
+const SCHEDULES_TABS = [{ id: 'schedules', label: 'Schedules' }, { id: 'triggers', label: 'All triggers' }]
+
+export function SchedulesPage() {
+  return (
+    <Tabs tabs={SCHEDULES_TABS} label="Schedules and triggers">
+      {tab => tab === 'triggers' ? <TriggersPage /> : <SchedulesTab />}
+    </Tabs>
   )
 }

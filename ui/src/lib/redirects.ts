@@ -1,8 +1,10 @@
 /**
  * Moved routes: old path -> new path. Query string and hash are kept whole, so
- * `?table=` and every other parameter survive. Empty: no route has moved yet.
+ * `?table=` and every other parameter survive. 
  */
-export const REDIRECTS: Record<string, string> = {}
+export const REDIRECTS: Record<string, string> = {
+  '/triggers': '/schedules?tab=triggers',
+}
 
 /** Target URL for a moved route, or null when `pathname` has not moved. `to` may carry its own query (e.g. `?tab=`); the old query is appended to it. */
 export function redirectTarget(pathname: string, search: string, hash = '', redirects: Record<string, string> = REDIRECTS): string | null {

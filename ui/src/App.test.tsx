@@ -28,6 +28,11 @@ vi.mock('./pages/Fleet', () => ({
     return <h2>Fleet stub</h2>
   },
 }))
+vi.mock('./pages/Triggers', () => ({
+  TriggersPage: () => <h2>Triggers list stub</h2>,
+  TriggerDetailPage: () => <h2>Trigger detail stub</h2>,
+}))
+vi.mock('./pages/Schedules', () => ({ SchedulesPage: () => <h2>Schedules stub</h2> }))
 vi.mock('./pages/ScheduleDetail', () => ({ ScheduleDetailPage: () => <h2>Schedule detail stub</h2> }))
 
 function renderAt(path: string) {
@@ -92,13 +97,27 @@ describe('App shell accessibility', { timeout: 15000 }, () => {
     expect(screen.queryByTitle('dead-letter count unavailable')).not.toBeInTheDocument()
   })
 
-  it('groups the sidebar under four headings holding all 20 destinations', () => {
+  it('groups the sidebar under four headings holding all 19 destinations', () => {
     renderAt('/')
     const nav = screen.getByRole('navigation', { name: 'Main' })
     const headings = within(nav).getAllByRole('heading', { level: 2 }).map(h => h.textContent)
     expect(headings).toEqual(['Overview', 'Knights', 'Activity', 'Automation'])
-    expect(within(nav).getAllByRole('link')).toHaveLength(20)
+    expect(within(nav).getAllByRole('link')).toHaveLength(19)
     expect(within(within(nav).getByRole('group', { name: 'Knights' })).getByRole('link', { name: /Queues/ })).toBeTruthy()
+  })
+
+  it('highlights Schedules on trigger detail pages and has no Triggers entry', async () => {
+    renderAt('/triggers/ns/name')
+    await screen.findByText('Trigger detail stub', {}, { timeout: 4000 })
+    const nav = screen.getByRole('navigation', { name: 'Main' })
+    expect(within(nav).getByRole('link', { name: /Schedules/ }).getAttribute('aria-current')).toBe('page')
+    expect(within(nav).queryByRole('link', { name: /Triggers/ })).toBeNull()
+  })
+
+  it('redirects /triggers to the triggers tab of Schedules, keeping ?table=', async () => {
+    renderAt('/triggers?table=x')
+    await screen.findByText('Schedules stub', {}, { timeout: 4000 })
+    expect(document.title).toBe('Schedules: All triggers - Round Table')
   })
 
   it('has a skip link that focuses main', () => {

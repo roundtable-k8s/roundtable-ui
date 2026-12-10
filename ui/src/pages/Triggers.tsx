@@ -1,5 +1,5 @@
 import { Link, useParams } from 'react-router-dom'
-import { Zap, ArrowLeft, ExternalLink, CalendarClock } from 'lucide-react'
+import { Zap, ArrowLeft, ExternalLink } from 'lucide-react'
 import { usePolledFetch } from '../hooks/usePolledFetch'
 import { useTableFilter } from '../hooks/useTableFilter'
 import { withTable } from '../lib/tables'
@@ -92,9 +92,6 @@ export function TriggersPage() {
   return (
     <div>
       <PageHeader icon={Zap} title="Triggers" subtitle={[!loading && !(error && data.length === 0) && countLabel(data.length, data.length, 'triggers'), 'What starts your chains: schedules, NATS subjects and webhooks'].filter(Boolean).join(' · ')}>
-        <Link to="/schedules" className="inline-flex items-center gap-1 text-sm text-gray-400 hover:text-white">
-          <CalendarClock className="w-4 h-4" aria-hidden /> Schedules
-        </Link>
         <RefreshButton onClick={refresh} loading={loading} updatedAt={updatedAt} />
       </PageHeader>
       <ListState loading={loading} error={error} count={data.length} what="triggers" icon={Zap} onRetry={refresh}
@@ -193,7 +190,7 @@ export function TriggerDetailPage() {
       <PageHeader icon={Zap} title={name} subtitle="Trigger">
         <RefreshButton onClick={refresh} loading={loading} />
       </PageHeader>
-      <Link to="/triggers" className="mb-4 inline-flex items-center gap-1 text-sm text-gray-400 hover:text-white">
+      <Link to="/schedules?tab=triggers" className="mb-4 inline-flex items-center gap-1 text-sm text-gray-400 hover:text-white">
         <ArrowLeft className="w-4 h-4" aria-hidden /> All triggers
       </Link>
       {error && <div className="mb-4"><ErrorBanner>Failed to load trigger: {error}</ErrorBanner></div>}

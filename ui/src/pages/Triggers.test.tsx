@@ -128,10 +128,14 @@ describe('TriggerDetailPage run refs for knight and mission triggers', () => {
   })
 })
 
-describe('TriggersPage links', () => {
-  it('links to the Schedules page', async () => {
-    mockApiGet.mockResolvedValue([])
-    render(<MemoryRouter><TriggersPage /></MemoryRouter>)
-    expect(await screen.findByRole('link', { name: /Schedules/ })).toHaveAttribute('href', '/schedules')
+describe('TriggerDetailPage back link', () => {
+  it('goes to the triggers tab of Schedules', async () => {
+    mockApiGet.mockResolvedValue(three[0])
+    render(
+      <MemoryRouter initialEntries={['/triggers/roundtable/nightly']}>
+        <Routes><Route path="/triggers/:namespace/:name" element={<TriggerDetailPage />} /></Routes>
+      </MemoryRouter>,
+    )
+    expect(await screen.findByRole('link', { name: /All triggers/ })).toHaveAttribute('href', '/schedules?tab=triggers')
   })
 })
