@@ -295,7 +295,14 @@ function EventCard({ event, expanded, onToggle, onOpenActivity }: {
           </Button>
         )}
       </div>
-      <div className="px-3 pb-2 cursor-pointer" onClick={onToggle}>
+      <div
+        className="px-3 pb-2 cursor-pointer"
+        role="button"
+        tabIndex={0}
+        aria-expanded={expanded}
+        onClick={onToggle}
+        onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onToggle() } }}
+      >
         <p className={`text-xs text-gray-400 ${expanded ? '' : 'line-clamp-2'}`}>{taskText}</p>
       </div>
       {expanded && (

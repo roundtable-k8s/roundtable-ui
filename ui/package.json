@@ -38,6 +38,7 @@
     "@types/react": "^18.3.14",
     "@types/react-dom": "^18.3.5",
     "@vitejs/plugin-react": "^4.3.0",
+    "@vitest/coverage-v8": "^4.1.11",
     "@vitest/ui": "^4.0.18",
     "autoprefixer": "^10.4.20",
     "axe-core": "^4.14.1",
