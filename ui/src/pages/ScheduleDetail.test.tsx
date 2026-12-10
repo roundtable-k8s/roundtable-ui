@@ -155,7 +155,11 @@ describe('ScheduleDetailPage', () => {
     expect(within(rendered).getByRole('heading', { name: 'Digest' })).toBeInTheDocument()
     expect(rendered.querySelector('strong')).toHaveTextContent('All quiet')
 
+    expect(within(viewer).getByRole('button', { name: 'Rendered' })).toHaveAttribute('aria-pressed', 'true')
+    expect(within(viewer).getByRole('button', { name: 'Raw' })).toHaveAttribute('aria-pressed', 'false')
     fireEvent.click(within(viewer).getByRole('button', { name: 'Raw' }))
+    expect(within(viewer).getByRole('button', { name: 'Raw' })).toHaveAttribute('aria-pressed', 'true')
+    expect(within(viewer).getByRole('button', { name: 'Rendered' })).toHaveAttribute('aria-pressed', 'false')
     expect(within(viewer).queryByTestId('result-rendered')).toBeNull()
     expect(within(viewer).getByTestId('result-raw').textContent).toBe(result.output)
 

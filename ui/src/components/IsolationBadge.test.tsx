@@ -32,5 +32,6 @@ describe('IsolationBadge', () => {
     render(<IsolationBadge isolation={iso({ state: 'weird' as never })} />)
     const badge = screen.getByTestId('isolation-badge')
     expect(badge).toHaveTextContent('weird')
+    expect(badge).toHaveAttribute('data-tone', 'gray')
   })
 })

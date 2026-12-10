@@ -1,6 +1,7 @@
 import { ShieldCheck, ShieldAlert, ShieldOff, ShieldQuestion } from 'lucide-react'
 import type { KnightIsolation } from '../hooks/useFleet'
-import { ISOLATION_CLASS, ISOLATION_LABEL, isolationTooltip } from '../lib/isolation'
+import { Badge } from './ui'
+import { ISOLATION_TONE, ISOLATION_LABEL, isolationTooltip } from '../lib/isolation'
 
 const ICON = {
   isolated: ShieldCheck,
@@ -14,14 +15,16 @@ export function IsolationBadge({ isolation }: { isolation: KnightIsolation }) {
   const Icon = ICON[isolation.state] ?? ShieldQuestion
   const label = ISOLATION_LABEL[isolation.state] ?? isolation.state
   return (
-    <span
-      data-testid="isolation-badge"
+    <Badge
+      tone={ISOLATION_TONE[isolation.state] ?? ISOLATION_TONE.unknown}
+      testId="isolation-badge"
       data-state={isolation.state}
-      className={`inline-flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 rounded border ${ISOLATION_CLASS[isolation.state] ?? ISOLATION_CLASS.unknown}`}
+      data-tone={ISOLATION_TONE[isolation.state] ?? ISOLATION_TONE.unknown}
+      className="font-medium"
       title={isolationTooltip(isolation)}
+      icon={<Icon className="w-3 h-3" aria-hidden />}
     >
-      <Icon className="w-3 h-3" aria-hidden />
       {label}
-    </span>
+    </Badge>
   )
 }

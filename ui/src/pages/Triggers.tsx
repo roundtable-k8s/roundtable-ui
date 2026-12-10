@@ -70,7 +70,7 @@ export function TriggersTable({ triggers, showTable = false }: { triggers: Trigg
                 {showTable && <span className="ml-2"><TableBadge table={t.table} /></span>}
               </td>
               <td className="px-4 py-3">
-                <span className="rounded bg-roundtable-steel/50 px-1.5 py-0.5 text-xs text-gray-300 mr-2">{t.source.type}</span>
+                <Badge tone="gray" className="mr-2">{t.source.type}</Badge>
                 <span className="font-mono text-xs text-gray-400">{t.source.detail}</span>
               </td>
               <td className="px-4 py-3">

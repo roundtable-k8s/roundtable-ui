@@ -288,11 +288,9 @@ export function RunResultViewer({ namespace, name, run, onClose }: {
           {result && <OutcomeBadge outcome={runResultOutcome(result)} />}
         </h2>
         <div className="flex items-center gap-2">
-          <div role="group" aria-label="result format" className="inline-flex overflow-hidden rounded-lg border border-roundtable-steel text-xs">
-            {/* eslint-disable-next-line no-restricted-syntax -- a segmented toggle (Rendered/Raw) */}
-            <button className={`px-3 py-1 ${!raw ? 'bg-roundtable-gold/20 text-roundtable-gold' : 'text-gray-400'}`} aria-pressed={!raw} onClick={() => setRaw(false)}>Rendered</button>
-            {/* eslint-disable-next-line no-restricted-syntax -- a segmented toggle (Rendered/Raw) */}
-            <button className={`px-3 py-1 ${raw ? 'bg-roundtable-gold/20 text-roundtable-gold' : 'text-gray-400'}`} aria-pressed={raw} onClick={() => setRaw(true)}>Raw</button>
+          <div role="group" aria-label="result format" className="inline-flex gap-1">
+            <Button tone={raw ? 'ghost' : 'gold'} size="sm" aria-pressed={!raw} onClick={() => setRaw(false)}>Rendered</Button>
+            <Button tone={raw ? 'gold' : 'ghost'} size="sm" aria-pressed={raw} onClick={() => setRaw(true)}>Raw</Button>
           </div>
           <Button tone="ghost" size="icon" onClick={onClose} aria-label="Close result"><X className="w-4 h-4" /></Button>
         </div>

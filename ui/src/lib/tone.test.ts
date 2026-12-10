@@ -34,9 +34,10 @@ describe('toneClasses', () => {
   it.each(TONES)('%s yields bg, text and border classes at every strength', (tone) => {
     for (const strength of ['soft', 'strong', 'muted'] as const) {
       const c = toneClasses(tone, strength)
-      expect(c).toContain(`bg-${tone}-500/`)
-      expect(c).toContain(`text-${tone}-`)
-      expect(c).toContain(`border-${tone}-500/30`)
+      const color = tone === 'gold' ? 'roundtable-gold' : `${tone}-500`
+      expect(c).toContain(`bg-${color}/`)
+      expect(c).toContain(`text-${tone === 'gold' ? 'roundtable-gold' : `${tone}-`}`)
+      expect(c).toContain(`border-${color}/30`)
     }
   })
   it('defaults to soft', () => {

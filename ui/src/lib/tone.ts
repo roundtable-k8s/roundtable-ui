@@ -7,10 +7,10 @@
  *  - strong: bg-X-500/20 text-X-300 border-X-500/30 (phase pills; blue, red, purple, indigo use 300 to pass contrast)
  *  - muted:  bg-X-500/20 text-X-400 border-X-500/30 (de-emphasised phase pills; blue, red and purple stay at 300 to pass contrast)
  */
-export type Tone = 'gray' | 'blue' | 'green' | 'yellow' | 'orange' | 'red' | 'purple' | 'indigo' | 'cyan' | 'sky' | 'amber' | 'emerald'
+export type Tone = 'gray' | 'blue' | 'green' | 'yellow' | 'orange' | 'red' | 'purple' | 'indigo' | 'cyan' | 'sky' | 'amber' | 'emerald' | 'gold'
 export type ToneStrength = 'soft' | 'strong' | 'muted'
 
-export const TONES: readonly Tone[] = ['gray', 'blue', 'green', 'yellow', 'orange', 'red', 'purple', 'indigo', 'cyan', 'sky', 'amber', 'emerald']
+export const TONES: readonly Tone[] = ['gray', 'blue', 'green', 'yellow', 'orange', 'red', 'purple', 'indigo', 'cyan', 'sky', 'amber', 'emerald', 'gold']
 
 const CLASSES: Record<Tone, Record<ToneStrength, string>> = {
   gray: {
@@ -72,6 +72,12 @@ const CLASSES: Record<Tone, Record<ToneStrength, string>> = {
     soft: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300',
     strong: 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30',
     muted: 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30',
+  },
+  // The brand accent (table names); roundtable-gold has no numbered shades.
+  gold: {
+    soft: 'border-roundtable-gold/30 bg-roundtable-gold/10 text-roundtable-gold',
+    strong: 'bg-roundtable-gold/20 text-roundtable-gold border-roundtable-gold/30',
+    muted: 'bg-roundtable-gold/20 text-roundtable-gold border-roundtable-gold/30',
   },
 }
 

@@ -4,7 +4,7 @@ import { useTableFilter } from '../hooks/useTableFilter'
 import { useUrlParam } from '../hooks/useUrlParam'
 import { inTable } from '../lib/tables'
 import { apiGet, apiPost } from '../lib/api'
-import { PageHeader, RefreshButton } from '../components/ui'
+import { PageHeader, RefreshButton, SelectInput } from '../components/ui'
 import { DeadLettersView } from '../components/DeadLettersView'
 import { countLabel } from '../lib/format'
 import { DEAD_LETTER_CAP } from '../hooks/useOpenDeadLetters'
@@ -59,12 +59,11 @@ export function FailedTasksPage() {
       <PageHeader icon={Skull} title="Failed & lost" subtitle={(loading || error) && entries.length === 0 ? undefined : capped ? `${entries.length}+ failed tasks` : countLabel(entries.length, entries.length, 'failed tasks', 'failed task')}>
         <RefreshButton onClick={load} loading={loading} />
       </PageHeader>
-      <div className="mb-4">
+      <div className="mb-4 max-w-xs">
         <label htmlFor="dl-state" className="text-sm text-gray-400 mb-1 block">State</label>
-        <select id="dl-state" value={state} onChange={(e) => setState(e.target.value)}
-          className="bg-roundtable-navy border border-roundtable-steel rounded-lg px-3 py-2 text-white">
+        <SelectInput id="dl-state" value={state} onChange={(e) => setState(e.target.value)}>
           {STATES.map((s) => <option key={s} value={s}>{s === 'all' ? 'All states' : s}</option>)}
-        </select>
+        </SelectInput>
       </div>
       {capNote && <p data-testid="dead-letters-cap" className="mb-4 text-sm text-yellow-400">{capNote}</p>}
       {loadedState !== state && error !== null && !loading && (
