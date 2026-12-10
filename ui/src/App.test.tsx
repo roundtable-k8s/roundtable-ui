@@ -51,8 +51,6 @@ vi.mock('./pages/CostDashboard', () => ({ CostDashboardPage: () => <h2>CostDashb
 vi.mock('./pages/Architecture', () => ({ ArchitecturePage: () => <h2>ArchitecturePage stub</h2> }))
 vi.mock('./pages/Running', () => ({ RunningPage: () => <h2>RunningPage stub</h2> }))
 vi.mock('./pages/History', () => ({ HistoryPage: () => <h2>HistoryPage stub</h2> }))
-vi.mock('./pages/Runs', () => ({ RunsPage: () => <h2>RunsPage stub</h2> }))
-vi.mock('./pages/Overnight', () => ({ OvernightPage: () => <h2>OvernightPage stub</h2> }))
 vi.mock('./pages/Queues', () => ({ QueuesPage: () => <h2>QueuesPage stub</h2> }))
 vi.mock('./pages/FailedTasks', () => ({ FailedTasksPage: () => <h2>FailedTasksPage stub</h2> }))
 vi.mock('./pages/Chat', () => ({ ChatPage: () => <h2>ChatPage stub</h2> }))
@@ -162,9 +160,11 @@ describe('App shell accessibility', { timeout: 15000 }, () => {
   it('redirects /runs and /overnight to their History tab, keeping the query', async () => {
     renderAt('/runs?source=trigger&active=true')
     await waitFor(() => expect(document.title).toBe('History: Runs - Round Table'))
+    expect(await screen.findByText('HistoryPage stub')).toBeTruthy()
     cleanup()
     renderAt('/overnight?since=24h&table=ops')
     await waitFor(() => expect(document.title).toBe('History: Overnight - Round Table'))
+    expect(await screen.findByText('HistoryPage stub')).toBeTruthy()
   })
 
   it('sets the document title from the route and focuses main on navigation', async () => {
@@ -252,8 +252,8 @@ describe('App shell accessibility', { timeout: 15000 }, () => {
 
 describe('routes', () => {
   const ROUTES: [string, string][] = [
-    ['/', 'Dashboard stub'], ['/fleet', 'Fleet stub'], ['/running', 'RunningPage stub'], ['/runs', 'RunsPage stub'],
-    ['/history', 'HistoryPage stub'], ['/overnight', 'OvernightPage stub'], ['/missions', 'MissionsPage stub'],
+    ['/', 'Dashboard stub'], ['/fleet', 'Fleet stub'], ['/running', 'RunningPage stub'],
+    ['/history', 'HistoryPage stub'], ['/missions', 'MissionsPage stub'],
     ['/roundtables', 'RoundTablesPage stub'], ['/chat', 'ChatPage stub'], ['/quests', 'TasksPage stub'],
     ['/queues', 'QueuesPage stub'], ['/failed', 'FailedTasksPage stub'], ['/flow', 'LivePage stub'],
     ['/chronicles', 'BriefingsPage stub'], ['/chains', 'ChainsPage stub'], ['/triggers', 'TriggersPage stub'],
