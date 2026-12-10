@@ -47,7 +47,6 @@ vi.mock('./pages/Missions', () => ({ MissionsPage: () => <h2>MissionsPage stub</
 vi.mock('./pages/Architecture', () => ({ ArchitecturePage: () => <h2>ArchitecturePage stub</h2> }))
 vi.mock('./pages/Running', () => ({ RunningPage: () => <h2>RunningPage stub</h2> }))
 vi.mock('./pages/History', () => ({ HistoryPage: () => <h2>HistoryPage stub</h2> }))
-vi.mock('./pages/Queues', () => ({ QueuesPage: () => <h2>QueuesPage stub</h2> }))
 vi.mock('./pages/FailedTasks', () => ({ FailedTasksPage: () => <h2>FailedTasksPage stub</h2> }))
 
 function renderAt(path: string) {
@@ -262,7 +261,7 @@ describe('routes', () => {
     ['/', 'Dashboard stub'], ['/fleet', 'Fleet stub'], ['/running', 'RunningPage stub'],
     ['/history', 'HistoryPage stub'], ['/missions', 'MissionsPage stub'],
     ['/roundtables', 'MissionsPage stub'], ['/talk', 'Chat stub'], ['/chat', 'Chat stub'], ['/quests', 'Dispatch stub'],
-    ['/queues', 'QueuesPage stub'], ['/failed', 'FailedTasksPage stub'], ['/flow', 'LivePage stub'],
+    ['/queues', 'Fleet stub'], ['/failed', 'FailedTasksPage stub'], ['/flow', 'LivePage stub'],
     ['/chronicles', 'BriefingsPage stub'], ['/chains', 'ChainsPage stub'], ['/triggers', 'Schedules stub'],
     ['/triggers/ns/t', 'Trigger detail stub'], ['/missions/m1', 'MissionDetailPage stub'],
     ['/schedules/ns/s', 'Schedule detail stub'], ['/schedules', 'Schedules stub'], ['/schedules/new', 'ScheduleFormPage stub'],
