@@ -40,8 +40,6 @@ vi.mock('./pages/ScheduleDetail', () => ({ ScheduleDetailPage: () => <h2>Schedul
 vi.mock('./pages/Tasks', () => ({ TasksPage: () => <h2>TasksPage stub</h2> }))
 vi.mock('./pages/Briefings', () => ({ BriefingsPage: () => <h2>BriefingsPage stub</h2> }))
 vi.mock('./pages/Live', () => ({ LivePage: () => <h2>LivePage stub</h2> }))
-vi.mock('./pages/Triggers', () => ({ TriggersPage: () => <h2>TriggersPage stub</h2>, TriggerDetailPage: () => <h2>TriggerDetailPage stub</h2> }))
-vi.mock('./pages/Schedules', () => ({ SchedulesPage: () => <h2>SchedulesPage stub</h2> }))
 vi.mock('./pages/ScheduleForm', () => ({ ScheduleFormPage: () => <h2>ScheduleFormPage stub</h2> }))
 vi.mock('./pages/MissionDetail', () => ({ MissionDetailPage: () => <h2>MissionDetailPage stub</h2> }))
 vi.mock('./pages/Chains', () => ({ ChainsPage: () => <h2>ChainsPage stub</h2> }))
@@ -256,9 +254,9 @@ describe('routes', () => {
     ['/history', 'HistoryPage stub'], ['/missions', 'MissionsPage stub'],
     ['/roundtables', 'RoundTablesPage stub'], ['/chat', 'ChatPage stub'], ['/quests', 'TasksPage stub'],
     ['/queues', 'QueuesPage stub'], ['/failed', 'FailedTasksPage stub'], ['/flow', 'LivePage stub'],
-    ['/chronicles', 'BriefingsPage stub'], ['/chains', 'ChainsPage stub'], ['/triggers', 'TriggersPage stub'],
-    ['/triggers/ns/t', 'TriggerDetailPage stub'], ['/missions/m1', 'MissionDetailPage stub'],
-    ['/schedules/ns/s', 'Schedule detail stub'], ['/schedules', 'SchedulesPage stub'], ['/schedules/new', 'ScheduleFormPage stub'],
+    ['/chronicles', 'BriefingsPage stub'], ['/chains', 'ChainsPage stub'], ['/triggers', 'Schedules stub'],
+    ['/triggers/ns/t', 'Trigger detail stub'], ['/missions/m1', 'MissionDetailPage stub'],
+    ['/schedules/ns/s', 'Schedule detail stub'], ['/schedules', 'Schedules stub'], ['/schedules/new', 'ScheduleFormPage stub'],
     ['/schedules/ns/s/edit', 'ScheduleFormPage stub'], ['/costs', 'CostDashboardPage stub'],
     ['/sessions', 'SessionsPage stub'], ['/architecture', 'ArchitecturePage stub'],
   ]
