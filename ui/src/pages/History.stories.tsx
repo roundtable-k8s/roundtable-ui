@@ -38,3 +38,5 @@ export const RangeBeforeRetention: Story = pageStory({
 })
 export const Loading: Story = pageStory({ state: 'loading', url: '/history', routes: { '/api/history/events': 'pending' } })
 export const Error: Story = pageStory({ state: 'error', url: '/history', routes: { '/api/history/events': { status: 502, body: 'Bad Gateway' } } })
+export const RunsTab: Story = pageStory({ state: 'loaded', url: '/history?tab=runs' })
+export const OvernightTab: Story = pageStory({ state: 'loaded', url: '/history?tab=overnight' })

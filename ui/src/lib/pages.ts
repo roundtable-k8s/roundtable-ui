@@ -1,5 +1,5 @@
 import type { ComponentType } from 'react'
-import { Shield, Scroll, GitGraph, BookOpen, Link2, TreePine, LayoutDashboard, Target, DollarSign, Crown, Network, Activity, Inbox, Skull, MessageSquare, Zap, CalendarClock, Moon, Workflow, History } from 'lucide-react'
+import { Shield, Scroll, GitGraph, BookOpen, Link2, TreePine, LayoutDashboard, Target, DollarSign, Crown, Network, Activity, Inbox, Skull, MessageSquare, Zap, CalendarClock, History } from 'lucide-react'
 
 export type SidebarGroup = 'Overview' | 'Knights' | 'Activity' | 'Automation'
 
@@ -31,9 +31,7 @@ export const PAGES: PageDef[] = [
   { path: '/sessions', icon: TreePine, label: 'Sessions', group: 'Knights' },
   { path: '/running', icon: Activity, label: 'Running', group: 'Activity' },
   { path: '/flow', icon: GitGraph, label: 'Message Flow', group: 'Activity' },
-  { path: '/history', icon: History, label: 'History', group: 'Activity' },
-  { path: '/runs', icon: Workflow, label: 'Runs', group: 'Activity' },
-  { path: '/overnight', icon: Moon, label: 'Overnight', group: 'Activity' },
+  { path: '/history', icon: History, label: 'History', group: 'Activity', tabs: [{ id: 'runs', label: 'Runs' }, { id: 'overnight', label: 'Overnight' }] },
   { path: '/failed', icon: Skull, label: 'Failed & lost', group: 'Activity' },
   { path: '/chains', icon: Link2, label: 'Chains', group: 'Automation' },
   { path: '/schedules', icon: CalendarClock, label: 'Schedules', group: 'Automation' },
