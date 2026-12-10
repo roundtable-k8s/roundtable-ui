@@ -280,6 +280,7 @@ function listAndDetailRoutes(): StubRoutes {
     '/api/chain-groups': () => ({ json: pageChainGroups() }),
     '/api/triggers': () => ({ json: pageTriggers() }),
     '/api/queues/history': () => ({ json: pageQueueHistory() }),
+    '/api/history': { status: 503, body: '{"error":"history is not configured"}' },
     '/api/gateway/runs': () => ({ json: { runs: pageGatewayRuns() } }),
   }
   for (const c of pageChains()) routes[`/api/chains/${c.name}`] = () => ({ json: c })
@@ -350,6 +351,7 @@ export function emptyRoutes(): StubRoutes {
     '/api/chain-groups': { json: [] },
     '/api/triggers': { json: [] },
     '/api/queues/history': { json: [] },
+    '/api/history': { status: 503, body: '{"error":"history is not configured"}' },
     '/api/gateway/runs': { json: { runs: [] } },
   }
   return { ...mapRoutes(loadedRoutes(), () => ({ status: 404 })), ...empty }
