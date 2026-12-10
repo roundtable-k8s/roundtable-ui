@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { TasksPage } from './Tasks'
 import type { NatsEvent } from '../hooks/useWebSocket'
-import { resetConfigCache } from '../hooks/useConfig'
+import { resetPolledStore } from '../lib/polledStore'
 
 const tables = [
   { name: 'fleet-a', prefix: 'fleet-a' },
@@ -56,7 +56,7 @@ afterEach(() => {
 describe('TasksPage trace link', () => {
   const TRACE = '0af7651916cd43dd8448eb211c80319c'
   const configure = (cfg: Record<string, unknown>) => {
-    resetConfigCache()
+    resetPolledStore()
     apiGet.mockImplementation((url: string) =>
       url === '/api/tables' ? Promise.resolve({ tables })
         : url === '/api/config' ? Promise.resolve(cfg)
@@ -82,7 +82,7 @@ describe('TasksPage trace link', () => {
   it('shows no trace link without a configured template', async () => {
     configure({})
     await dispatch()
-    await waitFor(() => expect(apiGet).toHaveBeenCalledWith('/api/config'))
+    await waitFor(() => expect(apiGet).toHaveBeenCalledWith('/api/config', expect.anything()))
     expect(screen.queryByRole('link', { name: /View trace/ })).toBeNull()
   }, 15000)
 })

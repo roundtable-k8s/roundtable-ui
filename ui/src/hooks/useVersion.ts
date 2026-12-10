@@ -1,5 +1,4 @@
-import { useEffect, useState } from 'react'
-import { apiGet } from '../lib/api'
+import { usePolledFetch } from './usePolledFetch'
 
 export interface VersionInfo {
   version?: string
@@ -10,11 +9,5 @@ export interface VersionInfo {
 
 /** GET /api/version once (no polling); null while loading or on failure. */
 export function useVersion(): VersionInfo | null {
-  const [data, setData] = useState<VersionInfo | null>(null)
-  useEffect(() => {
-    let live = true
-    apiGet<VersionInfo>('/api/version').then((v) => { if (live && v) setData(v) }).catch(() => {})
-    return () => { live = false }
-  }, [])
-  return data
+  return usePolledFetch<VersionInfo | null>('/api/version', 0, null).data ?? null
 }

@@ -4,7 +4,7 @@ import { Link, MemoryRouter, Route, Routes } from 'react-router-dom'
 import { ScheduleDetailPage } from './ScheduleDetail'
 import { apiDelete, apiGet, apiGetText, apiPost } from '../lib/api'
 import type { Schedule, ScheduleRun, ScheduleRunResult } from '../lib/schedules'
-import { resetConfigCache } from '../hooks/useConfig'
+import { resetPolledStore } from '../lib/polledStore'
 
 vi.mock('../lib/api', () => ({ apiGet: vi.fn(), apiGetText: vi.fn(), apiPost: vi.fn(), apiDelete: vi.fn() }))
 const mockApiGet = vi.mocked(apiGet)
@@ -90,7 +90,7 @@ function renderPage() {
 }
 
 beforeEach(() => {
-  resetConfigCache()
+  resetPolledStore()
   mockApiGet.mockReset()
   mockApiGetText.mockReset()
   mockApiPost.mockReset()
@@ -329,7 +329,7 @@ describe('ScheduleDetailPage policy block', () => {
 })
 
 describe('ScheduleDetailPage: next runs', () => {
-  beforeEach(() => { resetConfigCache() })
+  beforeEach(() => { resetPolledStore() })
 
   it('lists five ticks with local and UTC time', async () => {
     mockApi(sched())
