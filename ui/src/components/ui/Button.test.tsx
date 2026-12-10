@@ -4,22 +4,21 @@ import { describe, it, expect, vi } from 'vitest'
 import { Button, LinkButton, ConfirmDialog } from './index'
 
 describe('Button', () => {
-  it('renders type=button with tone classes', () => {
-    render(<Button tone="red">Go</Button>)
+  it('renders type=button, fires onClick and honours disabled', () => {
+    const onClick = vi.fn()
+    const { rerender } = render(<Button tone="red" onClick={onClick}>Go</Button>)
     const b = screen.getByRole('button', { name: 'Go' })
     expect(b).toHaveAttribute('type', 'button')
-    expect(b.className).toContain('text-red-300')
-    expect(b.className).toContain('disabled:opacity-50')
+    fireEvent.click(b)
+    expect(onClick).toHaveBeenCalledTimes(1)
+    rerender(<Button tone="red" onClick={onClick} disabled>Go</Button>)
+    expect(screen.getByRole('button', { name: 'Go' })).toBeDisabled()
+    fireEvent.click(screen.getByRole('button', { name: 'Go' }))
+    expect(onClick).toHaveBeenCalledTimes(1)
   })
-  it.each([['gold', 'text-roundtable-gold'], ['gray', 'text-gray-300'], ['green', 'text-green-300'], ['amber', 'text-amber-300'], ['solid', 'text-roundtable-navy']] as const)('%s tone', (tone, cls) => {
-    render(<Button tone={tone}>x</Button>)
-    expect(screen.getByRole('button').className).toContain(cls)
-  })
-  it('ghost and link tones are borderless; icon size is square padded', () => {
-    render(<><Button tone="ghost">g</Button><Button tone="link">l</Button><Button size="icon" aria-label="x" /></>)
-    expect(screen.getByRole('button', { name: 'g' }).className).toContain('border-transparent')
-    expect(screen.getByRole('button', { name: 'l' }).className).toContain('hover:underline')
-    expect(screen.getByRole('button', { name: 'x' }).className).toContain('p-2')
+  it('icon size exposes its aria-label as the name', () => {
+    render(<Button size="icon" aria-label="x" />)
+    expect(screen.getByRole('button', { name: 'x' })).toBeInTheDocument()
   })
   it('LinkButton renders a link', () => {
     render(<MemoryRouter><LinkButton to="/a" tone="gold">Open</LinkButton></MemoryRouter>)

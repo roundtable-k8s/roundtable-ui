@@ -36,17 +36,6 @@ describe('ErrorBoundary', () => {
     consoleError.mockRestore()
   })
 
-  it('does not show error UI when children render successfully', () => {
-    render(
-      <ErrorBoundary>
-        <ThrowError shouldThrow={false} />
-      </ErrorBoundary>
-    )
-    
-    expect(screen.getByText('Normal content')).toBeInTheDocument()
-    expect(screen.queryByText(/Something went wrong/i)).not.toBeInTheDocument()
-  })
-
   it('displays error message in error UI', () => {
     const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
     

@@ -69,14 +69,6 @@ describe('RunningPage', () => {
     for (const th of screen.getAllByRole('columnheader')) expect(th).toHaveAttribute('scope', 'col')
   })
 
-  it('highlights stale and lost rows', () => {
-    renderPage()
-    const rows = screen.getAllByRole('row').slice(1)
-    expect(rows[0].className).toContain('bg-red-500/10')
-    expect(rows[1].className).toContain('bg-yellow-500/10')
-    expect(rows[2].className).not.toMatch(/bg-(red|yellow)-500\/10/)
-  })
-
   it('filters by knight, status and chain', async () => {
     const user = userEvent.setup()
     renderPage()

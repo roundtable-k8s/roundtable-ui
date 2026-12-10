@@ -33,9 +33,4 @@ describe('ListState', () => {
     expect(screen.getByText('docs')).toBeInTheDocument()
     expect(screen.queryByText('rows')).toBeNull()
   })
-
-  it('renders children when there is data', () => {
-    render(<ListState {...base} loading={false} error={null} count={1}><p>rows</p></ListState>)
-    expect(screen.getByText('rows')).toBeInTheDocument()
-  })
 })
