@@ -268,6 +268,24 @@ describe('ScheduleDetailPage', () => {
     expect(await screen.findByRole('status')).toHaveTextContent('spec.suspend is still true')
   })
 
+  it('suspends a running schedule and shows the gateway message', async () => {
+    mockApi(sched())
+    mockApiPost.mockResolvedValue({ name: 'morning-digest', namespace: 'roundtable', suspended: true, suspendedBy: 'annotation', message: 'Suspended until resumed' })
+    renderPage()
+    fireEvent.click(await screen.findByRole('button', { name: /Suspend/ }))
+    await waitFor(() => expect(mockApiPost).toHaveBeenCalledWith('/api/schedules/roundtable/morning-digest/suspend', {}))
+    expect(mockApiPost).not.toHaveBeenCalledWith(expect.stringContaining('/resume'), expect.anything())
+    expect(await screen.findByRole('status')).toHaveTextContent('Suspended until resumed')
+  })
+
+  it('falls back to "Suspended" when the gateway sends no message', async () => {
+    mockApi(sched())
+    mockApiPost.mockResolvedValue({ name: 'morning-digest', namespace: 'roundtable', suspended: true })
+    renderPage()
+    fireEvent.click(await screen.findByRole('button', { name: /Suspend/ }))
+    expect(await screen.findByRole('status')).toHaveTextContent(/^Suspended$/)
+  })
+
   it('deletes an API-managed schedule after confirmation and returns to the list', async () => {
     mockApi(sched())
     mockApiDelete.mockResolvedValue(undefined)

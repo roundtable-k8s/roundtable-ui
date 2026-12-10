@@ -121,3 +121,59 @@ describe('MissionWizard mobile layout', () => {
     expect(grid.className).toContain('sm:grid-cols-3')
   })
 })
+
+describe('MissionWizard submit', () => {
+  async function fillToDispatch(user: ReturnType<typeof userEvent.setup>) {
+    await user.type(screen.getByLabelText('Mission Name'), 'm1')
+    await user.type(screen.getByLabelText('Objective'), 'do it')
+    await user.type(screen.getByLabelText('RoundTable Reference'), 'table-a')
+    await user.clear(screen.getByLabelText('Cost Budget (USD)'))
+    await user.type(screen.getByLabelText('Cost Budget (USD)'), '2.50')
+    await user.clear(screen.getByLabelText('TTL (seconds)'))
+    await user.type(screen.getByLabelText('TTL (seconds)'), '7200')
+    await user.click(screen.getByRole('button', { name: /next/i }))
+    await user.type(screen.getByLabelText('Knight name'), 'galahad')
+    await user.type(screen.getByLabelText('Knight role'), 'coder')
+    await user.click(screen.getByRole('button', { name: /next/i }))
+    await user.click(screen.getByLabelText(/Recruit existing knights/))
+    await user.click(screen.getByRole('button', { name: /next/i }))
+  }
+
+  it('POSTs the full non-meta body to /api/missions and calls onCreated', async () => {
+    vi.mocked(apiPost).mockReset().mockResolvedValue({})
+    const onCreated = vi.fn()
+    const user = userEvent.setup()
+    render(<MissionWizard onClose={() => {}} onCreated={onCreated} />)
+    await fillToDispatch(user)
+    await user.click(screen.getByRole('button', { name: /dispatch/i }))
+    expect(apiPost).toHaveBeenCalledTimes(1)
+    const [path, body] = vi.mocked(apiPost).mock.calls[0] as [string, any]
+    expect(path).toBe('/api/missions')
+    expect(body).toMatchObject({
+      name: 'm1',
+      objective: 'do it',
+      roundTableRef: { name: 'table-a' },
+      costBudgetUSD: '2.50',
+      ttlSeconds: 7200,
+      timeoutSeconds: 300,
+      knights: [{ name: 'galahad', role: 'coder' }],
+      metaMission: false,
+      recruitExisting: true,
+      retainResults: true,
+      cleanupPolicy: 'Delete',
+    })
+    expect(body.planner).toBeUndefined()
+    expect(onCreated).toHaveBeenCalledTimes(1)
+  })
+
+  it('shows the error and does not call onCreated when the POST is rejected', async () => {
+    vi.mocked(apiPost).mockReset().mockRejectedValue(new Error('quota exceeded'))
+    const onCreated = vi.fn()
+    const user = userEvent.setup()
+    render(<MissionWizard onClose={() => {}} onCreated={onCreated} />)
+    await fillToDispatch(user)
+    await user.click(screen.getByRole('button', { name: /dispatch/i }))
+    expect(await screen.findByText('quota exceeded')).toBeInTheDocument()
+    expect(onCreated).not.toHaveBeenCalled()
+  })
+})
