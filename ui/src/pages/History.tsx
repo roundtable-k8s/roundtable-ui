@@ -4,7 +4,7 @@ import { History as HistoryIcon } from 'lucide-react'
 import { apiGet } from '../lib/api'
 import { useUrlParams } from '../hooks/useUrlParams'
 import { useTableFilter } from '../hooks/useTableFilter'
-import { PageHeader, RefreshButton, ListState, Badge, PhaseBadge, DataTable, Button, ErrorBanner, TextInput, SelectInput } from '../components/ui'
+import { PageHeader, RefreshButton, ListState, Badge, PhaseBadge, DataTable, Button, ErrorBanner, Field, TextInput, SelectInput } from '../components/ui'
 import { RangePicker } from '../components/RangePicker'
 import { TraceLink } from '../components/TraceLink'
 import { UntrustedText } from '../components/UntrustedText'
@@ -192,28 +192,28 @@ export function HistoryPage() {
         <form onSubmit={apply} className="flex flex-wrap items-end gap-3">
           {p.range === CUSTOM_RANGE && (
             <>
-              <label className="text-xs text-gray-400">From
-                <TextInput type="datetime-local" size="sm" aria-label="From" value={draft.from} onChange={(e) => setDraft({ ...draft, from: e.target.value })} />
-              </label>
-              <label className="text-xs text-gray-400">To (empty: now)
-                <TextInput type="datetime-local" size="sm" aria-label="To" value={draft.to} onChange={(e) => setDraft({ ...draft, to: e.target.value })} />
-              </label>
+              <Field id="history-from" label="From">
+                <TextInput id="history-from" type="datetime-local" size="sm" value={draft.from} onChange={(e) => setDraft({ ...draft, from: e.target.value })} />
+              </Field>
+              <Field id="history-to" label="To (empty: now)">
+                <TextInput id="history-to" type="datetime-local" size="sm" value={draft.to} onChange={(e) => setDraft({ ...draft, to: e.target.value })} />
+              </Field>
             </>
           )}
-          <label className="text-xs text-gray-400">Knight
-            <TextInput size="sm" aria-label="Knight" placeholder="any" value={draft.knight} onChange={(e) => setDraft({ ...draft, knight: e.target.value })} />
-          </label>
-          <label className="text-xs text-gray-400">Chain
-            <TextInput size="sm" aria-label="Chain" placeholder="any" value={draft.chain} onChange={(e) => setDraft({ ...draft, chain: e.target.value })} />
-          </label>
+          <Field id="history-knight" label="Knight">
+            <TextInput id="history-knight" size="sm" placeholder="any" value={draft.knight} onChange={(e) => setDraft({ ...draft, knight: e.target.value })} />
+          </Field>
+          <Field id="history-chain" label="Chain">
+            <TextInput id="history-chain" size="sm" placeholder="any" value={draft.chain} onChange={(e) => setDraft({ ...draft, chain: e.target.value })} />
+          </Field>
           <Button type="submit" size="sm">Apply</Button>
         </form>
-        <label className="text-xs text-gray-400">Outcome
-          <SelectInput size="sm" aria-label="Outcome" value={p.outcome} onChange={(e) => setParams({ outcome: e.target.value })}>
+        <Field id="history-outcome" label="Outcome">
+          <SelectInput id="history-outcome" size="sm" value={p.outcome} onChange={(e) => setParams({ outcome: e.target.value })}>
             <option value="">Any outcome</option>
             {HISTORY_OUTCOMES.map((o) => <option key={o} value={o}>{o}</option>)}
           </SelectInput>
-        </label>
+        </Field>
         <fieldset className="flex items-center gap-3 text-sm text-gray-300">
           <legend className="sr-only">Kinds</legend>
           {HISTORY_KINDS.map((k) => (
