@@ -61,6 +61,6 @@ describe('KnightDetailDrawer card section', () => {
 describe('KnightDetailDrawer chat link', () => {
   it('links to the chat page with an encoded name and namespace', () => {
     render(<MemoryRouter><KnightDetailDrawer knight={{ ...knight, namespace: 'team a' } as Knight} onClose={() => {}} /></MemoryRouter>)
-    expect(screen.getByRole('link', { name: /chat/i })).toHaveAttribute('href', `/chat?knight=${encodeURIComponent(knight.name)}&ns=team%20a`)
+    expect(screen.getByRole('link', { name: /chat/i })).toHaveAttribute('href', `/talk?tab=chat&knight=${encodeURIComponent(knight.name)}&ns=team%20a`)
   })
 })

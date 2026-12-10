@@ -33,6 +33,8 @@ vi.mock('./pages/Triggers', () => ({
   TriggerDetailPage: () => <h2>Trigger detail stub</h2>,
 }))
 vi.mock('./pages/Schedules', () => ({ SchedulesPage: () => <h2>Schedules stub</h2> }))
+vi.mock('./pages/Chat', () => ({ ChatPage: () => <h2>Chat stub</h2> }))
+vi.mock('./pages/Dispatch', () => ({ DispatchPage: () => <h2>Dispatch stub</h2> }))
 vi.mock('./pages/ScheduleDetail', () => ({ ScheduleDetailPage: () => <h2>Schedule detail stub</h2> }))
 
 function renderAt(path: string) {
@@ -97,12 +99,12 @@ describe('App shell accessibility', { timeout: 15000 }, () => {
     expect(screen.queryByTitle('dead-letter count unavailable')).not.toBeInTheDocument()
   })
 
-  it('groups the sidebar under four headings holding all 16 destinations', () => {
+  it('groups the sidebar under four headings holding all 15 destinations', () => {
     renderAt('/')
     const nav = screen.getByRole('navigation', { name: 'Main' })
     const headings = within(nav).getAllByRole('heading', { level: 2 }).map(h => h.textContent)
     expect(headings).toEqual(['Overview', 'Knights', 'Activity', 'Automation'])
-    expect(within(nav).getAllByRole('link')).toHaveLength(16)
+    expect(within(nav).getAllByRole('link')).toHaveLength(15)
     expect(within(within(nav).getByRole('group', { name: 'Knights' })).getByRole('link', { name: /Queues/ })).toBeTruthy()
   })
 
@@ -199,6 +201,26 @@ describe('App shell accessibility', { timeout: 15000 }, () => {
     renderAt('/does-not-exist?table=dev')
     expect(screen.getByRole('heading', { level: 1, name: 'Page not found' })).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Back to Command Center' }).getAttribute('href')).toBe('/?table=dev')
+  })
+
+  it('moves /chat to the Chat tab of Talk, keeping the query string', async () => {
+    renderAt('/chat?knight=a&ns=b&run=c&table=dev')
+    expect(await screen.findByRole('tab', { name: 'Chat', selected: true })).toBeTruthy()
+    expect(document.title).toBe('Talk: Chat - Round Table')
+  })
+
+  it('moves /quests to the Dispatch tab of Talk', async () => {
+    renderAt('/quests?table=dev')
+    expect(await screen.findByRole('tab', { name: 'Dispatch', selected: true })).toBeTruthy()
+    expect(document.title).toBe('Talk: Dispatch - Round Table')
+  })
+
+  it('has one Talk entry in the sidebar and no Chat or Dispatch entry', () => {
+    renderAt('/')
+    const nav = screen.getByRole('navigation', { name: 'Main' })
+    expect(within(nav).getByRole('link', { name: 'Talk' }).getAttribute('href')).toBe('/talk')
+    expect(within(nav).queryByRole('link', { name: 'Chat' })).toBeNull()
+    expect(within(nav).queryByRole('link', { name: 'Dispatch' })).toBeNull()
   })
 
   it('does not focus main on first load, even when effects run twice (StrictMode)', () => {

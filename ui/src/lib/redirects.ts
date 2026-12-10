@@ -1,12 +1,14 @@
 /**
  * Moved routes: old path -> new path. Query string and hash are kept whole, so
- * `?table=` and every other parameter survive. /costs moved into Command Center's cost panel.
+ * `?table=` and every other parameter survive. /costs moved into Command Center's cost panel; Chat and Dispatch moved into the Talk page.
  */
 export const REDIRECTS: Record<string, string> = {
   '/costs': '/?costs=1',
   '/triggers': '/schedules?tab=triggers',
   '/runs': '/history?tab=runs',
   '/overnight': '/history?tab=overnight',
+  '/chat': '/talk?tab=chat',
+  '/quests': '/talk?tab=dispatch',
 }
 
 /** Target URL for a moved route, or null when `pathname` has not moved. `to` may carry its own query (e.g. `?tab=`); the old query is appended to it. */

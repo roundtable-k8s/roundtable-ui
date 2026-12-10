@@ -32,3 +32,11 @@ describe('REDIRECTS', () => {
     expect(redirectTarget('/triggers/ns/name', '', '', REDIRECTS)).toBeNull()
   })
 })
+
+describe('REDIRECTS', () => {
+  it('sends /chat and /quests to the Talk tabs with their parameters', () => {
+    expect(redirectTarget('/chat', '?knight=a&ns=b&run=c&table=t')).toBe('/talk?tab=chat&knight=a&ns=b&run=c&table=t')
+    expect(redirectTarget('/quests', '?table=t')).toBe('/talk?tab=dispatch&table=t')
+    expect(Object.keys(REDIRECTS).sort()).toEqual(['/chat', '/costs', '/overnight', '/quests', '/runs', '/triggers'])
+  })
+})

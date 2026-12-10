@@ -2,10 +2,10 @@ import { describe, it, expect } from 'vitest'
 import { PAGES, SIDEBAR_GROUPS, findPage, pageTitle, paletteEntries, groupPages, type PageDef } from './pages'
 
 describe('pages', () => {
-  it('groups all 16 pages into the four sidebar groups', () => {
-    expect(PAGES).toHaveLength(16)
+  it('groups all 15 pages into the four sidebar groups', () => {
+    expect(PAGES).toHaveLength(15)
     expect(SIDEBAR_GROUPS).toEqual(['Overview', 'Knights', 'Activity', 'Automation'])
-    expect(SIDEBAR_GROUPS.flatMap(g => groupPages(PAGES, g))).toHaveLength(16)
+    expect(SIDEBAR_GROUPS.flatMap(g => groupPages(PAGES, g))).toHaveLength(15)
   })
   it('a page without a group is off the sidebar but keeps title and palette entry', () => {
     const pages: PageDef[] = PAGES.map(p => p.path === '/sessions' ? { ...p, group: undefined } : p)
@@ -39,5 +39,16 @@ describe('pages', () => {
     expect(pageTitle(home, null, '?costs=0')).toBe('Command Center')
     expect(paletteEntries(PAGES)).toContainEqual({ path: '/?costs=1', label: 'Cost details' })
     expect(PAGES.map(p => p.path)).not.toContain('/costs')
+  })
+})
+
+describe('Talk page', () => {
+  it('has Chat and Dispatch palette entries and tab titles', () => {
+    const talk = PAGES.find(p => p.path === '/talk')!
+    expect(talk.group).toBe('Knights')
+    expect(paletteEntries(PAGES)).toEqual(expect.arrayContaining([
+      { path: '/talk?tab=chat', label: 'Talk: Chat' },
+      { path: '/talk?tab=dispatch', label: 'Talk: Dispatch' },
+    ]))
   })
 })

@@ -15,7 +15,6 @@ import { CommandPalette } from './components/CommandPalette'
 import { useOpenDeadLetters, deadLetterBadge } from './hooks/useOpenDeadLetters'
 
 const FleetPage = lazy(() => import('./pages/Fleet').then(m => ({ default: m.FleetPage })))
-const TasksPage = lazy(() => import('./pages/Tasks').then(m => ({ default: m.TasksPage })))
 const BriefingsPage = lazy(() => import('./pages/Briefings').then(m => ({ default: m.BriefingsPage })))
 const LivePage = lazy(() => import('./pages/Live').then(m => ({ default: m.LivePage })))
 const SchedulesPage = lazy(() => import('./pages/Schedules').then(m => ({ default: m.SchedulesPage })))
@@ -35,7 +34,7 @@ import { PAGES, SIDEBAR_GROUPS, findPage, groupPages, pageActive, pageTitle, pal
 import { redirectTarget } from './lib/redirects'
 const QueuesPage = lazy(() => import('./pages/Queues').then(m => ({ default: m.QueuesPage })))
 const FailedTasksPage = lazy(() => import('./pages/FailedTasks').then(m => ({ default: m.FailedTasksPage })))
-const ChatPage = lazy(() => import('./pages/Chat').then(m => ({ default: m.ChatPage })))
+const TalkPage = lazy(() => import('./pages/Talk').then(m => ({ default: m.TalkPage })))
 const RoundTablesPage = lazy(() => import('./pages/RoundTables').then(m => ({ default: m.RoundTablesPage })))
 
 function PageLoading() {
@@ -228,8 +227,7 @@ export default function App() {
             <Route path="/history" element={<HistoryPage />} />
             <Route path="/missions" element={<MissionsPage />} />
             <Route path="/roundtables" element={<RoundTablesPage />} />
-            <Route path="/chat" element={<ChatPage />} />
-            <Route path="/quests" element={<TasksPage />} />
+            <Route path="/talk" element={<TalkPage />} />
             <Route path="/queues" element={<QueuesPage />} />
             <Route path="/failed" element={<FailedTasksPage />} />
             <Route path="/flow" element={<LivePage />} />
