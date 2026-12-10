@@ -111,12 +111,12 @@ describe('App shell accessibility', { timeout: 15000 }, () => {
     expect(screen.queryByTitle('dead-letter count unavailable')).not.toBeInTheDocument()
   })
 
-  it('groups the sidebar under four headings holding all 13 destinations', () => {
+  it('groups the sidebar under four headings holding all 12 destinations', () => {
     renderAt('/')
     const nav = screen.getByRole('navigation', { name: 'Main' })
     const headings = within(nav).getAllByRole('heading', { level: 2 }).map(h => h.textContent)
     expect(headings).toEqual(['Overview', 'Knights', 'Activity', 'Automation'])
-    expect(within(nav).getAllByRole('link')).toHaveLength(13)
+    expect(within(nav).getAllByRole('link')).toHaveLength(12)
     expect(within(nav).queryByRole('link', { name: /Queues/ })).toBeNull()
   })
 
@@ -138,6 +138,18 @@ describe('App shell accessibility', { timeout: 15000 }, () => {
     renderAt('/triggers?table=x')
     await screen.findByText('Schedules stub', {}, { timeout: 4000 })
     expect(document.title).toBe('Schedules: All triggers - Round Table')
+  })
+
+  it('moves /running and /flow to the Live page, titled by tab', async () => {
+    renderAt('/flow?table=a')
+    await screen.findByText('LivePage stub')
+    expect(document.title).toBe('Live: Message Flow - Round Table')
+  })
+
+  it('titles /running as the Live page', async () => {
+    renderAt('/running?task=t1')
+    await screen.findByText('LivePage stub')
+    expect(document.title).toBe('Live - Round Table')
   })
 
   it('has a skip link that focuses main', () => {
