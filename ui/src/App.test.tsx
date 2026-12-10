@@ -37,7 +37,6 @@ vi.mock('./pages/Chat', () => ({ ChatPage: () => <h2>Chat stub</h2> }))
 vi.mock('./pages/Dispatch', () => ({ DispatchPage: () => <h2>Dispatch stub</h2> }))
 vi.mock('./pages/ScheduleDetail', () => ({ ScheduleDetailPage: () => <h2>Schedule detail stub</h2> }))
 
-vi.mock('./pages/Tasks', () => ({ TasksPage: () => <h2>TasksPage stub</h2> }))
 vi.mock('./pages/Briefings', () => ({ BriefingsPage: () => <h2>BriefingsPage stub</h2> }))
 vi.mock('./pages/Live', () => ({ LivePage: () => <h2>LivePage stub</h2> }))
 vi.mock('./pages/ScheduleForm', () => ({ ScheduleFormPage: () => <h2>ScheduleFormPage stub</h2> }))
@@ -45,13 +44,11 @@ vi.mock('./pages/MissionDetail', () => ({ MissionDetailPage: () => <h2>MissionDe
 vi.mock('./pages/Chains', () => ({ ChainsPage: () => <h2>ChainsPage stub</h2> }))
 vi.mock('./pages/Sessions', () => ({ SessionsPage: () => <h2>SessionsPage stub</h2> }))
 vi.mock('./pages/Missions', () => ({ MissionsPage: () => <h2>MissionsPage stub</h2> }))
-vi.mock('./pages/CostDashboard', () => ({ CostDashboardPage: () => <h2>CostDashboardPage stub</h2> }))
 vi.mock('./pages/Architecture', () => ({ ArchitecturePage: () => <h2>ArchitecturePage stub</h2> }))
 vi.mock('./pages/Running', () => ({ RunningPage: () => <h2>RunningPage stub</h2> }))
 vi.mock('./pages/History', () => ({ HistoryPage: () => <h2>HistoryPage stub</h2> }))
 vi.mock('./pages/Queues', () => ({ QueuesPage: () => <h2>QueuesPage stub</h2> }))
 vi.mock('./pages/FailedTasks', () => ({ FailedTasksPage: () => <h2>FailedTasksPage stub</h2> }))
-vi.mock('./pages/Chat', () => ({ ChatPage: () => <h2>ChatPage stub</h2> }))
 vi.mock('./pages/RoundTables', () => ({ RoundTablesPage: () => <h2>RoundTablesPage stub</h2> }))
 
 function renderAt(path: string) {
@@ -252,19 +249,21 @@ describe('routes', () => {
   const ROUTES: [string, string][] = [
     ['/', 'Dashboard stub'], ['/fleet', 'Fleet stub'], ['/running', 'RunningPage stub'],
     ['/history', 'HistoryPage stub'], ['/missions', 'MissionsPage stub'],
-    ['/roundtables', 'RoundTablesPage stub'], ['/chat', 'ChatPage stub'], ['/quests', 'TasksPage stub'],
+    ['/roundtables', 'RoundTablesPage stub'], ['/talk', 'Chat stub'], ['/chat', 'Chat stub'], ['/quests', 'Dispatch stub'],
     ['/queues', 'QueuesPage stub'], ['/failed', 'FailedTasksPage stub'], ['/flow', 'LivePage stub'],
     ['/chronicles', 'BriefingsPage stub'], ['/chains', 'ChainsPage stub'], ['/triggers', 'Schedules stub'],
     ['/triggers/ns/t', 'Trigger detail stub'], ['/missions/m1', 'MissionDetailPage stub'],
     ['/schedules/ns/s', 'Schedule detail stub'], ['/schedules', 'Schedules stub'], ['/schedules/new', 'ScheduleFormPage stub'],
-    ['/schedules/ns/s/edit', 'ScheduleFormPage stub'], ['/costs', 'CostDashboardPage stub'],
+    ['/schedules/ns/s/edit', 'ScheduleFormPage stub'], ['/costs', 'Dashboard stub'],
     ['/sessions', 'SessionsPage stub'], ['/architecture', 'ArchitecturePage stub'],
   ]
+  const TALK = ['Chat stub', 'Dispatch stub']
   it.each(ROUTES)('%s shows %s and no other page', async (path, stub) => {
     renderAt(path)
     expect(await screen.findByText(stub, {}, { timeout: 4000 })).toBeTruthy()
     const shown = screen.getAllByText(/ stub$/).map((e) => e.textContent)
-    expect(shown).toEqual([stub])
+    // Talk mounts both its tab panels, so Chat and Dispatch together are one page.
+    expect(shown).toEqual(TALK.includes(stub) ? TALK : [stub])
   })
 })
 

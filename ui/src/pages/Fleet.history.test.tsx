@@ -25,7 +25,7 @@ describe('Fleet page with history not configured (#754)', () => {
     await user.click(screen.getByRole('heading', { level: 3, name: 'galahad' }))
     const dialog = await screen.findByRole('dialog', { name: 'galahad details' })
     expect(within(dialog).getByRole('heading', { level: 2, name: 'galahad' })).toBeInTheDocument()
-    expect(within(dialog).getByRole('link', { name: /Chat/ })).toHaveAttribute('href', '/chat?knight=galahad')
+    expect(within(dialog).getByRole('link', { name: /Chat/ })).toHaveAttribute('href', '/talk?tab=chat&knight=galahad')
     await waitFor(() => expect((fetch as ReturnType<typeof vi.fn>).mock.calls.some((c) => c[0] === '/api/history')).toBe(true))
     expect(screen.queryByText('Trends')).toBeNull()
     expect(screen.queryByText('Task duration')).toBeNull()
