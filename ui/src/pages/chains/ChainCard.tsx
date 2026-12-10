@@ -7,6 +7,8 @@ import { formatDuration, formatRelativeTime, until } from '../../lib/format'
 import type { Chain } from '../../lib/types'
 import { TraceLink } from '../../components/TraceLink'
 import { RunNow } from '../../components/RunNow'
+import { ChainTrends, SuccessSparkline } from '../../components/ChainTrends'
+import type { HistoryPoint } from '../../lib/history'
 import { CostTag } from '../../components/CostTag'
 import { RunCostTable } from '../../components/RunCostTable'
 import { ChainTimeline } from '../../components/ChainTimeline'
@@ -17,7 +19,7 @@ import { StepDetail } from './StepDetail'
 import { useChainDetail } from './useChainDetail'
 import { CancelRun } from './CancelRun'
 
-export function ChainCard({ chain, focused = false }: { chain: Chain; focused?: boolean }) {
+export function ChainCard({ chain, focused = false, successRate, successStep = 86400 }: { chain: Chain; focused?: boolean; successRate?: HistoryPoint[]; successStep?: number }) {
   const [expanded, setExpanded] = useState(focused)
   const cardRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -73,6 +75,7 @@ export function ChainCard({ chain, focused = false }: { chain: Chain; focused?: 
         {chain.costUSD && (
           <CostTag costUSD={chain.costUSD} notionalUSD={chain.notionalCostUSD} className="text-xs text-roundtable-gold" />
         )}
+        {!chain.runTemplate && successRate && successRate.length > 0 && <SuccessSparkline chain={chain.name} points={successRate} step={successStep} />}
         <span className="ml-auto flex items-center gap-1 text-xs text-gray-400">
           <Clock className="w-3 h-3" />
           {formatDuration(chain.startTime, chain.completionTime)}
@@ -133,6 +136,7 @@ export function ChainCard({ chain, focused = false }: { chain: Chain; focused?: 
           <StepDAG steps={steps} currentStep={view.currentStep} />
           <StepProgress steps={steps} />
           {steps.length > 0 && <RunCostTable chain={view} />}
+          {!chain.runTemplate && <ChainTrends chain={chain.name} table={chain.table} />}
           {steps.length > 0 && (
             <div className="mt-3">
               {/* eslint-disable-next-line no-restricted-syntax -- a disclosure header (Timeline) */}
