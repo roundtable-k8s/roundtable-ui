@@ -21,7 +21,7 @@ const tasks: RunningTask[] = [
   },
   {
     taskId: 'task-lost-1', knight: 'galahad', pod: 'galahad-dead', slot: 0,
-    status: 'lost', reason: 'pod deleted', startedAt: iso(900), lastHeartbeat: iso(400),
+    status: 'lost', reason: 'pod_gone', startedAt: iso(900), lastHeartbeat: iso(400),
   },
 ]
 
@@ -126,7 +126,7 @@ describe('RunningPage', () => {
 
   it('shows the lost reason in the panel', () => {
     renderPage('/running?task=task-lost-1')
-    expect(screen.getByText('pod deleted')).toBeInTheDocument()
+    expect(screen.getByText('Pod gone')).toBeInTheDocument()
   })
 
   it('shows counts and an empty state', () => {

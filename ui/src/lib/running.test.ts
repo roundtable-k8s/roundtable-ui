@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import {
+  reasonLabel,
   applyRunningDelta,
   countByStatus,
   filterRunning,
@@ -118,5 +119,13 @@ describe('applyRunningDelta table', () => {
     const prev = new Map([['a', { ...base, table: 'none' }]])
     const next = applyRunningDelta(prev, { op: 'upsert', task: { ...base, table: 'beta' } })
     expect(next.get('a')!.table).toBe('beta')
+  })
+})
+
+describe('reasonLabel', () => {
+  it('maps the API tokens to readable labels and passes unknown values through', () => {
+    expect(reasonLabel('pod_gone')).toBe('Pod gone')
+    expect(reasonLabel('max_deliveries')).toBe('Max deliveries reached')
+    expect(reasonLabel('something else')).toBe('something else')
   })
 })

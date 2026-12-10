@@ -56,8 +56,8 @@ function describeSeconds(ms: number): string {
 }
 
 async function toApiError(res: Response): Promise<ApiError> {
-  // The Go API mixes JSON {"error": ...} bodies with plain-text http.Error
-  // messages (e.g. "TTL must be 60-604800 seconds") — surface both.
+  // The Go API answers errors as JSON {"error": ...}; a proxy in front of it
+  // (e.g. a 502 from the ingress) may send plain text — surface both.
   let message = ''
   let field: string | undefined
   try {

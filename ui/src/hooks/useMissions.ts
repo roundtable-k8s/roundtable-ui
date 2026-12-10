@@ -48,6 +48,8 @@ export interface Mission {
   timeoutSeconds: number
   roundTableRef: string
   metaMission?: boolean
+  recruitExisting?: boolean
+  retainResults?: boolean
   planningResult?: PlanningResult
   knightStatuses?: KnightStatus[]
   chainStatuses?: ChainStatus[]

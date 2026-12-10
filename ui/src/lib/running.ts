@@ -36,7 +36,7 @@ export interface RunningTask {
   stepName?: string
   model?: string
   status: RunningStatus
-  /** Why the task is stale/lost (e.g. "pod deleted", "max deliveries"). */
+  /** Why the task is stale/lost: the API sends the token `pod_gone` or `max_deliveries`; see `reasonLabel`. */
   reason?: string
   /** RFC 3339 time of task.started. */
   startedAt: string
@@ -56,6 +56,16 @@ export type RunningDelta =
   | { op: 'remove'; taskId: string }
 
 export type RunningMap = ReadonlyMap<string, RunningTask>
+
+const REASON_LABELS: Record<string, string> = {
+  pod_gone: 'Pod gone',
+  max_deliveries: 'Max deliveries reached',
+}
+
+/** A readable label for the API's stale/lost reason token; unknown values pass through. */
+export function reasonLabel(reason: string): string {
+  return REASON_LABELS[reason] ?? reason
+}
 
 const STATUSES: RunningStatus[] = ['running', 'stale', 'lost']
 

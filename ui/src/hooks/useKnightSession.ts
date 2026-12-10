@@ -4,9 +4,10 @@ import { classifyIntrospectError, introspectErrorMessage, isAbortError } from '.
 
 // Matches pi-knight's introspect stats response (src/introspect.ts buildStats)
 export interface KnightSessionStats {
-  knight: string
+  // The API answers `{}` for a knight that is not ready, so every field is optional.
+  knight?: string
   supported?: boolean  // whether knight responded to introspect
-  session: {
+  session?: {
     sessionId: string
     userMessages: number
     assistantMessages: number
@@ -15,7 +16,7 @@ export interface KnightSessionStats {
     tokens: { input: number; output: number; total: number }
     cost: number
   } | null
-  runtime: {
+  runtime?: {
     uptime: number
     activeTasks: number
     model: string
