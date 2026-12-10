@@ -155,3 +155,78 @@ describe('TriggersPage table filter', () => {
     expect(mockApiGet.mock.calls[0][0]).toBe('/api/triggers')
   })
 })
+
+describe('TriggerDetailPage request and fire history', () => {
+  const renderAt = (path: string) => render(
+    <MemoryRouter initialEntries={[path]}>
+      <Routes><Route path="/triggers/:namespace/:name" element={<TriggerDetailPage />} /></Routes>
+    </MemoryRouter>,
+  )
+
+  it('requests the trigger by encoded namespace and name, and only that URL', async () => {
+    mockApiGet.mockResolvedValue(trig({ name: 'on push', namespace: 'team a' }))
+    renderAt('/triggers/team%20a/on%20push')
+    await screen.findByRole('region', { name: 'recent firings' })
+    const triggerCalls = mockApiGet.mock.calls.map(c => c[0]).filter(u => u?.startsWith('/api/triggers'))
+    expect(new Set(triggerCalls)).toEqual(new Set(['/api/triggers/team%20a/on%20push']))
+    expect(screen.getByRole('heading', { name: 'on push' })).toBeInTheDocument()
+  })
+
+  it('shows each firing in order with its time, key and outcome', async () => {
+    mockApiGet.mockResolvedValue(trig({
+      name: 'nightly',
+      recentFirings: [
+        { time: '2026-11-26T03:00:00Z', key: 'k2', run: 'run-3' },
+        { time: '2026-11-25T03:00:00Z', key: '', skipReason: 'ConcurrencyForbid' },
+        { time: '2026-11-24T03:00:00Z', key: 'k0' },
+      ],
+    }))
+    renderAt('/triggers/roundtable/nightly')
+    const section = await screen.findByRole('region', { name: 'recent firings' })
+    const rows = within(section).getAllByRole('row').slice(1)
+    expect(rows).toHaveLength(3)
+    const cells = rows.map(r => within(r).getAllByRole('cell'))
+    expect(cells.map(c => c[0].getAttribute('title'))).toEqual(['2026-11-26T03:00:00Z', '2026-11-25T03:00:00Z', '2026-11-24T03:00:00Z'])
+    expect(cells.map(c => c[1].textContent)).toEqual(['k2', '—', 'k0'])
+    expect(within(cells[0][2]).getByRole('link', { name: 'run-3' })).toHaveAttribute('href', '/chains?chain=run-3')
+    expect(cells[1][2]).toHaveTextContent('Skipped: ConcurrencyForbid')
+    expect(within(cells[1][2]).queryByRole('link')).toBeNull()
+    // Neither a run nor a skip: a dash, no link.
+    expect(cells[2][2].textContent).toBe('—')
+    expect(within(cells[2][2]).queryByRole('link')).toBeNull()
+  })
+
+  it('says the trigger has not fired and has no runs in flight', async () => {
+    mockApiGet.mockResolvedValue(trig({ name: 'nightly' }))
+    renderAt('/triggers/roundtable/nightly')
+    const firings = await screen.findByRole('region', { name: 'recent firings' })
+    expect(firings).toHaveTextContent('This trigger has not fired yet.')
+    expect(within(firings).queryByRole('table')).toBeNull()
+    const active = screen.getByRole('region', { name: 'active runs' })
+    expect(active).toHaveTextContent('Active runs (0)')
+    expect(active).toHaveTextContent('No runs in flight.')
+    expect(screen.queryByRole('region', { name: 'conditions' })).toBeNull()
+  })
+
+  it('shows source, concurrency limit, state and conditions', async () => {
+    mockApiGet.mockResolvedValue(trig({
+      name: 'nightly', concurrencyPolicy: 'Forbid', maxActive: 2, ready: 'false', activeRuns: ['a', 'b'],
+      conditions: [{ type: 'Ready', status: 'False', reason: 'ChainMissing', message: 'chain nightly-scan not found' }],
+    }))
+    renderAt('/triggers/roundtable/nightly')
+    const conditions = await screen.findByRole('region', { name: 'conditions' })
+    expect(conditions).toHaveTextContent('Ready: False (ChainMissing) — chain nightly-scan not found')
+    expect(screen.getByText('Forbid (max 2 active)')).toBeInTheDocument()
+    expect(screen.getByText('Not ready')).toBeInTheDocument()
+    expect(screen.getByText('(schedule)')).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'active runs' })).toHaveTextContent('Active runs (2)')
+  })
+
+  it('shows an error banner when the trigger cannot be loaded', async () => {
+    mockApiGet.mockImplementation((url: string) =>
+      url?.startsWith('/api/triggers/') ? Promise.reject(new Error('not found')) : Promise.resolve([]))
+    renderAt('/triggers/roundtable/gone')
+    expect(await screen.findByText('Failed to load trigger: not found')).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'recent firings' })).toBeNull()
+  })
+})
