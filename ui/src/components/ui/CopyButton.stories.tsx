@@ -11,12 +11,13 @@ const meta: Meta<typeof CopyButton> = { title: 'Primitives/CopyButton', componen
 export default meta
 type Story = StoryObj<typeof CopyButton>
 
-export const Default: Story = {}
-export const CustomLabels: Story = { args: { label: 'Copy command', copiedLabel: 'Copied!' } }
+export const Default: Story = { parameters: { expect: ['Copy'] } }
+export const CustomLabels: Story = { parameters: { expect: ['Copy command'] }, args: { label: 'Copy command', copiedLabel: 'Copied!' } }
 export const IconOnly: Story = { args: { iconOnly: true, ariaLabel: 'Copy snapshot name', iconClassName: 'w-3 h-3', className: 'text-gray-400 hover:text-roundtable-gold' } }
-export const Disabled: Story = { args: { disabled: true } }
+export const Disabled: Story = { parameters: { expect: ['Copy'] }, args: { disabled: true } }
 
 export const Copied: Story = {
+  parameters: { expect: ['Copy'] },
   play: async ({ canvasElement }) => {
     stubClipboard(() => Promise.resolve())
     const canvas = within(canvasElement)
@@ -25,6 +26,7 @@ export const Copied: Story = {
   },
 }
 export const ClipboardDenied: Story = {
+  parameters: { expect: ['Copy'] },
   play: async ({ canvasElement }) => {
     stubClipboard(() => Promise.reject(new DOMException('denied', 'NotAllowedError')))
     const canvas = within(canvasElement)

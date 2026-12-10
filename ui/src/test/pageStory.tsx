@@ -3,7 +3,7 @@ import type { Decorator } from '@storybook/react'
 import { Route, Routes } from 'react-router-dom'
 import { ToastProvider } from '../components/Toast'
 import { WebSocketContext, type WebSocketState } from '../hooks/useWebSocket'
-import { installStubFetch, type StubRoutes } from './storyFetch'
+import { StubbedFetch, type StubRoutes } from './storyFetch'
 import { PAGE_NOW, pageRoutes, type PageState } from './fixtures/pageApi'
 
 /**
@@ -21,16 +21,6 @@ function FixedNow({ now, children }: { now: number; children: ReactNode }) {
     Date.now = () => now
     return () => { Date.now = realNow }
   }, [now])
-  return <>{children}</>
-}
-
-/**
- * Installs the stubbed fetch once per mount. (stubFetch re-installs on every render of its
- * decorator, which clears the polled-fetch cache and aborts the page's first load when the
- * decorator renders twice, so a polled page would never leave "Loading".)
- */
-function StubbedFetch({ routes, children }: { routes: StubRoutes; children: ReactNode }) {
-  useState(() => installStubFetch(routes))
   return <>{children}</>
 }
 
@@ -85,10 +75,12 @@ export interface PageStoryOptions {
   routes?: StubRoutes
   /** Fixed clock; default PAGE_NOW. */
   now?: number
+  /** Text the page must show once loaded (`parameters.expect`): strings or patterns. */
+  expect?: (string | RegExp)[]
 }
 
 /** Story `decorators` + `parameters` for a page in one state. Spread into the story object. */
-export function pageStory({ state, url = '/', path, routes, now = PAGE_NOW }: PageStoryOptions) {
+export function pageStory({ state, url = '/', path, routes, now = PAGE_NOW, expect }: PageStoryOptions) {
   const stubRoutes = pageRoutes(state, routes)
   const decorators: Decorator[] = [
     (Story) => (path ? <Routes><Route path={path} element={<Story />} /></Routes> : <Story />),
@@ -99,6 +91,6 @@ export function pageStory({ state, url = '/', path, routes, now = PAGE_NOW }: Pa
   ]
   return {
     decorators,
-    parameters: { layout: 'fullscreen', router: { initialEntries: [url] } },
+    parameters: { layout: 'fullscreen', router: { initialEntries: [url] }, ...(expect ? { expect } : {}) },
   }
 }

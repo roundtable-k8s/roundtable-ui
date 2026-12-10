@@ -28,6 +28,7 @@ export const AsParagraph: Story = {
 
 /** Missing content renders an empty element. */
 export const Empty: Story = {
+  parameters: { rules: { skip: ['visible-content'], reason: 'Empty text renders nothing.' } },
   args: { text: undefined },
 }
 

@@ -86,7 +86,7 @@ rest).
 - Every component and page ships with a story (`*.stories.tsx` next to it) that shows its states, including loading, empty and error where it has them. `ui/src/test/storyCoverage.test.ts` (part of `npm test`) fails for a `.tsx` file under `ui/src/components` or `ui/src/pages` that has no sibling story. A file that a parent story really renders (shown on first load or by its `play`, not behind a click no story makes) (a primitive in `components/ui/index.tsx`, a part of a page split into `pages/chains/` or `pages/sessions/`) may instead be listed in the test's `ALLOWLIST` with a one-line reason; a file with no story at all may be listed only with a link to the follow-up issue that adds it. The test also fails for an entry whose file is gone or now has a story. Do not add a new component to the allowlist to skip its story.
 - Stories are rendered by the test suite (the `stories.smoke*.test.tsx` files, one per story directory, part of `npm test`); a story that throws or breaks a story rule fails CI. Storybook wraps every story in a `MemoryRouter` (`.storybook/preview.tsx`), so do not add your own.
 - Stories do not use the network. `.storybook/preview.tsx` installs a `fetch` that rejects every request (`noNetwork` in `src/test/storyFetch.tsx`), and the `no-network` story rule fails `npm test` for a story that made one. A component that loads its own data (a `useConfig`, `usePolledFetch` or `apiGet` call) gets a `stubFetch({ '/api/path': { json: fixture } })` decorator on the story or the meta, which maps request paths to fixtures; see `KnightDetailDrawer.stories.tsx`. A request the stub does not list fails loudly instead of falling through.
-- A primitive with behaviour (it opens, closes, toggles, moves focus, copies, or calls a handler) has a story with a `play` function (from `@storybook/test`) that checks it, e.g. Escape closes a dialog and focus returns to the trigger, or a disabled button does not call `onClick`. Pass handlers as `fn()` in the story's `args` and assert on them. The smoke test renders each story, checks the story rules on that first render, then runs its `play`, so a broken interaction fails `npm test` with the story's name.
+- A primitive with behaviour (it opens, closes, toggles, moves focus, copies, or calls a handler) has a story with a `play` function (from `@storybook/test`) that checks it, e.g. Escape closes a dialog and focus returns to the trigger, or a disabled button does not call `onClick`. Pass handlers as `fn()` in the story's `args` and assert on them. The smoke test renders each story, checks the story rules on the first render and on the loaded state, runs its `play` and checks the rules again after it, so a broken interaction fails `npm test` with the story's name.
 - Pages do not restyle a primitive with ad hoc classes; extend the primitive instead.
 - `npm run build-storybook` runs in CI, so a broken story fails the pull request.
 - The Interactions panel (`@storybook/addon-interactions`) shows the steps and result of a story's `play` function in the browser.
@@ -117,7 +117,7 @@ otherwise the thresholds fail on the partial run.
 
 ### Story rules
 
-Every story must pass these rules (`ui/src/test/storyRules.ts`), checked in jsdom after render:
+Every story must pass these rules (`ui/src/test/storyRules.ts`), checked in jsdom three times: on the first render, on the loaded state (after the requests answered by `stubFetch` or `pageStory` have settled and the story re-rendered) and, for a story with a `play` function, after `play`. A failure in the later passes names the pass: `"./Foo.stories.tsx > Default (loaded)" breaks ...`.
 
 | Rule | Fails when |
 |------|-----------|
@@ -127,6 +127,8 @@ Every story must pass these rules (`ui/src/test/storyRules.ts`), checked in jsdo
 | `no-nested-interactive` | An interactive element sits inside a button or link. |
 | `no-placeholder-text` | Rendered text contains `undefined`, `null`, `NaN`, `[object Object]` or `Invalid Date`. |
 | `img-alt` | An `img` has no `alt` (use `alt=""` for decorative images). |
+| `visible-content` | The loaded story shows no visible text and no image (`img`, `svg`, `canvas`, a form control): a component that returns `null` fails. A story that renders nothing by design (a closed drawer, an empty list that renders nothing) opts out with a reason. |
+| `expect` | The loaded story does not show a text the story declares in `parameters.expect` (strings match as substrings of the visible text, RegExps are tested against it). |
 
 A failure names the story and the rule: `"./Foo.stories.tsx > Default" breaks accessible-name: ...`.
 
@@ -151,7 +153,14 @@ A reply is `{ json }`, `{ text }`, `{ status, body? }`, `'pending'` (never answe
 
 **Adding a rule:** write one exported function in `storyRules.ts` that returns a list of violations, add it to `storyRules`, and add a unit test to `storyRules.test.tsx`. Every story then runs it; fix or opt out the stories that break it in the same pull request.
 
-**Opting out:** a story can skip a rule with a reason; the reason is required and the opt-outs are printed by the test run.
+**Declaring content:** a story lists the text it must show once loaded in `parameters.expect`, so a story that renders the wrong data fails. Every page story's Loaded and Error states and the primitives' stories declare it; `pageStory({ ..., expect: [...] })` sets it for a page.
+
+```tsx
+export const Loaded: Story = pageStory({ state: 'loaded', url: '/roundtables', expect: ['2 round tables', '$12.34 / $50.00'] })
+export const Single: Story = { parameters: { expect: ['Running'] } }
+```
+
+**Opting out:** a story can skip a rule with a reason; the reason is required and the opt-outs are printed by the test run. `axe:<axe-rule-id>` skips one axe-core rule instead of the whole `axe` rule (e.g. `axe:nested-interactive`).
 
 ```tsx
 export const Legacy: Story = {

@@ -9,7 +9,7 @@ const meta: Meta<typeof FailedTasksPage> = {
 export default meta
 type Story = StoryObj<typeof FailedTasksPage>
 
-export const Loaded: Story = pageStory({ state: 'loaded', url: '/failed' })
+export const Loaded: Story = pageStory({ state: 'loaded', url: '/failed', expect: ['1 failed task', 'rollout timed out after 600s', 'deploy-roundtable-ui / rollout'] })
 export const Empty: Story = pageStory({ state: 'empty', url: '/failed' })
 export const Loading: Story = pageStory({ state: 'loading', url: '/failed' })
-export const Error: Story = pageStory({ state: 'error', url: '/failed' })
+export const Error: Story = pageStory({ state: 'error', url: '/failed', expect: ['upstream unavailable'] })

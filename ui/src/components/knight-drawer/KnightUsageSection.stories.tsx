@@ -16,4 +16,8 @@ type Story = StoryObj<typeof KnightUsageSection>
 
 export const Full: Story = { decorators: [stubFetch({ '/api/usage': { json: usageByStatus } })] }
 export const Empty: Story = { decorators: [stubFetch({ '/api/usage': { json: usageEmpty } })] }
-export const NotAvailable: Story = { decorators: [stubFetch({ '/api/usage': { status: 503, body: '{"error":"usage not available"}' } })] }
+export const NotAvailable: Story = {
+  parameters: { rules: { skip: ['visible-content'], reason: 'Usage not available: the section renders nothing by design.' } },
+  decorators: [stubFetch({ '/api/usage': { status: 503, body: '{"error":"usage not available"}' } })],
+}
+

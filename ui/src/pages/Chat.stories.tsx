@@ -9,7 +9,7 @@ const meta: Meta<typeof ChatPage> = {
 export default meta
 type Story = StoryObj<typeof ChatPage>
 
-export const Loaded: Story = pageStory({ state: 'loaded', url: '/chat' })
+export const Loaded: Story = pageStory({ state: 'loaded', url: '/chat', expect: ['galahad', 'lancelot'] })
 export const Empty: Story = pageStory({ state: 'empty', url: '/chat' })
 export const Loading: Story = pageStory({ state: 'loading', url: '/chat' })
-export const Error: Story = pageStory({ state: 'error', url: '/chat' })
+export const Error: Story = pageStory({ state: 'error', url: '/chat', expect: ['upstream unavailable'] })

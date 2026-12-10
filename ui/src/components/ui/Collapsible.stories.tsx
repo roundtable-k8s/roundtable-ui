@@ -11,11 +11,12 @@ const meta: Meta<typeof Collapsible> = {
 export default meta
 type Story = StoryObj<typeof Collapsible>
 
-export const Closed: Story = {}
-export const Open: Story = { args: { defaultOpen: true } }
+export const Closed: Story = { parameters: { expect: ['Details'] } }
+export const Open: Story = { parameters: { expect: ['Details', 'Hidden until opened.'] }, args: { defaultOpen: true } }
 
 /** Clicking the header toggles the body; aria-expanded follows. */
 export const Toggles: Story = {
+  parameters: { expect: ['Details'] },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const header = canvas.getByRole('button', { name: 'Details' })

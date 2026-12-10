@@ -1,3 +1,4 @@
+import { useState, type ReactNode } from 'react'
 import type { Decorator } from '@storybook/react'
 import { resetPolledStore } from '../lib/polledStore'
 
@@ -153,18 +154,25 @@ export const noNetwork: Decorator = (Story, context) => {
 let installedFor: string | undefined
 
 /**
+ * Installs the stubbed fetch once per mount. Installing on every render would clear the
+ * polled-fetch cache and abort the first load whenever the decorator re-renders, so a
+ * component that polls would never leave "Loading".
+ */
+export function StubbedFetch({ routes, children }: { routes: StubRoutes; children: ReactNode }) {
+  useState(() => installStubFetch(routes))
+  return <>{children}</>
+}
+
+/**
  * Story decorator for components that fetch their own data: replaces window.fetch with a stub
  * answering `routes` (no network), and clears the shared polled-fetch cache so each story
  * starts from its own responses. Unlisted URLs fail loudly (see `unstubbedFetch`).
  */
 export function stubFetch(routes: StubRoutes): Decorator {
-  return (Story) => {
-    installStubFetch(routes)
-    return <Story />
-  }
+  return (Story) => <StubbedFetch routes={routes}><Story /></StubbedFetch>
 }
 
-/** What stubFetch does on each render: clear the polled-fetch cache and answer fetch from `routes`. */
+/** What stubFetch does once per mount: clear the polled-fetch cache and answer fetch from `routes`. */
 export function installStubFetch(routes: StubRoutes) {
   resetPolledStore()
   window.fetch = ((input: RequestInfo | URL, init?: RequestInit) => {

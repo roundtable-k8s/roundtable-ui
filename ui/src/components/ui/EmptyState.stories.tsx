@@ -6,7 +6,7 @@ const meta: Meta<typeof EmptyState> = { title: 'Primitives/EmptyState', componen
 export default meta
 type Story = StoryObj<typeof EmptyState>
 
-export const TitleOnly: Story = { args: { title: 'No knights yet' } }
-export const WithIconAndSub: Story = { args: { icon: Users, title: 'No knights yet', sub: 'Create a Knight resource to see it here.' } }
+export const TitleOnly: Story = { parameters: { expect: ['No knights yet'] }, args: { title: 'No knights yet' } }
+export const WithIconAndSub: Story = { parameters: { expect: ['No knights yet', 'Create a Knight resource to see it here.'] }, args: { icon: Users, title: 'No knights yet', sub: 'Create a Knight resource to see it here.' } }
 /** Use h1 when the empty state is the whole page. */
-export const AsPageHeading: Story = { args: { icon: Users, title: 'Nothing here', titleAs: 'h1' } }
+export const AsPageHeading: Story = { parameters: { expect: ['Nothing here'] }, args: { icon: Users, title: 'Nothing here', titleAs: 'h1' } }

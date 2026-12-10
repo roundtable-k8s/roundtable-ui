@@ -23,13 +23,14 @@ const meta: Meta<typeof ConfirmDialog> = {
 export default meta
 type Story = StoryObj<typeof ConfirmDialog>
 
-export const Default: Story = {}
+export const Default: Story = { parameters: { expect: ['Delete mission security-audit? This cannot be undone.'] } }
 /** While working both buttons are disabled and the confirm button shows the working label. */
-export const Working: Story = { args: { working: true } }
-export const WithError: Story = { args: { error: 'DELETE /api/missions/security-audit: 403 Forbidden' } }
+export const Working: Story = { parameters: { expect: ['Delete mission security-audit? This cannot be undone.'] }, args: { working: true } }
+export const WithError: Story = { parameters: { expect: ['403 Forbidden'] }, args: { error: 'DELETE /api/missions/security-audit: 403 Forbidden' } }
 
 /** Confirm calls onConfirm exactly once and not onCancel. */
 export const Confirm: Story = {
+  parameters: { expect: ['Delete mission security-audit? This cannot be undone.'] },
   args: { onCancel: fn(), onConfirm: fn() },
   play: async ({ canvasElement, args }) => {
     await userEvent.click(within(canvasElement).getByRole('button', { name: 'Delete' }))
@@ -40,6 +41,7 @@ export const Confirm: Story = {
 
 /** Cancel calls onCancel exactly once and not onConfirm. */
 export const Cancel: Story = {
+  parameters: { expect: ['Delete mission security-audit? This cannot be undone.'] },
   args: { onCancel: fn(), onConfirm: fn() },
   play: async ({ canvasElement, args }) => {
     await userEvent.click(within(canvasElement).getByRole('button', { name: 'Cancel' }))
@@ -50,6 +52,7 @@ export const Cancel: Story = {
 
 /** While working, clicking either button calls nothing. */
 export const WorkingIgnoresClicks: Story = {
+  parameters: { expect: ['Delete mission security-audit? This cannot be undone.'] },
   args: { working: true, onCancel: fn(), onConfirm: fn() },
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement)

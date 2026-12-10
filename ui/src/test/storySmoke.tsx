@@ -99,7 +99,15 @@ export function describeStories(title: string, modules: Record<string, Record<st
               expect(failures.join('\n')).toBe('')
             }
             let container!: HTMLElement
-            await captureConsole(() => expect(() => ({ container } = render(<Story />))).not.toThrow())
+            // Synchronous: updates React schedules after render belong to the loaded check (inside act).
+            const errSpy = vi.spyOn(console, 'error').mockImplementation(capture)
+            const warnSpy = vi.spyOn(console, 'warn').mockImplementation(capture)
+            try {
+              expect(() => ({ container } = render(<Story />))).not.toThrow()
+            } finally {
+              errSpy.mockRestore()
+              warnSpy.mockRestore()
+            }
             await check('render')
             // The loaded state: the stubbed requests have answered and the page re-rendered.
             await captureConsole(() => act(() => settleStubbedRequests()))

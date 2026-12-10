@@ -45,6 +45,7 @@ export const UnsafeInput: Story = {
 
 /** Empty markdown renders nothing. */
 export const Empty: Story = {
+  parameters: { rules: { skip: ['visible-content'], reason: 'Empty markdown renders nothing.' } },
   args: { children: '' },
 }
 

@@ -5,6 +5,6 @@ const meta: Meta<typeof TableBadge> = { title: 'Primitives/TableBadge', componen
 export default meta
 type Story = StoryObj<typeof TableBadge>
 
-export const Named: Story = { args: { table: 'roundtable-dev' } }
+export const Named: Story = { parameters: { expect: ['roundtable-dev'] }, args: { table: 'roundtable-dev' } }
 /** Renders nothing without a table. */
-export const NoTable: Story = {}
+export const NoTable: Story = { parameters: { rules: { skip: ['visible-content'], reason: 'TableBadge renders nothing without a table name.' } } }

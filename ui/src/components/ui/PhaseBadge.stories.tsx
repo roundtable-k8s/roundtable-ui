@@ -5,7 +5,7 @@ const meta: Meta<typeof PhaseBadge> = { title: 'Primitives/PhaseBadge', componen
 export default meta
 type Story = StoryObj<typeof PhaseBadge>
 
-export const Single: Story = {}
+export const Single: Story = { parameters: { expect: ['Running'] } }
 
 const PHASES = [
   'Idle', 'Pending', 'Unknown', 'Skipped', 'Expired',
@@ -16,6 +16,7 @@ const PHASES = [
 
 /** Every phase in the shared colour map, plus an unmapped one that falls back to Pending. */
 export const AllPhases: Story = {
+  parameters: { expect: ['Idle', 'Succeeded', 'Over budget', 'SomethingNew'] },
   render: () => (
     <div className="flex flex-wrap gap-2 max-w-xl">
       {[...PHASES, 'SomethingNew'].map(p => <PhaseBadge key={p} phase={p} />)}

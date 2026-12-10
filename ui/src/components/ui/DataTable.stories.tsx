@@ -26,8 +26,8 @@ const meta: Meta<typeof DataTable> = {
 export default meta
 type Story = StoryObj<typeof DataTable>
 
-export const Comfortable: Story = {}
-export const Compact: Story = { args: { density: 'compact' } }
+export const Comfortable: Story = { parameters: { expect: ['galahad', '3'] } }
+export const Compact: Story = { parameters: { expect: ['galahad', '3'] }, args: { density: 'compact' } }
 export const Tight: Story = { args: { density: 'tight' } }
 export const SmallText: Story = { args: { size: 'xs', density: 'compact' } }
 export const Frameless: Story = { args: { framed: false, size: 'xs', density: 'tight' } }

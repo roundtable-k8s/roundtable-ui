@@ -5,6 +5,7 @@ const meta: Meta<typeof ProgressBar> = {
   title: 'Primitives/ProgressBar',
   component: ProgressBar,
   tags: ['autodocs'],
+  parameters: { rules: { skip: ['visible-content'], reason: 'A progress bar is drawn with CSS only: no text or image.' } },
   args: { percent: 50 },
   decorators: [(Story) => <div className="w-64"><Story /></div>],
 }

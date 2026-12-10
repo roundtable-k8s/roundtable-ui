@@ -10,6 +10,6 @@ export default meta
 type Story = StoryObj<typeof ArchitecturePage>
 
 // No Empty story: the page has no list of its own; with empty answers it looks like Loaded.
-export const Loaded: Story = pageStory({ state: 'loaded', url: '/architecture' })
+export const Loaded: Story = pageStory({ state: 'loaded', url: '/architecture', expect: ['Connected'] })
 export const Loading: Story = pageStory({ state: 'loading', url: '/architecture' })
-export const Error: Story = pageStory({ state: 'error', url: '/architecture' })
+export const Error: Story = pageStory({ state: 'error', url: '/architecture', expect: ['Failed to load architecture data: upstream unavailable'] })

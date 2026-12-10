@@ -10,10 +10,10 @@ const meta: Meta<typeof ChainsPage> = {
 export default meta
 type Story = StoryObj<typeof ChainsPage>
 
-export const Loaded: Story = pageStory({ state: 'loaded', url: '/chains' })
+export const Loaded: Story = pageStory({ state: 'loaded', url: '/chains', expect: ['6 chains', 'deploy-roundtable-ui', '$3.20'] })
 export const Empty: Story = pageStory({ state: 'empty', url: '/chains' })
 export const Loading: Story = pageStory({ state: 'loading', url: '/chains' })
-export const Error: Story = pageStory({ state: 'error', url: '/chains' })
+export const Error: Story = pageStory({ state: 'error', url: '/chains', expect: ['Failed to load chains: upstream unavailable'] })
 /** The list is cut short: X-Total-Count says 731 chains match, so the page shows "showing 6 of 731". */
 export const Truncated: Story = pageStory({
   state: 'loaded', url: '/chains',

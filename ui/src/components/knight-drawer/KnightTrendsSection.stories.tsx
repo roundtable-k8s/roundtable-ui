@@ -51,5 +51,6 @@ export const Empty: Story = {
 
 /** History not configured: the section renders nothing. */
 export const NotConfigured: Story = {
+  parameters: { rules: { skip: ['visible-content'], reason: 'History not configured: the section renders nothing by design.' } },
   decorators: [stubFetch({ '/api/history': { status: 503, body: '{"error":"history is not configured"}' } })],
 }
