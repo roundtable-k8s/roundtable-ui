@@ -17,6 +17,7 @@ import { StatusBar } from './knight-drawer/StatusBar'
 import { ConfigurationSection } from './knight-drawer/ConfigurationSection'
 import { PerformanceSection } from './knight-drawer/PerformanceSection'
 import { KnightTrendsSection } from './knight-drawer/KnightTrendsSection'
+import { KnightUsageSection } from './knight-drawer/KnightUsageSection'
 import { SkillsSection } from './knight-drawer/SkillsSection'
 import { ConditionsSection } from './knight-drawer/ConditionsSection'
 import { SnapshotsSection } from './knight-drawer/SnapshotsSection'
@@ -143,6 +144,8 @@ export function KnightDetailDrawer({ knight, onClose, card }: Props) {
           )}
 
           <KnightTrendsSection knight={knight} />
+
+          <KnightUsageSection knight={knight} />
 
           {skills.length > 0 && <SkillsSection skills={skills} />}
 

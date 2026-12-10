@@ -445,3 +445,22 @@ describe('KnightCard queue (#579)', () => {
     expect(screen.queryByTestId('knight-queue')).toBeNull()
   })
 })
+
+describe('KnightCard success trend (#765)', () => {
+  it('draws the success rate per day, breaking the line at days without data', () => {
+    const { container } = render(<KnightCard knight={mockKnight} successTrend={[null, 0.5, 1, null, 1, null, null]} />)
+    const trend = screen.getByTestId('knight-success-trend')
+    expect(trend).toHaveTextContent('100%')
+    expect(screen.getByRole('img', { name: /latest 100%/ })).toBeInTheDocument()
+    expect(container.querySelectorAll('[data-testid="knight-success-trend"] path')).toHaveLength(1)
+    expect(container.querySelectorAll('[data-testid="knight-success-trend"] circle')).toHaveLength(1)
+  })
+  it('says there are no finished tasks when every day is empty', () => {
+    render(<KnightCard knight={mockKnight} successTrend={[null, null, null, null, null, null, null]} />)
+    expect(screen.getByRole('img', { name: /no finished tasks/ })).toBeInTheDocument()
+  })
+  it('has no sparkline without usage', () => {
+    render(<KnightCard knight={mockKnight} />)
+    expect(screen.queryByTestId('knight-success-trend')).toBeNull()
+  })
+})
