@@ -247,3 +247,32 @@ func TestHistoryMetricsCounted(t *testing.T) {
 		t.Error("history request/failure not counted")
 	}
 }
+
+func TestHistoryQueueGaugeQueries(t *testing.T) {
+	var expr string
+	c := fakeProm(t, func(w http.ResponseWriter, r *http.Request) {
+		expr = r.URL.Query().Get("query")
+		w.Write([]byte(`{"status":"success","data":{"resultType":"matrix","result":[
+ {"metric":{"knight":"galahad","table":"a"},"values":[[1700000000,"3"],[1700000900,"5"]]}]}}`))
+	})
+	h := historyRouter(c)
+	for name, metric := range map[string]string{
+		"queue-pending":         "roundtable_ui_queue_pending",
+		"queue-ack-pending":     "roundtable_ui_queue_ack_pending",
+		"queue-redelivered":     "roundtable_ui_queue_redelivered",
+		"knight-replicas":       "roundtable_ui_knight_replicas",
+		"knight-ready-replicas": "roundtable_ui_knight_ready_replicas",
+	} {
+		w := historyGet(t, h, "/api/history/"+name+"?start=1700000000&end=1700000900&step=900&table=a")
+		if w.Code != 200 {
+			t.Fatalf("%s: %d %s", name, w.Code, w.Body)
+		}
+		want := `max by (knight, table) (max_over_time(` + metric + `{table="a"}[900s]))`
+		if expr != want {
+			t.Errorf("%s: expr = %q, want %q", name, expr, want)
+		}
+		if !strings.Contains(w.Body.String(), `"knight":"galahad"`) || !strings.Contains(w.Body.String(), `"v":5`) {
+			t.Errorf("%s: body = %s", name, w.Body)
+		}
+	}
+}
