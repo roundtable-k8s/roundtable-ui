@@ -1,0 +1,45 @@
+[
+  {
+    "chains": [
+      "fanout-scan"
+    ],
+    "costBudgetUSD": "10.00",
+    "expiresAt": "2026-11-28T07:00:00Z",
+    "knights": [
+      "galahad"
+    ],
+    "metaMission": false,
+    "name": "harden-ingress",
+    "namespace": "roundtable",
+    "objective": "Audit the ingress rules.",
+    "phase": "Active",
+    "recruitExisting": false,
+    "retainResults": false,
+    "roundTableRef": "personal",
+    "startedAt": "2026-11-27T07:00:00Z",
+    "successCriteria": "Every rule reviewed.",
+    "table": "personal",
+    "timeoutSeconds": 3600,
+    "totalCost": "2.31",
+    "ttlSeconds": 86400
+  },
+  {
+    "chains": null,
+    "costBudgetUSD": "5.00",
+    "expiresAt": null,
+    "knights": null,
+    "metaMission": true,
+    "name": "plan-the-quarter",
+    "namespace": "roundtable",
+    "objective": "Plan next quarter.",
+    "phase": "Planning",
+    "recruitExisting": false,
+    "retainResults": true,
+    "roundTableRef": "personal",
+    "startedAt": null,
+    "table": "personal",
+    "timeoutSeconds": 0,
+    "totalCost": "0.00",
+    "ttlSeconds": 0
+  }
+]

@@ -1,0 +1,46 @@
+[
+  {
+    "activeMissions": 1,
+    "costBudgetUSD": "50.00",
+    "description": "Personal fleet",
+    "ephemeral": false,
+    "knightsNotReady": 0,
+    "knightsReady": 1,
+    "knightsScaledToZero": 0,
+    "knightsSuspended": 1,
+    "knightsTotal": 2,
+    "name": "personal",
+    "namespace": "roundtable",
+    "natsPrefix": "fleet-a",
+    "phase": "Ready",
+    "plannerEnabled": true,
+    "plannerKnight": "galahad",
+    "policies": {
+      "costBudgetUSD": "50.00",
+      "maxConcurrentPlanTasks": 2,
+      "maxMissions": 3
+    },
+    "suspend": false,
+    "totalCost": "12.34",
+    "totalTasksCompleted": 312
+  },
+  {
+    "activeMissions": 0,
+    "costBudgetUSD": "",
+    "ephemeral": false,
+    "knightsNotReady": 1,
+    "knightsReady": 0,
+    "knightsScaledToZero": 0,
+    "knightsSuspended": 0,
+    "knightsTotal": 1,
+    "name": "work",
+    "namespace": "roundtable",
+    "natsPrefix": "fleet-b",
+    "phase": "Degraded",
+    "plannerEnabled": true,
+    "plannerKnight": "",
+    "suspend": false,
+    "totalCost": "0.00",
+    "totalTasksCompleted": 0
+  }
+]

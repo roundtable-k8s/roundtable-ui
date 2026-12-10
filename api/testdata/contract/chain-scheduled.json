@@ -1,0 +1,24 @@
+{
+  "apiVersion": "ai.roundtable.io/v1alpha1",
+  "kind": "Chain",
+  "metadata": {"name": "weekly-dependency-audit", "namespace": "roundtable", "labels": {"ai.roundtable.io/round-table": "personal"}},
+  "spec": {
+    "schedule": "0 6 * * 1",
+    "timeZone": "UTC",
+    "suspend": true,
+    "steps": [
+      {"name": "audit", "knightRef": {"name": "galahad"}, "task": "audit"},
+      {"name": "report", "knightRef": {"name": "patsy"}, "task": "report", "dependsOn": ["audit"]}
+    ]
+  },
+  "status": {
+    "phase": "Failed",
+    "runsCompleted": 30,
+    "runsFailed": 1,
+    "lastScheduledAt": "2026-11-23T06:00:00Z",
+    "nextScheduledAt": "2026-11-30T06:00:00Z",
+    "stepStatuses": [
+      {"name": "audit", "phase": "Failed", "error": "rollout timed out after 600s", "startedAt": "2026-11-23T06:00:00Z", "completedAt": "2026-11-23T06:10:00Z"}
+    ]
+  }
+}

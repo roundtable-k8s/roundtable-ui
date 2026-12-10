@@ -1,0 +1,75 @@
+[
+  {
+    "ackFloor": {
+      "consumerSeq": 118,
+      "streamSeq": 0
+    },
+    "ackPending": 2,
+    "concurrency": 3,
+    "consumer": "Galahad-consumer",
+    "consumerFound": true,
+    "delivered": {
+      "consumerSeq": 120,
+      "streamSeq": 340
+    },
+    "freeSlots": 1,
+    "knight": "galahad",
+    "oldestPendingAt": "2026-11-27T08:53:00Z",
+    "oldestWaitSeconds": 420,
+    "pending": 4,
+    "readyReplicas": 1,
+    "redelivered": 1,
+    "replicas": 1,
+    "stream": "fleet_a_tasks",
+    "table": "personal",
+    "waiting": 1
+  },
+  {
+    "ackFloor": {
+      "consumerSeq": 0,
+      "streamSeq": 0
+    },
+    "ackPending": 0,
+    "concurrency": 1,
+    "consumer": "Patsy-consumer",
+    "consumerFound": false,
+    "delivered": {
+      "consumerSeq": 0,
+      "streamSeq": 0
+    },
+    "freeSlots": 0,
+    "knight": "patsy",
+    "oldestWaitSeconds": 0,
+    "pending": 0,
+    "readyReplicas": 0,
+    "redelivered": 0,
+    "replicas": 0,
+    "stream": "fleet_a_tasks",
+    "table": "personal",
+    "waiting": 0
+  },
+  {
+    "ackFloor": {
+      "consumerSeq": 0,
+      "streamSeq": 0
+    },
+    "ackPending": 0,
+    "concurrency": 2,
+    "consumer": "Tristan-consumer",
+    "consumerFound": false,
+    "delivered": {
+      "consumerSeq": 0,
+      "streamSeq": 0
+    },
+    "freeSlots": 0,
+    "knight": "tristan",
+    "oldestWaitSeconds": 0,
+    "pending": 0,
+    "readyReplicas": 0,
+    "redelivered": 0,
+    "replicas": 0,
+    "stream": "fleet_a_tasks",
+    "table": "work",
+    "waiting": 0
+  }
+]

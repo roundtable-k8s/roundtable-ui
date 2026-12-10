@@ -1,0 +1,94 @@
+{
+  "completionTime": "2026-11-24T13:40:00Z",
+  "costUSD": "2.100000",
+  "currentStep": "",
+  "description": "Issue pickup run of pr-pipeline for roundtable-ui#201",
+  "name": "pr-pipeline-roundtable-ui-201",
+  "namespace": "roundtable",
+  "phase": "Succeeded",
+  "roundTableRef": "roundtable-dev",
+  "runId": "1795560000",
+  "runTemplate": "pr-pipeline",
+  "startTime": "2026-11-24T13:00:00Z",
+  "steps": [
+    {
+      "completionTime": "2026-11-24T13:05:00Z",
+      "costUSD": "0.300000",
+      "dependsOn": null,
+      "domain": "",
+      "knight": "rt-planner",
+      "name": "plan",
+      "phase": "Succeeded",
+      "result": "Opened https://github.com/roundtable-k8s/roundtable-ui/pull/201. Changed api/main.go and ui/src/pages/Chains.tsx; go test ./... ok, npm test ok. Opened https://github.com/roundtable-k8s/roundtable-ui/pull/201. Changed api/main.go and ui/src/pages/Chains.tsx; go test ./... ok, npm test ok. Opened https://github.com/roundtable-k8s/roundtable-ui/pull/201. Changed api/main.go and ui/src/pages/Chains.tsx; go test ./... ok, npm test ok. Opened https://github.com/roundtable-k8s/roundtable-ui/pull/201. ...",
+      "retryCount": 0,
+      "startTime": "2026-11-24T13:00:00Z",
+      "taskId": "pr-1795560000-plan",
+      "tokens": {
+        "input": 60000,
+        "output": 5000
+      }
+    },
+    {
+      "completionTime": "2026-11-24T13:30:00Z",
+      "costUSD": "1.200000",
+      "dependsOn": [
+        "plan"
+      ],
+      "domain": "",
+      "knight": "rt-ui",
+      "name": "implement",
+      "phase": "Succeeded",
+      "result": "Opened https://github.com/roundtable-k8s/roundtable-ui/pull/201. Changed api/main.go and ui/src/pages/Chains.tsx; go test ./... ok, npm test ok. Opened https://github.com/roundtable-k8s/roundtable-ui/pull/201. Changed api/main.go and ui/src/pages/Chains.tsx; go test ./... ok, npm test ok. Opened https://github.com/roundtable-k8s/roundtable-ui/pull/201. Changed api/main.go and ui/src/pages/Chains.tsx; go test ./... ok, npm test ok. Opened https://github.com/roundtable-k8s/roundtable-ui/pull/201. ...",
+      "retryCount": 0,
+      "startTime": "2026-11-24T13:05:00Z",
+      "taskId": "pr-1795560000-implement",
+      "tokens": {
+        "input": 240000,
+        "output": 22000
+      }
+    },
+    {
+      "completionTime": "2026-11-24T13:38:00Z",
+      "costUSD": "0.500000",
+      "dependsOn": [
+        "implement"
+      ],
+      "domain": "",
+      "knight": "rt-reviewer",
+      "name": "review",
+      "phase": "Succeeded",
+      "result": "Opened https://github.com/roundtable-k8s/roundtable-ui/pull/201. Changed api/main.go and ui/src/pages/Chains.tsx; go test ./... ok, npm test ok. Opened https://github.com/roundtable-k8s/roundtable-ui/pull/201. Changed api/main.go and ui/src/pages/Chains.tsx; go test ./... ok, npm test ok. Opened https://github.com/roundtable-k8s/roundtable-ui/pull/201. Changed api/main.go and ui/src/pages/Chains.tsx; go test ./... ok, npm test ok. Opened https://github.com/roundtable-k8s/roundtable-ui/pull/201. ...",
+      "retryCount": 0,
+      "startTime": "2026-11-24T13:30:00Z",
+      "taskId": "pr-1795560000-review",
+      "tokens": {
+        "input": 100000,
+        "output": 9000
+      }
+    },
+    {
+      "completionTime": "2026-11-24T13:40:00Z",
+      "costUSD": "0.100000",
+      "dependsOn": [
+        "review"
+      ],
+      "domain": "",
+      "knight": "rt-ui",
+      "name": "report",
+      "phase": "Succeeded",
+      "result": "Opened https://github.com/roundtable-k8s/roundtable-ui/pull/201. Changed api/main.go and ui/src/pages/Chains.tsx; go test ./... ok, npm test ok. Opened https://github.com/roundtable-k8s/roundtable-ui/pull/201. Changed api/main.go and ui/src/pages/Chains.tsx; go test ./... ok, npm test ok. Opened https://github.com/roundtable-k8s/roundtable-ui/pull/201. Changed api/main.go and ui/src/pages/Chains.tsx; go test ./... ok, npm test ok. Opened https://github.com/roundtable-k8s/roundtable-ui/pull/201. ...",
+      "retryCount": 0,
+      "startTime": "2026-11-24T13:38:00Z",
+      "taskId": "pr-1795560000-report",
+      "tokens": {
+        "input": 20000,
+        "output": 2000
+      }
+    }
+  ],
+  "table": "roundtable-dev",
+  "tokens": {
+    "input": 420000,
+    "output": 38000
+  }
+}

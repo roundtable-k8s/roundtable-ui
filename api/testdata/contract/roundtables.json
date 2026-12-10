@@ -1,0 +1,55 @@
+[
+  {
+    "apiVersion": "ai.roundtable.io/v1alpha1",
+    "kind": "RoundTable",
+    "metadata": {
+      "name": "personal",
+      "namespace": "roundtable"
+    },
+    "spec": {
+      "description": "Personal fleet",
+      "nats": {
+        "subjectPrefix": "fleet-a"
+      },
+      "policies": {
+        "maxConcurrentPlanTasks": 2,
+        "costBudgetUSD": "50.00",
+        "maxMissions": 3
+      },
+      "suspend": false,
+      "ephemeral": false
+    },
+    "status": {
+      "phase": "Ready",
+      "knightsReady": 1,
+      "knightsTotal": 2,
+      "knightsScaledToZero": 0,
+      "knightsSuspended": 1,
+      "knightsNotReady": 0,
+      "totalCost": "12.34",
+      "totalTasksCompleted": 312,
+      "activeMissions": 1,
+      "plannerKnight": "galahad"
+    }
+  },
+  {
+    "apiVersion": "ai.roundtable.io/v1alpha1",
+    "kind": "RoundTable",
+    "metadata": {
+      "name": "work",
+      "namespace": "roundtable"
+    },
+    "spec": {
+      "nats": {
+        "subjectPrefix": "fleet-b"
+      }
+    },
+    "status": {
+      "phase": "Degraded",
+      "knightsReady": 0,
+      "knightsTotal": 1,
+      "knightsNotReady": 1,
+      "totalCost": "0.00"
+    }
+  }
+]

@@ -1,0 +1,189 @@
+[
+  {
+    "completionTime": null,
+    "currentStep": "scan",
+    "name": "fanout-scan",
+    "namespace": "roundtable",
+    "phase": "Running",
+    "runId": "1795548808",
+    "slim": true,
+    "startTime": "2026-11-24T11:50:00Z",
+    "steps": [
+      {
+        "name": "discover",
+        "phase": "Succeeded"
+      },
+      {
+        "name": "scan",
+        "phase": "Running"
+      },
+      {
+        "name": "notify",
+        "phase": "Skipped"
+      },
+      {
+        "name": "cleanup",
+        "phase": "Pending"
+      }
+    ],
+    "table": "none"
+  },
+  {
+    "completionTime": null,
+    "currentStep": "",
+    "name": "pr-loop-history",
+    "namespace": "roundtable",
+    "phase": "Running",
+    "roundTableRef": "roundtable-dev",
+    "runId": "1795548808",
+    "slim": true,
+    "startTime": "2026-11-24T11:00:00Z",
+    "steps": [
+      {
+        "name": "implement",
+        "phase": "Succeeded"
+      },
+      {
+        "name": "review",
+        "phase": "Succeeded"
+      },
+      {
+        "name": "fixloop",
+        "phase": "Succeeded"
+      },
+      {
+        "name": "merge",
+        "phase": "Pending"
+      },
+      {
+        "name": "needs-human",
+        "phase": "Pending"
+      }
+    ],
+    "table": "roundtable-dev"
+  },
+  {
+    "completionTime": null,
+    "currentStep": "fixloop",
+    "name": "pr-pipeline-roundtable-ui-187",
+    "namespace": "roundtable",
+    "phase": "Running",
+    "roundTableRef": "roundtable-dev",
+    "runId": "1795548808",
+    "slim": true,
+    "startTime": "2026-11-24T11:00:00Z",
+    "steps": [
+      {
+        "name": "implement",
+        "phase": "Succeeded"
+      },
+      {
+        "name": "review",
+        "phase": "Succeeded"
+      },
+      {
+        "name": "fixloop",
+        "phase": "Running"
+      },
+      {
+        "name": "merge",
+        "phase": "Pending"
+      },
+      {
+        "name": "needs-human",
+        "phase": "Pending"
+      }
+    ],
+    "table": "roundtable-dev"
+  },
+  {
+    "completionTime": "2026-11-24T13:40:00Z",
+    "costUSD": "2.100000",
+    "currentStep": "",
+    "description": "Issue pickup run of pr-pipeline for roundtable-ui#201",
+    "name": "pr-pipeline-roundtable-ui-201",
+    "namespace": "roundtable",
+    "phase": "Succeeded",
+    "roundTableRef": "roundtable-dev",
+    "runId": "1795560000",
+    "runTemplate": "pr-pipeline",
+    "slim": true,
+    "startTime": "2026-11-24T13:00:00Z",
+    "steps": [
+      {
+        "name": "plan",
+        "phase": "Succeeded"
+      },
+      {
+        "name": "implement",
+        "phase": "Succeeded"
+      },
+      {
+        "name": "review",
+        "phase": "Succeeded"
+      },
+      {
+        "name": "report",
+        "phase": "Succeeded"
+      }
+    ],
+    "table": "roundtable-dev",
+    "tokens": {
+      "input": 420000,
+      "output": 38000
+    }
+  },
+  {
+    "completionTime": "2026-11-24T12:10:00Z",
+    "costUSD": "0.750000",
+    "currentStep": "",
+    "name": "cost-run",
+    "namespace": "roundtable",
+    "phase": "Succeeded",
+    "runId": "1795550000",
+    "slim": true,
+    "startTime": "2026-11-24T12:00:00Z",
+    "steps": [
+      {
+        "name": "plan",
+        "phase": "Succeeded"
+      },
+      {
+        "name": "build",
+        "phase": "Succeeded"
+      },
+      {
+        "name": "notify",
+        "phase": "Skipped"
+      }
+    ],
+    "table": "none",
+    "tokens": {
+      "input": 30000,
+      "output": 4500
+    }
+  },
+  {
+    "completionTime": null,
+    "currentStep": "",
+    "lastScheduledAt": "2026-11-23T06:00:00Z",
+    "name": "weekly-dependency-audit",
+    "namespace": "roundtable",
+    "nextScheduledAt": "2026-11-30T06:00:00Z",
+    "phase": "Failed",
+    "runsCompleted": 30,
+    "runsFailed": 1,
+    "schedule": "0 6 * * 1",
+    "slim": true,
+    "startTime": null,
+    "steps": [
+      {
+        "name": "audit",
+        "phase": "Failed"
+      }
+    ],
+    "suspend": true,
+    "table": "none",
+    "timeZone": "UTC"
+  }
+]

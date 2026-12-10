@@ -1,0 +1,87 @@
+[
+  {
+    "apiVersion": "ai.roundtable.io/v1alpha1",
+    "kind": "Knight",
+    "metadata": {
+      "name": "galahad",
+      "namespace": "roundtable",
+      "creationTimestamp": "2026-11-24T09:00:00Z",
+      "labels": {
+        "ai.roundtable.io/round-table": "personal"
+      }
+    },
+    "spec": {
+      "domain": "security",
+      "model": "claude-sonnet-4",
+      "runtime": "claude",
+      "concurrency": 3,
+      "taskTimeoutSeconds": 1800,
+      "nats": {
+        "stream": "fleet_a_tasks",
+        "subjects": [
+          "fleet-a.tasks.security.>"
+        ]
+      },
+      "suspend": false
+    },
+    "status": {
+      "phase": "Ready",
+      "ready": true,
+      "natsConsumer": "knight-galahad",
+      "replicas": 1,
+      "readyReplicas": 1,
+      "tasksCompleted": 312,
+      "tasksFailed": 4,
+      "totalCost": "12.34"
+    }
+  },
+  {
+    "apiVersion": "ai.roundtable.io/v1alpha1",
+    "kind": "Knight",
+    "metadata": {
+      "name": "patsy",
+      "namespace": "roundtable",
+      "creationTimestamp": "2026-11-20T09:00:00Z",
+      "labels": {
+        "ai.roundtable.io/round-table": "personal"
+      }
+    },
+    "spec": {
+      "domain": "vault",
+      "model": "claude-haiku-4",
+      "concurrency": 1,
+      "nats": {
+        "stream": "fleet_a_tasks",
+        "subjects": [
+          "fleet-a.tasks.vault.>"
+        ]
+      },
+      "suspend": true
+    },
+    "status": {
+      "phase": "Suspended",
+      "ready": false,
+      "natsConsumer": "knight-patsy",
+      "replicas": 0,
+      "readyReplicas": 0
+    }
+  },
+  {
+    "apiVersion": "ai.roundtable.io/v1alpha1",
+    "kind": "Knight",
+    "metadata": {
+      "name": "tristan",
+      "namespace": "roundtable",
+      "creationTimestamp": "2026-11-26T09:00:00Z",
+      "labels": {
+        "ai.roundtable.io/round-table": "work"
+      }
+    },
+    "spec": {
+      "domain": "infra"
+    },
+    "status": {
+      "phase": "Degraded"
+    }
+  }
+]

@@ -1,0 +1,100 @@
+[
+  {
+    "activeRuns": [],
+    "concurrencyPolicy": "Allow",
+    "conditions": [
+      {
+        "message": "subject has no stream",
+        "reason": "SourceInvalid",
+        "status": "False",
+        "type": "Ready"
+      }
+    ],
+    "name": "docs-changed",
+    "namespace": "roundtable",
+    "ready": "false",
+    "recentFirings": [
+      {
+        "skipReason": "suspended",
+        "time": "2026-11-27T07:00:00Z"
+      }
+    ],
+    "source": {
+      "detail": "events.docs.changed",
+      "subject": "events.docs.changed",
+      "type": "nats"
+    },
+    "suspended": true,
+    "table": "none",
+    "targetChain": "",
+    "targetKind": "knight",
+    "targetKnight": "galahad",
+    "task": "Review the changed pages"
+  },
+  {
+    "activeRuns": [],
+    "concurrencyPolicy": "Forbid",
+    "conditions": [
+      {
+        "message": "next run at 04:00",
+        "reason": "Scheduled",
+        "status": "True",
+        "type": "Ready"
+      }
+    ],
+    "lastFiredAt": "2026-11-27T04:00:00Z",
+    "lastScheduledAt": "2026-11-27T04:00:00Z",
+    "maxActive": 1,
+    "name": "nightly-security-brief",
+    "namespace": "roundtable",
+    "nextScheduledAt": "2026-11-28T04:00:00Z",
+    "ready": "true",
+    "recentFirings": [
+      {
+        "run": "fanout-scan-x7k2",
+        "time": "2026-11-27T04:00:00Z"
+      }
+    ],
+    "roundTableRef": "personal",
+    "source": {
+      "cron": "0 4 * * *",
+      "detail": "0 4 * * * (UTC)",
+      "timeZone": "UTC",
+      "type": "schedule"
+    },
+    "suspended": false,
+    "table": "personal",
+    "targetChain": "fanout-scan",
+    "targetKind": "chain"
+  },
+  {
+    "activeRuns": [
+      "pr-pipeline-1"
+    ],
+    "concurrencyPolicy": "Allow",
+    "conditions": [
+      {
+        "status": "True",
+        "type": "Ready"
+      }
+    ],
+    "lastFiredAt": "2026-11-27T08:30:00Z",
+    "name": "pr-opened",
+    "namespace": "roundtable",
+    "ready": "true",
+    "recentFirings": [
+      {
+        "run": "pr-pipeline-1",
+        "time": "2026-11-27T08:30:00Z"
+      }
+    ],
+    "source": {
+      "detail": "github (reserved)",
+      "type": "github"
+    },
+    "suspended": false,
+    "table": "none",
+    "targetChain": "pr-pipeline",
+    "targetKind": "chain"
+  }
+]

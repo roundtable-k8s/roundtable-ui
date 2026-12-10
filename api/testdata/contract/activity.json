@@ -1,0 +1,79 @@
+[
+  {
+    "v": 1,
+    "type": "task.started",
+    "ts": "2026-11-27T08:58:00.000Z",
+    "knight": "galahad",
+    "pod": "galahad-abc-1",
+    "node": "node-1",
+    "taskId": "fanout-scan-1795548808-scan-9",
+    "runId": "run-9",
+    "chainName": "fanout-scan",
+    "stepName": "scan",
+    "model": "claude-sonnet-4",
+    "seq": 1,
+    "slot": 1,
+    "concurrency": 3
+  },
+  {
+    "v": 1,
+    "type": "tool.finished",
+    "ts": "2026-11-27T08:59:00.000Z",
+    "knight": "galahad",
+    "pod": "galahad-abc-1",
+    "node": "node-1",
+    "taskId": "fanout-scan-1795548808-scan-9",
+    "runId": "run-9",
+    "chainName": "fanout-scan",
+    "stepName": "scan",
+    "model": "claude-sonnet-4",
+    "seq": 2,
+    "tool": "Bash",
+    "outputPreview": "ok"
+  },
+  {
+    "v": 1,
+    "type": "task.heartbeat",
+    "ts": "2026-11-27T08:59:30.000Z",
+    "knight": "galahad",
+    "pod": "galahad-abc-1",
+    "node": "node-1",
+    "taskId": "fanout-scan-1795548808-scan-9",
+    "seq": 3,
+    "turns": 7,
+    "inputTokens": 1200,
+    "outputTokens": 300
+  },
+  {
+    "v": 1,
+    "type": "task.started",
+    "ts": "2026-11-27T08:00:00.000Z",
+    "knight": "galahad",
+    "pod": "galahad-abc-2",
+    "taskId": "task-lost-1",
+    "seq": 1
+  },
+  {
+    "v": 1,
+    "type": "task.started",
+    "ts": "2026-11-27T08:50:00.000Z",
+    "knight": "galahad",
+    "pod": "galahad-abc-3",
+    "taskId": "pr-1795548808-fixloop-fix-2",
+    "chainName": "pr-pipeline-roundtable-ui-187",
+    "stepName": "fix",
+    "seq": 1,
+    "node": "node-2"
+  },
+  {
+    "v": 1,
+    "type": "task.heartbeat",
+    "ts": "2026-11-27T08:59:50.000Z",
+    "knight": "galahad",
+    "pod": "galahad-abc-3",
+    "node": "node-2",
+    "taskId": "pr-1795548808-fixloop-fix-2",
+    "seq": 2,
+    "turns": 3
+  }
+]

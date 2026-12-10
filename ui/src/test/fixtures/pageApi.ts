@@ -48,12 +48,22 @@ export const pageRoundTables: RoundTable[] = [
   },
 ]
 
+/** What `/api/fleet` always sends for a Knight CR (#789): counters, scaling and isolation. */
+const crFields = (replicas: number, ready: number) => ({
+  createdAt: ago(3 * 86400), suspend: false, tasksCompleted: 0, tasksFailed: 0,
+  scaling: { autoscaled: false, minReplicas: 1, maxReplicas: 1, currentReplicas: replicas, readyReplicas: ready },
+  isolation: {
+    state: 'unknown' as const, hostnameRulesEnforced: false,
+    egress: { allowedHosts: [], allowedHostEntries: [], allowedPorts: [], allowedServices: [], source: 'default' as const },
+  },
+})
+
 export const pageKnights: Knight[] = [
-  { ...fullKnight, age: '84h0m0s', table: 'personal', natsPrefix: 'fleet-a', createdAt: ago(3 * 86400), startedAt: ago(3 * 86400) },
-  { ...baseKnight, name: 'patsy', domain: 'vault', table: 'personal', status: 'scaled-to-zero', labels: null, image: '', ready: false, phase: 'Suspended', suspend: true, model: 'claude-haiku-4', natsPrefix: 'fleet-a' },
-  { ...baseKnight, name: LONG_NAME, domain: 'research', table: 'personal', status: 'starting', labels: null, image: '', ready: false, phase: 'Provisioning', restarts: 4, natsPrefix: 'fleet-a' },
-  { ...fullKnight, age: '1200h0m0s', name: 'lancelot', domain: 'review', table: 'work', tasksCompleted: 980, tasksFailed: 21, totalCost: '61.02', natsPrefix: 'fleet-b' },
-  { ...baseKnight, name: 'tristan', domain: 'infra', table: 'work', status: 'offline', labels: null, image: '', ready: false, phase: 'Degraded', restarts: 12, natsPrefix: 'fleet-b' },
+  { ...fullKnight, ...crFields(1, 1), tasksCompleted: fullKnight.tasksCompleted, tasksFailed: fullKnight.tasksFailed, age: '84h0m0s', table: 'personal', natsPrefix: 'fleet-a', startedAt: ago(3 * 86400) },
+  { ...baseKnight, ...crFields(0, 0), name: 'patsy', domain: 'vault', table: 'personal', status: 'scaled-to-zero', labels: null, image: '', ready: false, phase: 'Suspended', suspend: true, model: 'claude-haiku-4', natsPrefix: 'fleet-a' },
+  { ...baseKnight, ...crFields(1, 0), name: LONG_NAME, domain: 'research', table: 'personal', status: 'starting', labels: null, image: '', ready: false, phase: 'Provisioning', restarts: 4, natsPrefix: 'fleet-a' },
+  { ...fullKnight, ...crFields(1, 1), createdAt: ago(50 * 86400), age: '1200h0m0s', name: 'lancelot', domain: 'review', table: 'work', tasksCompleted: 980, tasksFailed: 21, totalCost: '61.02', natsPrefix: 'fleet-b' },
+  { ...baseKnight, ...crFields(1, 0), name: 'tristan', domain: 'infra', table: 'work', status: 'offline', labels: null, image: '', ready: false, phase: 'Degraded', restarts: 12, natsPrefix: 'fleet-b' },
 ]
 
 export const pageCards = [galahadCard, patsyCard]
@@ -97,11 +107,16 @@ export function chainListReply(chains: Chain[], total = chains.length): StubRepl
 
 export function pageRunning(): RunningTask[] {
   return [
-    { taskId: 'task-run-1', table: 'personal', knight: 'galahad', pod: 'galahad-7f9c-aaaaa', slot: 1, concurrency: 3, runId: 'run-9', chainName: 'doc-sweep', stepName: 'review-each', model: 'claude-sonnet-4-20250514', status: 'running', startedAt: ago(65), lastHeartbeat: ago(4), turns: 7 },
-    { taskId: 'task-run-2', table: 'work', knight: 'lancelot', pod: 'lancelot-2b1d-bbbbb', slot: 2, concurrency: 5, chainName: 'pr-pipeline', stepName: 'implement', model: 'claude-opus-4', status: 'stale', startedAt: ago(1500), lastHeartbeat: ago(240), turns: 31 },
-    { taskId: 'task-run-4', table: 'work', knight: 'lancelot', pod: 'lancelot-2b1d-bbbbb', status: 'lost', reason: 'max_deliveries', startedAt: ago(5400), lastHeartbeat: ago(5000) },
-    { taskId: 'task-run-3', table: 'work', knight: 'tristan', pod: 'tristan-0a1b-ccccc', status: 'lost', reason: 'pod_gone', startedAt: ago(3600), lastHeartbeat: ago(1800) },
+    { taskId: 'task-run-1', table: 'personal', knight: 'galahad', pod: 'galahad-7f9c-aaaaa', slot: 1, concurrency: 3, runId: 'run-9', chainName: 'doc-sweep', stepName: 'review-each', model: 'claude-sonnet-4-20250514', status: 'running', startedAt: ago(65), lastHeartbeat: ago(4), lastEventAt: ago(4), seq: 12, source: 'activity', turns: 7 },
+    { taskId: 'task-run-2', table: 'work', knight: 'lancelot', pod: 'lancelot-2b1d-bbbbb', slot: 2, concurrency: 5, chainName: 'pr-pipeline', stepName: 'implement', model: 'claude-opus-4', status: 'stale', startedAt: ago(1500), lastHeartbeat: ago(240), lastEventAt: ago(240), seq: 40, source: 'activity', turns: 31 },
+    { taskId: 'task-run-4', table: 'work', knight: 'lancelot', pod: 'lancelot-2b1d-bbbbb', status: 'lost', reason: 'max_deliveries', startedAt: ago(5400), lastHeartbeat: ago(5000), lastEventAt: ago(5000), seq: 3, source: 'activity' },
+    { taskId: 'task-run-3', table: 'work', knight: 'tristan', pod: 'tristan-0a1b-ccccc', status: 'lost', reason: 'pod_gone', startedAt: ago(3600), lastHeartbeat: ago(1800), lastEventAt: ago(1800), seq: 5, source: 'introspect' },
   ]
+}
+
+/** `GET /api/running` as the API answers it: the tasks plus count, clock and heartbeat settings. */
+export function runningReply(tasks: RunningTask[]) {
+  return { tasks, count: tasks.length, generatedAt: new Date(PAGE_NOW).toISOString(), heartbeatIntervalMs: 10000, staleAfterMs: 30000 }
 }
 
 export function pageDeadLetters(): DeadLetter[] {
@@ -334,7 +349,7 @@ export function loadedRoutes(): StubRoutes {
     '/api/cards': () => ({ json: { cards: pageCards } }),
     '/api/roundtables': () => ({ json: pageRoundTables }),
     '/api/chains': () => chainListReply(pageChains()),
-    '/api/running': () => ({ json: { tasks: pageRunning() } }),
+    '/api/running': () => ({ json: runningReply(pageRunning()) }),
     '/api/dead-letters': () => ({ json: { deadLetters: pageDeadLetters(), total: 1 } }),
     '/api/schedules': () => ({ json: { schedules: pageSchedules() } }),
     '/api/missions': () => ({ json: pageMissions() }),
@@ -362,7 +377,7 @@ export function emptyRoutes(): StubRoutes {
     '/api/cards': { json: { cards: [] } },
     '/api/roundtables': { json: [] },
     '/api/chains': { json: [] },
-    '/api/running': { json: { tasks: [] } },
+    '/api/running': { json: runningReply([]) },
     '/api/dead-letters': { json: { deadLetters: [], total: 0 } },
     '/api/schedules': { json: { schedules: [] } },
     '/api/missions': { json: [] },

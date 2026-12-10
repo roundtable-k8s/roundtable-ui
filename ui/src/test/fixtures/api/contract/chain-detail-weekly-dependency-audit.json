@@ -1,0 +1,30 @@
+{
+  "completionTime": null,
+  "currentStep": "",
+  "lastScheduledAt": "2026-11-23T06:00:00Z",
+  "name": "weekly-dependency-audit",
+  "namespace": "roundtable",
+  "nextScheduledAt": "2026-11-30T06:00:00Z",
+  "phase": "Failed",
+  "runsCompleted": 30,
+  "runsFailed": 1,
+  "schedule": "0 6 * * 1",
+  "startTime": null,
+  "steps": [
+    {
+      "completionTime": "2026-11-23T06:10:00Z",
+      "dependsOn": null,
+      "domain": "security",
+      "error": "rollout timed out after 600s",
+      "knight": "galahad",
+      "name": "audit",
+      "phase": "Failed",
+      "result": null,
+      "retryCount": 0,
+      "startTime": "2026-11-23T06:00:00Z"
+    }
+  ],
+  "suspend": true,
+  "table": "none",
+  "timeZone": "UTC"
+}
