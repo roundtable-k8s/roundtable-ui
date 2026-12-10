@@ -1,4 +1,4 @@
-import { Button } from '../../components/ui'
+import { Badge, Button } from '../../components/ui'
 import { History } from 'lucide-react'
 import type { SessionHistoryItem } from '../../hooks/useKnightSession'
 import { formatDateTime, formatNumber } from '../../lib/format'
@@ -36,9 +36,7 @@ export function SessionPicker({ sessions, groupedSessions, selectedSession, onSe
         )))}
       </select>
       {isArchived && (
-        <span className="text-xs px-2 py-1 rounded-full bg-amber-500/10 text-amber-400 border border-amber-500/20 whitespace-nowrap">
-          📼 Archived
-        </span>
+        <Badge tone="amber" className="whitespace-nowrap">📼 Archived</Badge>
       )}
     </div>
   )

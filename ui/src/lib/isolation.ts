@@ -1,5 +1,6 @@
 import type { Knight, IsolationState, KnightIsolation, KnightEgress } from '../hooks/useFleet'
 import { sanitizeText } from './untrusted'
+import type { Tone } from './tone'
 
 export const ISOLATION_LABEL: Record<IsolationState, string> = {
   isolated: 'isolated',
@@ -8,11 +9,11 @@ export const ISOLATION_LABEL: Record<IsolationState, string> = {
   unknown: 'isolation unknown',
 }
 
-export const ISOLATION_CLASS: Record<IsolationState, string> = {
-  isolated: 'bg-green-500/10 text-green-400 border-green-500/20',
-  'opted-out': 'bg-red-500/15 text-red-300 border-red-500/40',
-  'not-enforced': 'bg-amber-500/15 text-amber-300 border-amber-500/40',
-  unknown: 'bg-gray-500/10 text-gray-400 border-gray-500/20',
+export const ISOLATION_TONE: Record<IsolationState, Tone> = {
+  isolated: 'green',
+  'opted-out': 'red',
+  'not-enforced': 'amber',
+  unknown: 'gray',
 }
 
 /** True when the knight opts out of isolation or isolation is not enforced. */

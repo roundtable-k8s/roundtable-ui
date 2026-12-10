@@ -4,7 +4,7 @@
  * collapsibles, overlays, progress bars) with drifting styles — this is
  * the one copy.
  */
-import { useEffect, useId, useRef, useState, type ReactNode, type ComponentType, type RefObject } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode, type ComponentType, type RefObject, type HTMLAttributes } from 'react'
 import { RefreshCw, ChevronDown, ChevronUp, X, Copy, Check } from 'lucide-react'
 import { useCopyToClipboard, COPY_ERROR } from '../../hooks/useCopyToClipboard'
 import { phaseStyle, phaseLabel } from '../../lib/status'
@@ -184,7 +184,7 @@ export function StatCard({ label, value, total, color = 'text-white', icon, deta
 }
 
 /** The one status pill: a tone's colours on a rounded-full bordered label. */
-export function Badge({ tone, strength = 'soft', size = 'xs', icon, title, className = '', testId, children }: {
+export function Badge({ tone, strength = 'soft', size = 'xs', icon, title, className = '', testId, children, ...rest }: Omit<HTMLAttributes<HTMLSpanElement>, 'className' | 'title' | 'children'> & {
   tone: Tone
   strength?: ToneStrength
   size?: 'xs' | 'sm'
@@ -198,6 +198,7 @@ export function Badge({ tone, strength = 'soft', size = 'xs', icon, title, class
   const dims = size === 'sm' ? 'px-2.5 py-1 text-sm' : 'px-2 py-0.5 text-xs'
   return (
     <span
+      {...rest}
       title={title}
       data-testid={testId}
       className={`${icon ? 'inline-flex items-center gap-1 ' : ''}rounded-full border ${dims} ${toneClasses(tone, strength)}${className ? ` ${className}` : ''}`}
@@ -416,9 +417,7 @@ export function TableSelect({ tables, value, onChange }: {
 export function TableBadge({ table }: { table?: string }) {
   if (!table) return null
   return (
-    <span data-testid="table-badge" className="text-xs bg-roundtable-gold/10 text-roundtable-gold px-2 py-0.5 rounded font-mono">
-      {table}
-    </span>
+    <Badge tone="gold" testId="table-badge" className="font-mono">{table}</Badge>
   )
 }
 
