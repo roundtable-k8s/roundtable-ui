@@ -108,4 +108,31 @@ describe('CommandPalette', () => {
     expect(screen.getAllByRole('option')).toHaveLength(1)
     expect(apiGet).not.toHaveBeenCalled()
   })
+
+  it('moves the active row with ArrowDown and ArrowUp', () => {
+    render(<MemoryRouter>
+      <CommandPalette onClose={() => {}} pages={pages} table="" sources={{ knights: [{ name: 'alpha1' }, { name: 'alpha2' }] }} />
+    </MemoryRouter>)
+    const input = screen.getByRole('combobox')
+    fireEvent.change(input, { target: { value: 'alpha' } })
+    const selected = () => screen.getAllByRole('option').map(o => o.getAttribute('aria-selected'))
+    expect(selected()).toEqual(['true', 'false'])
+    fireEvent.keyDown(input, { key: 'ArrowDown' })
+    expect(selected()).toEqual(['false', 'true'])
+    fireEvent.keyDown(input, { key: 'ArrowUp' })
+    expect(selected()).toEqual(['true', 'false'])
+  })
+
+  it('resets the active row to the first when the query changes', () => {
+    render(<MemoryRouter>
+      <CommandPalette onClose={() => {}} pages={pages} table="" sources={{ knights: [{ name: 'alpha1' }, { name: 'alpha2' }] }} />
+    </MemoryRouter>)
+    const input = screen.getByRole('combobox')
+    fireEvent.change(input, { target: { value: 'alpha' } })
+    fireEvent.keyDown(input, { key: 'ArrowDown' })
+    expect(screen.getAllByRole('option')[1]).toHaveAttribute('aria-selected', 'true')
+    fireEvent.change(input, { target: { value: 'alph' } })
+    expect(screen.getAllByRole('option')[0]).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getAllByRole('option')[1]).toHaveAttribute('aria-selected', 'false')
+  })
 })

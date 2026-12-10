@@ -336,3 +336,19 @@ describe('DeadLettersView trace link', () => {
     expect(screen.queryByRole('link', { name: /View trace/ })).toBeNull()
   })
 })
+
+describe('DeadLettersView retry guard', () => {
+  it('ignores a confirmed forced retry while a bulk retry is running', async () => {
+    const onRetry = vi.fn(() => new Promise<RetryResult>(() => {}))
+    setup([lost, chain], onRetry)
+    await userEvent.click(screen.getByRole('button', { name: 'Retry outside the chain' }))
+    const dialog = screen.getByRole('dialog', { name: 'Retry outside the chain?' })
+    await userEvent.click(screen.getByLabelText('Select t1'))
+    await userEvent.click(screen.getByRole('button', { name: 'Retry 1 selected' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Retry 1' }))
+    await waitFor(() => expect(onRetry).toHaveBeenCalledTimes(1))
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Retry outside the chain' }))
+    expect(onRetry).toHaveBeenCalledTimes(1)
+    expect(onRetry).toHaveBeenCalledWith(lost, false)
+  })
+})
