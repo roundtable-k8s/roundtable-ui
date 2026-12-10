@@ -123,6 +123,26 @@ describe('TaskActivityPanel', () => {
     expect(box.scrollTop).toBe(1400)
   })
 
+  it('clears the unseen counter when the user scrolls back to the bottom', () => {
+    renderPanel()
+    const box = screen.getByTestId('activity-timeline')
+    fakeScroll(box, { scrollHeight: 1000, clientHeight: 200 })
+    push({ op: 'backlog', taskId: T, events: [ev(1, 'task.started')] })
+    box.scrollTop = 100
+    fireEvent.scroll(box)
+    fakeScroll(box, { scrollHeight: 1200, clientHeight: 200 })
+    push({ op: 'event', taskId: T, event: ev(2, 'assistant.message', { preview: 'more' }) })
+    expect(screen.getByRole('button', { name: '1 new — resume auto-scroll' })).toBeInTheDocument()
+
+    box.scrollTop = 1000
+    fireEvent.scroll(box)
+    expect(screen.queryByRole('button', { name: /resume auto-scroll/ })).not.toBeInTheDocument()
+
+    box.scrollTop = 100
+    fireEvent.scroll(box)
+    expect(screen.getByRole('button', { name: 'Resume auto-scroll' })).toBeInTheDocument()
+  })
+
   it('after finish links the result and the transcript while the pod exists', async () => {
     feed = [{ type: 'result', subject: 'fleet.results.task-1', timestamp: '2026-11-24T10:01:00Z', data: { task_id: T, knight: 'Galahad', success: true, result: 'All done' } }]
     renderPanel()

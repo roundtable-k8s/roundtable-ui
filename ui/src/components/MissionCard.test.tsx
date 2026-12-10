@@ -145,3 +145,24 @@ describe('MissionCard delete', () => {
     expect(screen.queryByRole('button', { name: /Delete mission/ })).not.toBeInTheDocument()
   })
 })
+
+describe('MissionCard budget colour', () => {
+  const colour = (cost: string, budget: string) => {
+    const { unmount } = render(<MissionCard mission={mission({ costBudgetUSD: budget, totalCost: cost })} />)
+    const span = screen.getByText(/ \/ /)
+    const cls = span.className
+    unmount()
+    return cls
+  }
+  it('is green up to 70%, yellow above 70% and red above 90% of the budget', () => {
+    expect(colour('7', '10')).toContain('text-green-400')
+    expect(colour('7.1', '10')).toContain('text-yellow-400')
+    expect(colour('9', '10')).toContain('text-yellow-400')
+    expect(colour('9.1', '10')).toContain('text-red-400')
+    expect(colour('25', '10')).toContain('text-red-400')
+  })
+  it('shows the spend against the budget', () => {
+    render(<MissionCard mission={mission({ costBudgetUSD: '10', totalCost: '2.5' })} />)
+    expect(screen.getByText(/ \/ /)).toHaveTextContent('$2.50 / $10.00')
+  })
+})

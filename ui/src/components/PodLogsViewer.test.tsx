@@ -64,6 +64,20 @@ describe('PodLogsViewer', () => {
     }
   })
 
+  it('drops the answer of a pod that was switched away from mid-fetch', async () => {
+    render(<PodLogsViewer knightName="galahad" />)
+    await waitFor(() => expect(screen.getByTestId('pod-logs')).toHaveTextContent('line from galahad-abc-2'))
+    let releaseSlow!: (t: string) => void
+    apiGetText.mockImplementationOnce(() => new Promise<string>((r) => { releaseSlow = r }))
+    fireEvent.change(screen.getByLabelText('Pod'), { target: { value: 'galahad-abc-1' } })
+    await waitFor(() => expect(releaseSlow).toBeDefined())
+    fireEvent.change(screen.getByLabelText('Pod'), { target: { value: 'galahad-abc-3' } })
+    await waitFor(() => expect(screen.getByTestId('pod-logs')).toHaveTextContent('line from galahad-abc-3'))
+    await act(async () => { releaseSlow('line from galahad-abc-1\n') })
+    expect(screen.getByTestId('pod-logs')).toHaveTextContent('line from galahad-abc-3')
+    expect(screen.getByTestId('pod-logs')).not.toHaveTextContent('galahad-abc-1')
+  })
+
   it('passes container and previous', async () => {
     render(<PodLogsViewer knightName="galahad" />)
     await waitFor(() => expect(apiGetText).toHaveBeenCalled())

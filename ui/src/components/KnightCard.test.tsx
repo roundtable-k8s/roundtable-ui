@@ -411,3 +411,25 @@ describe('KnightCard success trend (#765)', () => {
     expect(screen.queryByTestId('knight-success-trend')).toBeNull()
   })
 })
+
+describe('KnightCard success tier and activity bars', () => {
+  const tierIcon = (completed: number, failed: number) => {
+    const { container, unmount } = render(<KnightCard knight={{ ...mockKnight, tasksCompleted: completed, tasksFailed: failed }} />)
+    const tile = screen.getByText('success').parentElement as HTMLElement
+    const cls = tile.querySelector('svg')?.getAttribute('class') ?? ''
+    void container
+    unmount()
+    return cls
+  }
+  it('colours the success icon green at 90%, yellow at 70% and red below', () => {
+    expect(tierIcon(90, 10)).toContain('text-green-400')
+    expect(tierIcon(89, 11)).toContain('text-yellow-400')
+    expect(tierIcon(70, 30)).toContain('text-yellow-400')
+    expect(tierIcon(69, 31)).toContain('text-red-400')
+  })
+  it('sizes each activity bar to its value, with a 10% floor', () => {
+    const { container } = render(<KnightCard knight={mockKnight} activity={{ recent: 2, lastActive: null, busy: false, sparkline: [1, 0.5, 0] }} />)
+    const bars = Array.from(container.querySelectorAll<HTMLElement>('.items-end.h-4 > div')).map(b => b.style.height)
+    expect(bars).toEqual(['100%', '50%', '10%'])
+  })
+})
