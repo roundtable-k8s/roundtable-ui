@@ -219,7 +219,7 @@ export function DashboardPage() {
       {/* Top-level metrics */}
       <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-4 mb-8">
         <StatCard label="Knights Online" value={fleetPending ? '…' : `${online}/${knights.length}`} color="text-green-400" icon={<Zap className="w-5 h-5" />} />
-        <Link to="/running" aria-label="Running tasks" className="block rounded-xl hover:ring-1 hover:ring-roundtable-gold/40">
+        <Link to="/live" aria-label="Running tasks" className="block rounded-xl hover:ring-1 hover:ring-roundtable-gold/40">
           <StatCard
             label="Running Tasks"
             value={running.unavailable ? '—' : runningTotal}
@@ -332,7 +332,7 @@ export function DashboardPage() {
         <div className="bg-roundtable-slate border border-roundtable-steel rounded-xl p-5">
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-lg font-semibold text-white">📡 Recent Activity</h2>
-            <Link to="/flow" className="text-xs text-roundtable-gold hover:underline flex items-center gap-1">
+            <Link to="/live?tab=flow" className="text-xs text-roundtable-gold hover:underline flex items-center gap-1">
               Live feed <ArrowRight className="w-3 h-3" />
             </Link>
           </div>

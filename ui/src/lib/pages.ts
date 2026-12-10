@@ -1,5 +1,5 @@
 import type { ComponentType } from 'react'
-import { Shield, GitGraph, BookOpen, Link2, TreePine, LayoutDashboard, Target, Network, Activity, Skull, MessageSquare, CalendarClock, History } from 'lucide-react'
+import { Shield, BookOpen, Link2, TreePine, LayoutDashboard, Target, Network, Activity, Skull, MessageSquare, CalendarClock, History } from 'lucide-react'
 
 export type SidebarGroup = 'Overview' | 'Knights' | 'Activity' | 'Automation'
 
@@ -36,8 +36,7 @@ export const PAGES: PageDef[] = [
   { path: '/fleet', icon: Shield, label: 'Fleet', group: 'Knights', tabs: [{ id: 'knights', label: 'Knights' }, { id: 'queues', label: 'Queues' }] },
   { path: '/talk', icon: MessageSquare, label: 'Talk', group: 'Knights', tabs: [{ id: 'chat', label: 'Chat' }, { id: 'dispatch', label: 'Dispatch' }] },
   { path: '/sessions', icon: TreePine, label: 'Sessions', group: 'Knights' },
-  { path: '/running', icon: Activity, label: 'Running', group: 'Activity' },
-  { path: '/flow', icon: GitGraph, label: 'Message Flow', group: 'Activity' },
+  { path: '/live', icon: Activity, label: 'Live', group: 'Activity', tabs: [{ id: 'running', label: 'Running' }, { id: 'flow', label: 'Message Flow' }] },
   { path: '/history', icon: History, label: 'History', group: 'Activity', tabs: [{ id: 'runs', label: 'Runs' }, { id: 'overnight', label: 'Overnight' }] },
   { path: '/failed', icon: Skull, label: 'Failed & lost', group: 'Activity' },
   { path: '/chains', icon: Link2, label: 'Chains', group: 'Automation' },

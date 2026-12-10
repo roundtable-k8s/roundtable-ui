@@ -67,7 +67,7 @@ describe('DeadLettersView', () => {
     expect(onRetry).toHaveBeenCalledWith(lost, false)
     resolve(result)
     const link = await screen.findByRole('link', { name: /t1-r2/ })
-    expect(link).toHaveAttribute('href', '/running?task=t1-r2')
+    expect(link).toHaveAttribute('href', '/live?task=t1-r2')
   })
 
   it('closes the retry confirmation on Escape without retrying', async () => {

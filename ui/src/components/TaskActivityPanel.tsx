@@ -220,7 +220,7 @@ function AfterFinish({ taskId, s }: { taskId: string; s: ActivitySummary }) {
           </div>
         ) : (
           <p className="text-xs text-gray-400">
-            The result is not in the recent feed yet. See <Link to="/flow" className="text-roundtable-gold hover:underline">Message Flow</Link>.
+            The result is not in the recent feed yet. See <Link to="/live?tab=flow" className="text-roundtable-gold hover:underline">Message Flow</Link>.
           </p>
         )}
       </div>

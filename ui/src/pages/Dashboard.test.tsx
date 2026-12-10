@@ -194,7 +194,7 @@ describe('DashboardPage', () => {
     runningState.current = { ...runningState.current, tasks: new Map([t('a', 'running'), t('b', 'running'), t('c', 'stale'), t('d', 'lost')]) }
     renderDashboard()
     const card = screen.getByRole('link', { name: 'Running tasks' })
-    expect(card).toHaveAttribute('href', '/running')
+    expect(card).toHaveAttribute('href', '/live')
     expect(card).toHaveTextContent('Running Tasks4')
     expect(card).toHaveTextContent('1 stale • 1 lost')
     runningState.current = { ...runningState.current, tasks: new Map() }

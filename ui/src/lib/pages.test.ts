@@ -2,10 +2,10 @@ import { describe, it, expect } from 'vitest'
 import { PAGES, SIDEBAR_GROUPS, findPage, pageTitle, paletteEntries, groupPages, type PageDef } from './pages'
 
 describe('pages', () => {
-  it('groups all 13 pages into the four sidebar groups', () => {
-    expect(PAGES).toHaveLength(13)
+  it('groups all 12 pages into the four sidebar groups', () => {
+    expect(PAGES).toHaveLength(12)
     expect(SIDEBAR_GROUPS).toEqual(['Overview', 'Knights', 'Activity', 'Automation'])
-    expect(SIDEBAR_GROUPS.flatMap(g => groupPages(PAGES, g))).toHaveLength(13)
+    expect(SIDEBAR_GROUPS.flatMap(g => groupPages(PAGES, g))).toHaveLength(12)
   })
   it('a page without a group is off the sidebar but keeps title and palette entry', () => {
     const pages: PageDef[] = PAGES.map(p => p.path === '/sessions' ? { ...p, group: undefined } : p)

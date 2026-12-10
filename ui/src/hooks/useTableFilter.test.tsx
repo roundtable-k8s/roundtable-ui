@@ -22,7 +22,7 @@ describe('useTableFilter', () => {
   })
 
   it('writes the table to the URL, keeps other parameters, and clears it for all', () => {
-    const { result } = renderHook(useBoth, { wrapper: at('/running?knight=galahad') })
+    const { result } = renderHook(useBoth, { wrapper: at('/live?knight=galahad') })
     act(() => result.current.filter.setTable('roundtable-dev'))
     expect(result.current.filter.table).toBe('roundtable-dev')
     expect(result.current.loc.search).toBe('?knight=galahad&table=roundtable-dev')

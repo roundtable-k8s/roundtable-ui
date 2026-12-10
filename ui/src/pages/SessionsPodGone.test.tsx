@@ -86,7 +86,7 @@ describe('Sessions page: run → pod grouping and pod-gone state (#220)', () => 
     const notice = await screen.findByRole('status', { name: /^(?!Loading)/ })
     expect(notice).toHaveTextContent('Pod gone')
     expect(notice).toHaveTextContent('galahad-c')
-    expect(within(notice).getByRole('link', { name: 'Running' })).toHaveAttribute('href', '/running')
+    expect(within(notice).getByRole('link', { name: 'Running' })).toHaveAttribute('href', '/live')
     expect(screen.queryByText('This archived session has no entries.')).not.toBeInTheDocument()
   })
 

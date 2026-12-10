@@ -61,7 +61,7 @@ it('elapsed and heartbeat labels', () => {
   expect(elapsedLabel({ inFlight: { elapsedMs: 30000 } })).toBe('30s')
   expect(elapsedLabel({})).toBe('—')
   expect(heartbeatLabel({ inFlight: { elapsedMs: 0, heartbeatAgeMs: 4000 } })).toBe('4s ago')
-  expect(runningHref('a b')).toBe('/running?task=a%20b')
+  expect(runningHref('a b')).toBe('/live?task=a%20b')
 })
 
 describe('chain WS updates', () => {

@@ -43,3 +43,11 @@ describe('REDIRECTS', () => {
     expect(Object.keys(REDIRECTS).sort()).toEqual(['/chat', '/costs', '/overnight', '/quests', '/queues', '/roundtables', '/runs', '/triggers'])
   })
 })
+
+describe('live routes', () => {
+  it('sends /running and /flow to /live keeping the query', () => {
+    expect(redirectTarget('/running', '?task=t1&table=a')).toBe('/live?task=t1&table=a')
+    expect(redirectTarget('/flow', '?table=a')).toBe('/live?tab=flow&table=a')
+    expect(redirectTarget('/flow', '')).toBe('/live?tab=flow')
+  })
+})

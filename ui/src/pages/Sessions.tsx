@@ -28,7 +28,7 @@ export function PodGoneNotice({ pod, onBack }: { pod: string; onBack?: () => voi
         </p>
         <p className="text-gray-400 mt-1">
           Its session transcript lived in that pod and can no longer be read. See the task's activity and result on
-          the <Link to="/running" className="text-roundtable-gold hover:underline">Running</Link> page instead.
+          the <Link to="/live" className="text-roundtable-gold hover:underline">Running</Link> page instead.
         </p>
       </div>
       {onBack && (

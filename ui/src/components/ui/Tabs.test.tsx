@@ -23,4 +23,9 @@ describe('Tabs', () => {
     expect(screen.getByRole('tab', { name: 'Beta' })).toHaveFocus()
     expect(screen.getByRole('tab', { name: 'Alpha' })).toHaveAttribute('tabindex', '-1')
   })
+  it('drops the parameters named in clear when the tab changes', () => {
+    render(<MemoryRouter initialEntries={['/?table=x&f=1']}><Tabs tabs={tabs} clear={['f']}>{id => <p>panel {id}</p>}</Tabs><Where /></MemoryRouter>)
+    fireEvent.click(screen.getByRole('tab', { name: 'Beta' }))
+    expect(screen.getByTestId('loc').textContent).toBe('?table=x&tab=b')
+  })
 })
