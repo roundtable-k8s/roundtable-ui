@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { act, render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, useLocation, useNavigate } from 'react-router-dom'
 import { FailedTasksPage } from './FailedTasks'
@@ -206,5 +206,46 @@ describe('FailedTasksPage', () => {
     await userEvent.selectOptions(screen.getByLabelText('State'), 'open')
     expect(await screen.findByTestId('dead-letters-stale')).toHaveTextContent('Showing all states from the last successful load')
     expect(screen.getByTestId('dead-letters-rows')).toHaveClass('opacity-50')
+  })
+})
+
+describe('FailedTasksPage detail loaders and forced retry', () => {
+  it('loads the row detail from the entry URL, not the list URL', async () => {
+    apiGet.mockImplementation((url: string) => Promise.resolve(
+      url.startsWith('/api/dead-letters/') ? dl({ taskId: 't1', table: 'fleet-a', task: { task: 'the payload' } } as Partial<DeadLetter>) : { deadLetters: letters }))
+    renderPage()
+    const rows = await screen.findAllByTestId('dead-letter-row')
+    await userEvent.click(rows[0])
+    expect(await screen.findByText('the payload')).toBeInTheDocument()
+    expect(apiGet).toHaveBeenCalledWith('/api/dead-letters/t1?table=fleet-a')
+  })
+
+  it('follows retryOf through the entry loader with the table and an abort signal', async () => {
+    const withRetryOf = [dl({ taskId: 't3', table: 'fleet-a', retryOf: 't2', attempt: 3 })]
+    apiGet.mockImplementation((url: string) => {
+      if (url === '/api/dead-letters/t2?table=fleet-a') return Promise.resolve(dl({ taskId: 't2', table: 'fleet-a', attempt: 2, reason: 'earlier-reason' }))
+      if (url.startsWith('/api/dead-letters/')) return Promise.resolve(withRetryOf[0])
+      return Promise.resolve({ deadLetters: withRetryOf })
+    })
+    renderPage()
+    await userEvent.click((await screen.findAllByTestId('dead-letter-row'))[0])
+    const earlier = await screen.findByTestId('earlier-attempts')
+    expect(earlier).toHaveTextContent('Attempt 2:')
+    expect(earlier).toHaveTextContent('earlier-reason')
+    expect(apiGet).toHaveBeenCalledWith('/api/dead-letters/t2?table=fleet-a', { signal: expect.any(AbortSignal) })
+  })
+
+  it('retries a chain step outside the chain with force: true after confirming', async () => {
+    const chainStep = [dl({ taskId: 'c1', table: 'fleet-a', chainName: 'pr-pipeline', stepName: 'build' })]
+    apiGet.mockResolvedValue({ deadLetters: chainStep })
+    apiPost.mockResolvedValue({ taskId: 'retry-c1', retryOf: 'c1', attempt: 2, knight: 'galahad' })
+    renderPage()
+    await screen.findAllByTestId('dead-letter-row')
+    await userEvent.click(screen.getByRole('button', { name: 'Retry outside the chain' }))
+    expect(apiPost).not.toHaveBeenCalled()
+    const dialog = await screen.findByRole('dialog')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Retry outside the chain' }))
+    await waitFor(() => expect(apiPost).toHaveBeenCalledWith('/api/dead-letters/c1/retry', { force: true, table: 'fleet-a' }))
+    expect(await screen.findByText('Retried as retry-c1')).toBeInTheDocument()
   })
 })

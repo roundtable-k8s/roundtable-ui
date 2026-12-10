@@ -46,6 +46,30 @@ beforeEach(() => {
   state = { tasks: new Map(tasks.map((t) => [t.taskId, t])), loading: false, error: null, unavailable: false, refresh }
 })
 
+describe('RunningPage table filter', () => {
+  it('shows only the tasks of the table selected in the URL', () => {
+    state = {
+      ...state,
+      tasks: new Map([
+        { ...tasks[0], table: 'alpha' },
+        { ...tasks[1], table: 'beta' },
+        { ...tasks[2] },
+      ].map((t) => [t.taskId, t])),
+    }
+    renderPage('/running?table=alpha')
+    const rows = screen.getAllByRole('row').slice(1)
+    expect(rows).toHaveLength(1)
+    expect(rows[0]).toHaveTextContent('galahad-abc')
+    expect(screen.queryByText('lancelot-xyz')).toBeNull()
+  })
+
+  it('shows every table without a selection', () => {
+    state = { ...state, tasks: new Map([{ ...tasks[0], table: 'alpha' }, { ...tasks[1], table: 'beta' }].map((t) => [t.taskId, t])) }
+    renderPage('/running')
+    expect(screen.getAllByRole('row').slice(1)).toHaveLength(2)
+  })
+})
+
 describe('RunningPage', () => {
   it('lists every in-flight task with its columns', () => {
     renderPage()
