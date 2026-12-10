@@ -49,7 +49,6 @@ vi.mock('./pages/Running', () => ({ RunningPage: () => <h2>RunningPage stub</h2>
 vi.mock('./pages/History', () => ({ HistoryPage: () => <h2>HistoryPage stub</h2> }))
 vi.mock('./pages/Queues', () => ({ QueuesPage: () => <h2>QueuesPage stub</h2> }))
 vi.mock('./pages/FailedTasks', () => ({ FailedTasksPage: () => <h2>FailedTasksPage stub</h2> }))
-vi.mock('./pages/RoundTables', () => ({ RoundTablesPage: () => <h2>RoundTablesPage stub</h2> }))
 
 function renderAt(path: string) {
   return render(<MemoryRouter initialEntries={[path]}><App /></MemoryRouter>)
@@ -256,7 +255,7 @@ describe('routes', () => {
   const ROUTES: [string, string][] = [
     ['/', 'Dashboard stub'], ['/fleet', 'Fleet stub'], ['/running', 'RunningPage stub'],
     ['/history', 'HistoryPage stub'], ['/missions', 'MissionsPage stub'],
-    ['/roundtables', 'RoundTablesPage stub'], ['/talk', 'Chat stub'], ['/chat', 'Chat stub'], ['/quests', 'Dispatch stub'],
+    ['/roundtables', 'MissionsPage stub'], ['/talk', 'Chat stub'], ['/chat', 'Chat stub'], ['/quests', 'Dispatch stub'],
     ['/queues', 'QueuesPage stub'], ['/failed', 'FailedTasksPage stub'], ['/flow', 'LivePage stub'],
     ['/chronicles', 'BriefingsPage stub'], ['/chains', 'ChainsPage stub'], ['/triggers', 'Schedules stub'],
     ['/triggers/ns/t', 'Trigger detail stub'], ['/missions/m1', 'MissionDetailPage stub'],
