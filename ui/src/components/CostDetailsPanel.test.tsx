@@ -33,3 +33,19 @@ describe('CostDetailsPanel', () => {
     expect(p.onDownloadCsv).toHaveBeenCalled()
   })
 })
+
+describe('CostDetailsPanel bars', () => {
+  it('sizes each knight bar relative to the most expensive knight', () => {
+    const ts = new Date().toISOString()
+    const { container } = r(props({
+      timeRange: 'week',
+      entries: [
+        { knight: 'galahad', cost: 4, timestamp: ts, taskId: 't1', success: true },
+        { knight: 'kay', cost: 1, timestamp: ts, taskId: 't2', success: true },
+      ],
+    }))
+    const widths = Array.from(container.querySelectorAll<HTMLElement>('[style*="width"]')).map(e => e.style.width)
+    expect(widths).toContain('100%')
+    expect(widths).toContain('25%')
+  })
+})

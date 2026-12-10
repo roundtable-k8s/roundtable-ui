@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render, screen, fireEvent } from '@testing-library/react'
 import { ErrorBoundary } from './ErrorBoundary'
 
 // Component that throws an error
@@ -48,6 +48,25 @@ describe('ErrorBoundary', () => {
     expect(screen.getByText('Test error')).toBeInTheDocument()
     
     consoleError.mockRestore()
+  })
+
+  it('reloads the page when Reload is clicked', () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const reload = vi.fn()
+    const original = window.location
+    Object.defineProperty(window, 'location', { configurable: true, value: { ...original, reload } })
+    try {
+      render(
+        <ErrorBoundary>
+          <ThrowError shouldThrow={true} />
+        </ErrorBoundary>
+      )
+      fireEvent.click(screen.getByRole('button', { name: /reload/i }))
+      expect(reload).toHaveBeenCalledTimes(1)
+    } finally {
+      Object.defineProperty(window, 'location', { configurable: true, value: original })
+      consoleError.mockRestore()
+    }
   })
 
   it('provides reload button in error UI', () => {

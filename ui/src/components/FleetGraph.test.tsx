@@ -116,3 +116,33 @@ describe('fleet domains', () => {
     expect(edges.find((e) => e.source === 'tim' && e.target === 'rt-ui')?.animated ?? edges.length).toBeTruthy()
   })
 })
+
+describe('FleetGraph heat', () => {
+  const resultEvent = (knight: string, taskId: string): NatsEvent => ({
+    type: 'result', subject: `fleet-a.results.${taskId}`, data: { knight, task_id: taskId },
+    timestamp: '2026-06-10T12:00:00Z', live: true,
+  })
+  const finished = (n: number) => Array.from({ length: n }, (_, i) => [
+    taskEvent('galahad', '', `t${i}`), resultEvent('galahad', `t${i}`),
+  ]).flat()
+  const ringColour = async (events: NatsEvent[]) => {
+    const { container, unmount } = render(
+      <FleetGraph knights={fleet('galahad')} events={events} connected knightStatuses={{ galahad: 'online' }} />,
+    )
+    await waitFor(() => expect(container.querySelectorAll('.react-flow__node-knight')).toHaveLength(1))
+    const ring = container.querySelector<HTMLElement>('.react-flow__node-knight [style*="border"]')!
+    const colour = ring.style.border
+    unmount()
+    return colour
+  }
+  it('colours the ring by recent tasks over ten', async () => {
+    expect(await ringColour(finished(1))).toContain('rgb(34, 197, 94)') // 0.1 green
+    expect(await ringColour(finished(2))).toContain('rgb(234, 179, 8)') // 0.2 yellow
+    expect(await ringColour(finished(5))).toContain('rgb(249, 115, 22)') // 0.5 orange
+    expect(await ringColour(finished(8))).toContain('rgb(239, 68, 68)') // 0.8 red
+  })
+  it('keeps a knight with a task in flight at least warm (orange), and a finished one cooler', async () => {
+    expect(await ringColour([taskEvent('galahad', '', 't1')])).toContain('rgb(249, 115, 22)')
+    expect(await ringColour(finished(1))).not.toContain('rgb(249, 115, 22)')
+  })
+})
