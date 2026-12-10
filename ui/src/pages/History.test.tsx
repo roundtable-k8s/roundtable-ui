@@ -34,6 +34,28 @@ function Loc() { return <div data-testid="loc">{useLocation().search}</div> }
 const renderPage = (url = '/history') =>
   render(<MemoryRouter initialEntries={[url]}><HistoryPage /><Loc /></MemoryRouter>)
 
+describe('HistoryPage tabs', () => {
+  it('shows Events by default and the selected tab in ?tab=', async () => {
+    stubFetch(() => page1)
+    renderPage()
+    expect(await screen.findByText('t1')).toBeTruthy()
+    expect(screen.getByRole('tab', { name: 'Events' }).getAttribute('aria-selected')).toBe('true')
+    expect(urls.some(u => u.includes('/api/gateway/runs'))).toBe(false)
+  })
+
+  it('fetches only the selected tab', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
+      urls.push(String(input))
+      return new Response('[]', { status: 200, headers: { 'Content-Type': 'application/json' } })
+    }))
+    renderPage('/history?tab=runs&source=trigger')
+    expect(await screen.findByRole('heading', { name: 'Runs' })).toBeTruthy()
+    expect(urls.length).toBeGreaterThan(0)
+    expect(urls.some(u => u.includes('/api/history/events'))).toBe(false)
+    expect(screen.getByRole('tab', { name: 'Runs' }).getAttribute('aria-selected')).toBe('true')
+  })
+})
+
 describe('HistoryPage', () => {
   it('shows a full page with links to detail views and escaped row text', async () => {
     stubFetch(() => page1)

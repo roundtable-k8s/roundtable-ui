@@ -32,11 +32,9 @@ const CostDashboardPage = lazy(() => import('./pages/CostDashboard').then(m => (
 const ArchitecturePage = lazy(() => import('./pages/Architecture').then(m => ({ default: m.ArchitecturePage })))
 const RunningPage = lazy(() => import('./pages/Running').then(m => ({ default: m.RunningPage })))
 const HistoryPage = lazy(() => import('./pages/History').then(m => ({ default: m.HistoryPage })))
-const RunsPage = lazy(() => import('./pages/Runs').then(m => ({ default: m.RunsPage })))
 import { withTable } from './lib/tables'
 import { PAGES, SIDEBAR_GROUPS, findPage, groupPages, isActivePath, pageTitle, paletteEntries } from './lib/pages'
 import { redirectTarget } from './lib/redirects'
-const OvernightPage = lazy(() => import('./pages/Overnight').then(m => ({ default: m.OvernightPage })))
 const QueuesPage = lazy(() => import('./pages/Queues').then(m => ({ default: m.QueuesPage })))
 const FailedTasksPage = lazy(() => import('./pages/FailedTasks').then(m => ({ default: m.FailedTasksPage })))
 const ChatPage = lazy(() => import('./pages/Chat').then(m => ({ default: m.ChatPage })))
@@ -228,9 +226,7 @@ export default function App() {
             <Route path="/" element={<DashboardPage />} />
             <Route path="/fleet" element={<FleetPage />} />
             <Route path="/running" element={<RunningPage />} />
-            <Route path="/runs" element={<RunsPage />} />
             <Route path="/history" element={<HistoryPage />} />
-            <Route path="/overnight" element={<OvernightPage />} />
             <Route path="/missions" element={<MissionsPage />} />
             <Route path="/roundtables" element={<RoundTablesPage />} />
             <Route path="/chat" element={<ChatPage />} />
