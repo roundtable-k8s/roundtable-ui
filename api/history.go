@@ -104,6 +104,31 @@ var historyQueries = []historyQuery{
 	queueGaugeQuery("queue-redelivered", "Messages redelivered", "roundtable_ui_queue_redelivered"),
 	queueGaugeQuery("knight-replicas", "Replicas per knight", "roundtable_ui_knight_replicas"),
 	queueGaugeQuery("knight-ready-replicas", "Ready replicas per knight", "roundtable_ui_knight_ready_replicas"),
+	{
+		Name: "trigger-firings", Unit: "firings", Description: "Trigger firings per step, by trigger and outcome",
+		Metrics: []string{"roundtable_trigger_firings_total"},
+		Series:  counterSeries("roundtable_trigger_firings_total", "trigger, outcome"),
+	},
+	{
+		Name: "trigger-runs", Unit: "runs", Description: "Runs finished by knight or mission Triggers per step, by trigger and outcome",
+		Metrics: []string{"roundtable_trigger_runs_finished_total"},
+		Series:  counterSeries("roundtable_trigger_runs_finished_total", "trigger, outcome"),
+	},
+	{
+		Name: "chain-runs", Unit: "runs", Description: "Runs finished per step, by outcome, for one chain (chain parameter, exact name)",
+		Metrics: []string{"roundtable_chain_runs_total"},
+		Series:  counterSeries("roundtable_chain_runs_total", "chain, outcome"),
+	},
+	{
+		Name: "dead-letters-by-reason", Unit: "dead letters", Description: "Tasks dead-lettered per step, by reason",
+		Metrics: []string{"roundtable_tasks_dead_lettered_total"},
+		Series:  counterSeries("roundtable_tasks_dead_lettered_total", "reason"),
+	},
+	{
+		Name: "dead-letters-by-knight", Unit: "dead letters", Description: "Tasks dead-lettered per step, by knight",
+		Metrics: []string{"roundtable_tasks_dead_lettered_total"},
+		Series:  counterSeries("roundtable_tasks_dead_lettered_total", "knight"),
+	},
 }
 
 func queueGaugeQuery(name, desc, metric string) historyQuery {
@@ -114,6 +139,11 @@ func queueGaugeQuery(name, desc, metric string) historyQuery {
 			{"", `max by (knight, table) (max_over_time(` + metric + `{%[1]s}[%[2]s]))`},
 		},
 	}
+}
+
+// counterSeries is one series per value of the by-labels: the increase of a counter over a step.
+func counterSeries(metric, by string) []historySeries {
+	return []historySeries{{"", "sum by (" + by + ") (increase(" + metric + "{%[1]s}[%[2]s]))"}}
 }
 
 func findHistoryQuery(name string) *historyQuery {
@@ -222,13 +252,12 @@ type historySeriesOut struct {
 }
 
 // historySelector builds the label selector from validated values.
-func historySelector(table, knight string) string {
+func historySelector(p historyParams) string {
 	var parts []string
-	if table != "" {
-		parts = append(parts, `table=`+strconv.Quote(table))
-	}
-	if knight != "" {
-		parts = append(parts, `knight=`+strconv.Quote(knight))
+	for _, l := range []struct{ name, val string }{{"table", p.table}, {"knight", p.knight}, {"trigger", p.trigger}, {"chain", p.chain}} {
+		if l.val != "" {
+			parts = append(parts, l.name+`=`+strconv.Quote(l.val))
+		}
 	}
 	return strings.Join(parts, ",")
 }
@@ -268,6 +297,8 @@ type historyParams struct {
 	step       time.Duration
 	table      string
 	knight     string
+	trigger    string // a Trigger's name, exact
+	chain      string // a chain's name, exact
 }
 
 func parseHistoryParams(r *http.Request, now time.Time) (historyParams, string) {
@@ -317,7 +348,7 @@ func parseHistoryParams(r *http.Request, now time.Time) (historyParams, string) 
 	if int(rng/p.step)+1 > historyMaxPoints {
 		return p, fmt.Sprintf("range and step give more than %d points; use a larger step", historyMaxPoints)
 	}
-	for key, dst := range map[string]*string{"table": &p.table, "knight": &p.knight} {
+	for key, dst := range map[string]*string{"table": &p.table, "knight": &p.knight, "trigger": &p.trigger, "chain": &p.chain} {
 		v := q.Get(key)
 		if v != "" && !historyLabelRe.MatchString(v) {
 			return p, key + " has an invalid value"
@@ -328,7 +359,7 @@ func parseHistoryParams(r *http.Request, now time.Time) (historyParams, string) 
 }
 
 func (c *historyClient) rangeSeries(ctx context.Context, hq *historyQuery, p historyParams) ([]historySeriesOut, error) {
-	sel := historySelector(p.table, p.knight)
+	sel := historySelector(p)
 	window := strconv.FormatInt(int64(p.step/time.Second), 10) + "s"
 	out := []historySeriesOut{}
 	budget := historyMaxBody
@@ -411,7 +442,7 @@ func historyQueryHandler(c *historyClient) http.HandlerFunc {
 		json.NewEncoder(w).Encode(map[string]any{
 			"query": hq.Name, "unit": hq.Unit,
 			"start": p.start.Unix(), "end": p.end.Unix(), "step": int64(p.step / time.Second),
-			"table": p.table, "knight": p.knight,
+			"table": p.table, "knight": p.knight, "trigger": p.trigger, "chain": p.chain,
 			"series": series,
 		})
 	}

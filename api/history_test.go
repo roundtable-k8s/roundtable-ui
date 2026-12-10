@@ -276,3 +276,32 @@ func TestHistoryQueueGaugeQueries(t *testing.T) {
 		}
 	}
 }
+
+func TestHistoryTriggerAndDeadLetterQueries(t *testing.T) {
+	var exprs []string
+	c := fakeProm(t, func(w http.ResponseWriter, r *http.Request) {
+		exprs = append(exprs, r.URL.Query().Get("query"))
+		w.Write([]byte(promMatrix))
+	})
+	cases := []struct{ path, want string }{
+		{"/api/history/trigger-firings?trigger=nightly&table=personal&step=86400", `sum by (trigger, outcome) (increase(roundtable_trigger_firings_total{table="personal",trigger="nightly"}[86400s]))`},
+		{"/api/history/trigger-runs?trigger=nightly&step=86400", `roundtable_trigger_runs_finished_total{trigger="nightly"}`},
+		{"/api/history/chain-runs?chain=nightly-chain&step=86400", `sum by (chain, outcome) (increase(roundtable_chain_runs_total{chain="nightly-chain"}[86400s]))`},
+		{"/api/history/dead-letters-by-reason?step=86400", `sum by (reason) (increase(roundtable_tasks_dead_lettered_total{}[86400s]))`},
+		{"/api/history/dead-letters-by-knight?table=personal&step=86400", `sum by (knight) (increase(roundtable_tasks_dead_lettered_total{table="personal"}[86400s]))`},
+	}
+	for _, tc := range cases {
+		exprs = nil
+		if w := historyGet(t, historyRouter(c), tc.path); w.Code != 200 {
+			t.Fatalf("%s: %d %s", tc.path, w.Code, w.Body)
+		}
+		if len(exprs) != 1 || !strings.Contains(exprs[0], tc.want) {
+			t.Errorf("%s: exprs = %v, want %s", tc.path, exprs, tc.want)
+		}
+	}
+	for _, bad := range []string{"trigger=a%22b", "chain=a%7Bb", "chain=x.*"} {
+		if w := historyGet(t, historyRouter(c), "/api/history/chain-runs?"+bad); w.Code != 400 {
+			t.Errorf("%s: want 400, got %d", bad, w.Code)
+		}
+	}
+}

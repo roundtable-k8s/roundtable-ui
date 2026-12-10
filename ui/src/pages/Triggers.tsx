@@ -6,6 +6,7 @@ import { withTable } from '../lib/tables'
 import { PageHeader, RefreshButton, ErrorBanner, Spinner, ListState, TableBadge, Badge, DataTable } from '../components/ui'
 import type { Tone } from '../lib/tone'
 import { countLabel, formatRelativeTime, until } from '../lib/format'
+import { TriggerTrends } from '../components/HistoryTrends'
 import { chainLink, TRIGGER_DOCS_URL, type Trigger } from '../lib/triggers'
 
 const POLL_MS = 10000
@@ -166,6 +167,8 @@ export function TriggerDetail({ trigger: t }: { trigger: Trigger }) {
           </div>
         )}
       </section>
+
+      <TriggerTrends trigger={t} />
 
       {t.conditions.length > 0 && (
         <section aria-label="conditions">

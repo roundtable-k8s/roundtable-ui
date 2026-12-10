@@ -368,5 +368,6 @@ export function pageRoutes(state: PageState, overrides: StubRoutes = {}): StubRo
       : state === 'empty' ? emptyRoutes()
         : state === 'loading' ? mapRoutes(loadedRoutes(), () => 'pending')
           : mapRoutes(loadedRoutes(), () => ({ status: 502, body: 'Bad Gateway' }))
-  return { ...base, ...overrides }
+  // History is optional: pages hide their trend charts when it is not configured.
+  return { '/api/history': { status: 503, body: '{"error":"history is not configured"}' }, ...base, ...overrides }
 }

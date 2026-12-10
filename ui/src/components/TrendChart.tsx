@@ -4,8 +4,8 @@ import { segments } from '../lib/history'
 
 const W = 400
 const H = 100
-const COLORS = ['stroke-roundtable-gold', 'stroke-sky-400', 'stroke-emerald-400']
-const SWATCH = ['bg-roundtable-gold', 'bg-sky-400', 'bg-emerald-400']
+const COLORS = ['stroke-roundtable-gold', 'stroke-sky-400', 'stroke-emerald-400', 'stroke-red-400', 'stroke-violet-400']
+const SWATCH = ['bg-roundtable-gold', 'bg-sky-400', 'bg-emerald-400', 'bg-red-400', 'bg-violet-400']
 
 /**
  * A line chart over time. It takes plain series, so any page can feed it from any endpoint
