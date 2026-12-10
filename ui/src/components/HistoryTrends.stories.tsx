@@ -62,6 +62,7 @@ export const NoData: Story = {
 /** History is not configured (or the metrics are missing): the section renders nothing. */
 export const HistoryUnavailable: Story = {
   decorators: [stubFetch({ '/api/history': { status: 503, body: '{"error":"history is not configured"}' } })],
+  parameters: { rules: { skip: ['visible-content'], reason: 'The section renders nothing on purpose when history is not configured.' } },
 }
 
 /** The charts are waiting for their series. */
