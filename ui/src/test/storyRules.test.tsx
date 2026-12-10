@@ -9,7 +9,10 @@ import {
   noNestedInteractive,
   noNetwork,
   noPlaceholderText,
+  parseExpect,
   parseOptOut,
+  visibleContent,
+  expectText,
 } from './storyRules'
 import { noNetwork as noNetworkDecorator, stubFetch, takeUnstubbedRequests } from './storyFetch'
 
@@ -23,7 +26,7 @@ describe('storyRules', () => {
     const real = window.fetch
     window.fetch = (() => { throw new Error('should not be called') }) as typeof fetch
     try {
-      const Story = () => <p />
+      const Story = () => <p>ok</p>
       render(noNetworkDecorator(Story as never, { id: 'net--calls' } as never) as never)
       await expect(window.fetch('/api/nope?x=1')).rejects.toThrow(/unstubbed request to \/api\/nope/)
       const failures = await checkStory('Net.stories > Calls', { ...ctx(), unstubbedRequests: takeUnstubbedRequests })
@@ -115,7 +118,7 @@ describe('storyRules', () => {
 
   it('skipped rules do not run', async () => {
     render(<button type="button" />)
-    const failures = await checkStory('S', ctx(), ['accessible-name', 'axe'])
+    const failures = await checkStory('S', ctx(), ['accessible-name', 'axe', 'visible-content'])
     expect(failures).toEqual([])
   })
 
@@ -123,6 +126,7 @@ describe('storyRules', () => {
     it('accepts a skip with a reason', () => {
       expect(parseOptOut({ skip: ['axe'], reason: 'third-party widget' })).toEqual({
         skip: ['axe'],
+        axeSkip: [],
         reason: 'third-party widget',
       })
     })
@@ -134,7 +138,69 @@ describe('storyRules', () => {
       expect(parseOptOut({ skip: ['nope'], reason: 'x' }).error).toMatch(/unknown rule/)
     })
     it('no parameter means nothing skipped', () => {
-      expect(parseOptOut(undefined)).toEqual({ skip: [] })
+      expect(parseOptOut(undefined)).toEqual({ skip: [], axeSkip: [] })
+    })
+    it('skips one axe rule with axe:<id> and rejects an unknown axe id', () => {
+      expect(parseOptOut({ skip: ['axe:nested-interactive'], reason: 'row redesign (#1)' })).toEqual({
+        skip: [], axeSkip: ['nested-interactive'], reason: 'row redesign (#1)',
+      })
+      expect(parseOptOut({ skip: ['axe:no-such-rule'], reason: 'x' }).error).toMatch(/unknown rule/)
+    })
+    it('visible-content opt-out needs a reason', () => {
+      expect(parseOptOut({ skip: ['visible-content'] }).error).toMatch(/reason/)
+      expect(parseOptOut({ skip: ['visible-content'], reason: 'renders only a hidden live region' }).skip).toEqual(['visible-content'])
+    })
+  })
+
+  describe('visible-content', () => {
+    it('an empty render fails, naming story and rule', async () => {
+      render(<></>)
+      expect(visibleContent({ ...ctx(), phase: 'loaded' })).toHaveLength(1)
+      const failures = await checkStory('Tag.stories > Null', { ...ctx(), phase: 'loaded' })
+      expect(failures).toEqual([
+        '"Tag.stories > Null" breaks visible-content: the story renders no visible text and no image; render content or opt out with a reason',
+      ])
+    })
+    it('text inside [hidden] or whitespace only does not count', () => {
+      render(<div><span hidden>secret</span> {'  '}</div>)
+      expect(visibleContent({ ...ctx(), phase: 'loaded' })).toHaveLength(1)
+    })
+    it('text or an image passes', () => {
+      render(<span>3 tasks</span>)
+      expect(visibleContent(ctx())).toEqual([])
+      cleanup()
+      render(<svg role="img" aria-label="dot" />)
+      expect(visibleContent(ctx())).toEqual([])
+    })
+    it('runs on the loaded state only', () => {
+      render(<></>)
+      expect(visibleContent({ ...ctx(), phase: 'render' })).toEqual([])
+      expect(visibleContent({ ...ctx(), phase: 'play' })).toEqual([])
+    })
+  })
+
+  describe('expect', () => {
+    it('missing expected text fails, naming the text', async () => {
+      render(<p>Cost $1.20 for galahad</p>)
+      const failures = await checkStory('Page.stories > Loaded', { ...ctx(), phase: 'loaded', expect: ['galahad', '$9.99', /percival/] })
+      expect(failures).toHaveLength(2)
+      expect(failures[0]).toMatch(/^"Page.stories > Loaded" breaks expect: expected text "\$9.99" not shown/)
+      expect(failures[1]).toMatch(/expected text \/percival\/ not shown/)
+    })
+    it('passes when every string and pattern is shown', () => {
+      render(<p>Cost <b>$1.20</b> for galahad</p>)
+      expect(expectText({ ...ctx(), phase: 'loaded', expect: ['$1.20 for galahad', /Cost \$\d/] })).toEqual([])
+    })
+    it('is not checked on the first render or after play', () => {
+      render(<p>Loading…</p>)
+      expect(expectText({ ...ctx(), phase: 'render', expect: ['galahad'] })).toEqual([])
+    })
+    it('parseExpect accepts strings and RegExps and rejects anything else', () => {
+      expect(parseExpect(['a', /b/])).toEqual({ expect: ['a', /b/] })
+      expect(parseExpect(undefined)).toEqual({ expect: [] })
+      expect(parseExpect('a').error).toMatch(/list/)
+      expect(parseExpect([''] ).error).toMatch(/list/)
+      expect(parseExpect([1]).error).toMatch(/list/)
     })
   })
 })

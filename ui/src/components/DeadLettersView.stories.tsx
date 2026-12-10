@@ -27,8 +27,8 @@ export const OpenLostEntry: Story = {
   args: { entries: [base] },
   parameters: {
     rules: {
-      skip: ['axe', 'no-nested-interactive'],
-      reason: 'Rows are role="button" (open the entry) and contain the select checkbox and Retry/Skip buttons; needs a row redesign (open via a link cell). axe is skipped because it reports the same nested-interactive fault.',
+      skip: ['axe:nested-interactive', 'no-nested-interactive'],
+      reason: 'Rows are role="button" (open the entry) and contain the select checkbox and Retry/Skip buttons; needs a row redesign (open via a link cell). axe skips only its nested-interactive check, which reports the same fault.',
     },
   },
 }
@@ -36,8 +36,8 @@ export const FailedChainStep: Story = {
   args: { entries: [{ ...base, taskId: 'c-build-1', reason: 'failed', error: 'tests failed\nexit 1', chainName: 'pr-pipeline', stepName: 'build' }] },
   parameters: {
     rules: {
-      skip: ['axe', 'no-nested-interactive'],
-      reason: 'Rows are role="button" (open the entry) and contain the select checkbox and Retry/Skip buttons; needs a row redesign (open via a link cell). axe is skipped only for its nested-interactive check.',
+      skip: ['axe:nested-interactive', 'no-nested-interactive'],
+      reason: 'Rows are role="button" (open the entry) and contain the select checkbox and Retry/Skip buttons; needs a row redesign (open via a link cell). axe skips only its nested-interactive check, which reports the same fault.',
     },
   },
 }

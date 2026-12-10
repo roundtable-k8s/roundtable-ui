@@ -45,6 +45,25 @@ function respond(reply: StubReply, signal?: AbortSignal | null): Promise<Respons
   return Promise.resolve(new Response(reply.body ?? '', { status: reply.status }))
 }
 
+/** Stubbed requests that will answer (not 'pending') and have not yet. */
+const inFlight = new Set<Promise<unknown>>()
+
+/**
+ * Resolves once every stubbed request has answered and the macrotasks queued by its handlers
+ * (reading the body, setting state) have run; requests those handlers start are awaited too.
+ * The story smoke test calls it (inside act) to check the loaded state. Gives up after `rounds`.
+ */
+export async function settleStubbedRequests(rounds = 20): Promise<void> {
+  for (let i = 0; i < rounds; i++) {
+    await Promise.allSettled([...inFlight])
+    await new Promise((r) => setTimeout(r, 0))
+    if (inFlight.size === 0) {
+      await new Promise((r) => setTimeout(r, 0))
+      if (inFlight.size === 0) return
+    }
+  }
+}
+
 /** Requests no stub answered since the last `takeUnstubbedRequests()`; the story smoke test fails on any. */
 const unstubbed: string[] = []
 
@@ -153,6 +172,12 @@ export function installStubFetch(routes: StubRoutes) {
     record(req)
     const match = matchRoute(routes, req)
     if (!('reply' in match)) return reject(req, match.miss)
-    return respond(typeof match.reply === 'function' ? match.reply(req.url) : match.reply, init?.signal)
+    const reply = typeof match.reply === 'function' ? match.reply(req.url) : match.reply
+    const res = respond(reply, init?.signal)
+    if (reply !== 'pending') {
+      const done = res.finally(() => inFlight.delete(done)).catch(() => {})
+      inFlight.add(done)
+    }
+    return res
   }) as typeof fetch
 }
