@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { historyUrl, historyWindow, queryListed, quantileSeries, rangeOptions, segments, type HistoryIndex } from './history'
+import { historyUrl, historyWindow, queryListed, quantileSeries, rangeOptions, segments, stepQuantileSeries, chainSuccessRates, chainUsageUrl, chainCostSeries, type HistoryIndex } from './history'
 
 const limits = { maxRangeSeconds: 90 * 86400, minStepSeconds: 15, maxStepSeconds: 7 * 86400, maxPoints: 1000 }
 
@@ -107,5 +107,54 @@ describe('segments', () => {
     const segs = segments([{ t: 0, v: 1 }, { t: 60, v: 2 }, { t: 240, v: 3 }], 60)
     expect(segs.map((s) => s.length)).toEqual([2, 1])
     expect(segs.flat().every((p) => p.v > 0)).toBe(true)
+  })
+})
+
+describe('chain trend helpers', () => {
+  const resp = (series: { labels: Record<string, string>; points: { t: number; v: number }[] }[]) => ({ query: 'x', unit: '', start: 0, end: 0, step: 86400, series })
+
+  it('stepQuantileSeries gives one line per step for one quantile', () => {
+    const out = stepQuantileSeries(resp([
+      { labels: { step: 'build', quantile: '0.5' }, points: [{ t: 172800, v: 10 }] },
+      { labels: { step: 'build', quantile: '0.95' }, points: [{ t: 172800, v: 30 }] },
+      { labels: { step: 'a', quantile: '0.5' }, points: [{ t: 172800, v: 5 }] },
+    ]), '0.5')
+    expect(out.map((s) => s.label)).toEqual(['a', 'build'])
+    expect(out[1].points).toEqual([{ t: 86400, v: 10 }])
+  })
+
+  it('chainSuccessRates counts only succeeded as success and skips empty buckets', () => {
+    const rates = chainSuccessRates(resp([
+      { labels: { chain: 'c', status: 'succeeded' }, points: [{ t: 172800, v: 2 }] },
+      { labels: { chain: 'c', status: 'failed' }, points: [{ t: 172800, v: 1 }, { t: 259200, v: 1 }] },
+      { labels: { chain: 'c', status: 'partially_succeeded' }, points: [{ t: 172800, v: 1 }] },
+      { labels: { chain: 'd', status: 'succeeded' }, points: [{ t: 172800, v: 0 }] },
+    ]))
+    expect(rates.get('c')).toEqual([{ t: 86400, v: 0.5 }, { t: 172800, v: 0 }])
+    expect(rates.has('d')).toBe(false)
+  })
+
+  it('chainUsageUrl asks for one chain by day and clamps to 30 days', () => {
+    const to = Date.UTC(2026, 11, 10) / 1000
+    const u = chainUsageUrl({ from: to - 90 * 86400, to }, 'nightly', 'dev', 'Europe/Berlin')
+    const p = new URL(u, 'http://x').searchParams
+    expect(p.get('chain')).toBe('nightly')
+    expect(p.get('groupBy')).toBe('chain')
+    expect(p.get('bucket')).toBe('day')
+    expect(p.get('table')).toBe('dev')
+    expect(p.get('tz')).toBe('Europe/Berlin')
+    expect(p.get('start')).toBe('2026-11-10T00:00:00Z')
+    expect(p.get('end')).toBe('2026-12-10T00:00:00Z')
+  })
+
+  it('chainCostSeries takes the usage figure as is and divides by runs', () => {
+    const { cost, perRun } = chainCostSeries({ rows: [
+      { bucket: '2026-12-08T00:00:00Z', chain: 'c', costUSD: 3, runs: 2 },
+      { bucket: '2026-12-09T00:00:00Z', chain: 'c', costUSD: 1, runs: 0 },
+      { bucket: '2026-12-09T00:00:00Z', chain: 'other', costUSD: 9, runs: 1 },
+    ] }, 'c')
+    expect(cost[0].points.map((p) => p.v)).toEqual([3, 1])
+    expect(perRun[0].points.map((p) => p.v)).toEqual([1.5])
+    expect(chainCostSeries(null, 'c')).toEqual({ cost: [], perRun: [] })
   })
 })
