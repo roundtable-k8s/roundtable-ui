@@ -463,3 +463,4 @@ export function CopyButton({ text, label = 'Copy', copiedLabel = 'Copied', ariaL
 export { Button, LinkButton, ConfirmDialog, type ButtonTone, type ButtonSize } from './Button'
 export * from './Form'
 export { DataTable, type DataTableColumn } from './DataTable'
+export { Tabs, type TabDef } from './Tabs'

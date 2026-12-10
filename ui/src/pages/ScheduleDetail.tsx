@@ -8,7 +8,7 @@ import { formatDateTime, formatRelativeTime, until } from '../lib/format'
 import { sanitizeText, safeUrl } from '../lib/untrusted'
 import { SafeMarkdown } from '../components/SafeMarkdown'
 import { TraceLink } from '../components/TraceLink'
-import { PageHeader, RefreshButton, ErrorBanner, Spinner, EmptyState, TableBadge, Badge, Button, LinkButton, ConfirmDialog, CopyButton } from '../components/ui'
+import { PageHeader, RefreshButton, ErrorBanner, Spinner, EmptyState, TableBadge, Badge, Button, LinkButton, ConfirmDialog, CopyButton, Tabs } from '../components/ui'
 import {
   RUN_HISTORY_LIMIT, describePolicy, describeDeadline, describeSuspension, scheduleApi, scheduleEditPath, scheduleNextUrl, type ScheduleNextRuns, sortRunsNewestFirst, formatSeconds, formatCostUSD, outcomeLabel, outcomeTone,
   runResultText, runResultOutcome, prLabel, describeTurns, type Schedule, type ScheduleRun, type ScheduleRunResult, type ScheduleRunNow, type ScheduleSuspendState,
@@ -365,7 +365,7 @@ export function ScheduleYaml({ namespace, name }: { namespace: string; name: str
 /* Page                                                                */
 /* ------------------------------------------------------------------ */
 
-type Tab = 'runs' | 'yaml'
+const SCHEDULE_TABS = [{ id: 'runs', label: 'Run history' }, { id: 'yaml', label: 'YAML' }]
 
 /**
  * Keyed by namespace/name: opening another schedule (command palette, back or
@@ -380,10 +380,7 @@ export function ScheduleDetailPage() {
 function ScheduleDetailBody({ namespace, name }: { namespace: string; name: string }) {
   const navigate = useNavigate()
   const { data, loading, error, refresh } = useSchedule(namespace, name, POLL_MS)
-  const [tab, setTab] = useState<Tab>('runs')
   const [selectedRun, setSelectedRun] = useState<string | null>(null)
-
-  const tabCls = (t: Tab) => `px-4 py-2 text-sm border-b-2 ${tab === t ? 'border-roundtable-gold text-roundtable-gold' : 'border-transparent text-gray-400 hover:text-white'}`
 
   return (
     <div>
@@ -400,21 +397,16 @@ function ScheduleDetailBody({ namespace, name }: { namespace: string; name: stri
           <ScheduleSummary s={data} />
           <NextRuns namespace={data.namespace} name={data.name} suspended={data.suspended} />
           <ScheduleActions s={data} onChanged={refresh} onDeleted={() => navigate('/schedules')} />
-          <div role="tablist" className="mb-4 flex border-b border-roundtable-steel">
-            {/* eslint-disable-next-line no-restricted-syntax -- a tab */}
-            <button role="tab" aria-selected={tab === 'runs'} className={tabCls('runs')} onClick={() => setTab('runs')}>Run history</button>
-            {/* eslint-disable-next-line no-restricted-syntax -- a tab */}
-            <button role="tab" aria-selected={tab === 'yaml'} className={tabCls('yaml')} onClick={() => setTab('yaml')}>YAML</button>
-          </div>
-          {tab === 'runs' && (
-            <>
-              <RunHistory namespace={data.namespace} name={data.name} selected={selectedRun} onSelect={setSelectedRun} />
-              {selectedRun && (
-                <RunResultViewer namespace={data.namespace} name={data.name} run={selectedRun} onClose={() => setSelectedRun(null)} />
-              )}
-            </>
-          )}
-          {tab === 'yaml' && <ScheduleYaml namespace={data.namespace} name={data.name} />}
+          <Tabs tabs={SCHEDULE_TABS}>
+            {tab => tab === 'yaml' ? <ScheduleYaml namespace={data.namespace} name={data.name} /> : (
+              <>
+                <RunHistory namespace={data.namespace} name={data.name} selected={selectedRun} onSelect={setSelectedRun} />
+                {selectedRun && (
+                  <RunResultViewer namespace={data.namespace} name={data.name} run={selectedRun} onClose={() => setSelectedRun(null)} />
+                )}
+              </>
+            )}
+          </Tabs>
         </>
       )}
     </div>

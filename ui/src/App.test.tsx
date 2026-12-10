@@ -92,6 +92,15 @@ describe('App shell accessibility', { timeout: 15000 }, () => {
     expect(screen.queryByTitle('dead-letter count unavailable')).not.toBeInTheDocument()
   })
 
+  it('groups the sidebar under four headings holding all 20 destinations', () => {
+    renderAt('/')
+    const nav = screen.getByRole('navigation', { name: 'Main' })
+    const headings = within(nav).getAllByRole('heading', { level: 2 }).map(h => h.textContent)
+    expect(headings).toEqual(['Overview', 'Knights', 'Activity', 'Automation'])
+    expect(within(nav).getAllByRole('link')).toHaveLength(20)
+    expect(within(within(nav).getByRole('group', { name: 'Knights' })).getByRole('link', { name: /Queues/ })).toBeTruthy()
+  })
+
   it('has a skip link that focuses main', () => {
     renderAt('/')
     const skip = screen.getByRole('link', { name: 'Skip to content' })

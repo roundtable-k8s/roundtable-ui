@@ -1,0 +1,78 @@
+import type { ComponentType } from 'react'
+import { Shield, Scroll, GitGraph, BookOpen, Link2, TreePine, LayoutDashboard, Target, DollarSign, Crown, Network, Activity, Inbox, Skull, MessageSquare, Zap, CalendarClock, Moon, Workflow, History } from 'lucide-react'
+
+export type SidebarGroup = 'Overview' | 'Knights' | 'Activity' | 'Automation'
+
+/** Sidebar groups in display order. */
+export const SIDEBAR_GROUPS: SidebarGroup[] = ['Overview', 'Knights', 'Activity', 'Automation']
+
+export interface PageTab { id: string; label: string }
+
+export interface PageDef {
+  path: string
+  label: string
+  icon: ComponentType<{ className?: string }>
+  /** Sidebar group. A page without one is not in the sidebar but keeps its title and palette entry. */
+  group?: SidebarGroup
+  /** Tabs of the page, selected with `?tab=`; each can name itself in titles and the palette. */
+  tabs?: PageTab[]
+}
+
+/** Every page of the app. The sidebar, the tab title and the command palette all read this list. */
+export const PAGES: PageDef[] = [
+  { path: '/', icon: LayoutDashboard, label: 'Command Center', group: 'Overview' },
+  { path: '/costs', icon: DollarSign, label: 'Cost Details', group: 'Overview' },
+  { path: '/chronicles', icon: BookOpen, label: 'Chronicles', group: 'Overview' },
+  { path: '/architecture', icon: Network, label: 'Architecture', group: 'Overview' },
+  { path: '/fleet', icon: Shield, label: 'Fleet', group: 'Knights' },
+  { path: '/queues', icon: Inbox, label: 'Queues', group: 'Knights' },
+  { path: '/chat', icon: MessageSquare, label: 'Chat', group: 'Knights' },
+  { path: '/quests', icon: Scroll, label: 'Dispatch', group: 'Knights' },
+  { path: '/sessions', icon: TreePine, label: 'Sessions', group: 'Knights' },
+  { path: '/running', icon: Activity, label: 'Running', group: 'Activity' },
+  { path: '/flow', icon: GitGraph, label: 'Message Flow', group: 'Activity' },
+  { path: '/history', icon: History, label: 'History', group: 'Activity' },
+  { path: '/runs', icon: Workflow, label: 'Runs', group: 'Activity' },
+  { path: '/overnight', icon: Moon, label: 'Overnight', group: 'Activity' },
+  { path: '/failed', icon: Skull, label: 'Failed & lost', group: 'Activity' },
+  { path: '/chains', icon: Link2, label: 'Chains', group: 'Automation' },
+  { path: '/schedules', icon: CalendarClock, label: 'Schedules', group: 'Automation' },
+  { path: '/triggers', icon: Zap, label: 'Triggers', group: 'Automation' },
+  { path: '/missions', icon: Target, label: 'Missions', group: 'Automation' },
+  { path: '/roundtables', icon: Crown, label: 'Round Tables', group: 'Automation' },
+]
+
+export function isActivePath(pathname: string, path: string): boolean {
+  return path === '/' ? pathname === '/' : pathname === path || pathname.startsWith(path + '/')
+}
+
+/** The page a pathname belongs to; the longest matching path wins. */
+export function findPage(pages: PageDef[], pathname: string): PageDef | undefined {
+  let best: PageDef | undefined
+  for (const p of pages) {
+    if (isActivePath(pathname, p.path) && (!best || p.path.length > best.path.length)) best = p
+  }
+  return best
+}
+
+/** The page's name, extended with the tab's label ("History: Overnight") when `tab` names one of its tabs. */
+export function pageTitle(page: PageDef, tab?: string | null): string {
+  const t = tab ? page.tabs?.find(x => x.id === tab) : undefined
+  return t ? `${page.label}: ${t.label}` : page.label
+}
+
+/** Palette entries: one per page, plus one per tab (`/path?tab=id`). */
+export function paletteEntries(pages: PageDef[]): { path: string; label: string }[] {
+  const out: { path: string; label: string }[] = []
+  for (const p of pages) {
+    out.push({ path: p.path, label: p.label })
+    for (const t of p.tabs ?? []) out.push({ path: `${p.path}?tab=${encodeURIComponent(t.id)}`, label: pageTitle(p, t.id) })
+  }
+  return out
+}
+
+/** Pages shown in the sidebar under `group`. */
+export function groupPages(pages: PageDef[], group: SidebarGroup): PageDef[] {
+  return pages.filter(p => p.group === group)
+}
+
