@@ -1,0 +1,19 @@
+{
+  "cards": [
+    {
+      "card": {
+        "description": "Security analyst",
+        "name": "galahad",
+        "roundtable": {
+          "knight": "galahad",
+          "table": "personal"
+        },
+        "schemaVersion": 1
+      },
+      "knight": "galahad",
+      "live": false,
+      "stats": null,
+      "table": "personal"
+    }
+  ]
+}

@@ -1,0 +1,119 @@
+{
+  "completionTime": null,
+  "currentStep": "scan",
+  "name": "fanout-scan",
+  "namespace": "roundtable",
+  "phase": "Running",
+  "runId": "1795548808",
+  "startTime": "2026-11-24T11:50:00Z",
+  "steps": [
+    {
+      "completionTime": "2026-11-24T11:51:00Z",
+      "dependsOn": null,
+      "domain": "security",
+      "knight": "galahad",
+      "name": "discover",
+      "phase": "Succeeded",
+      "result": "[\"a\",\"b\"]",
+      "retryCount": 0,
+      "startTime": "2026-11-24T11:50:00Z",
+      "taskId": "fanout-scan-1795548808-discover"
+    },
+    {
+      "completionTime": null,
+      "dependsOn": [
+        "discover"
+      ],
+      "domain": "security",
+      "failurePolicy": "continue",
+      "fanOut": {
+        "failed": 1,
+        "itemPhases": "SSSSSSFSRRPP",
+        "items": [
+          {
+            "completionTime": "2026-11-24T11:55:00Z",
+            "error": "connection refused",
+            "index": 6,
+            "outputBytes": 0,
+            "phase": "Failed",
+            "retries": 2,
+            "runId": "1795548808-6",
+            "startTime": "2026-11-24T11:52:00Z",
+            "taskId": "fanout-scan-1795548808-scan-6"
+          },
+          {
+            "completionTime": "2026-11-24T11:57:00Z",
+            "index": 7,
+            "outputBytes": 11,
+            "phase": "Succeeded",
+            "runId": "1795548808-7",
+            "startTime": "2026-11-24T11:55:00Z",
+            "taskId": "fanout-scan-1795548808-scan-7"
+          },
+          {
+            "index": 8,
+            "outputBytes": 0,
+            "phase": "Running",
+            "runId": "1795548808-8",
+            "startTime": "2026-11-24T11:58:00Z",
+            "taskId": "fanout-scan-1795548808-scan-8"
+          },
+          {
+            "index": 9,
+            "outputBytes": 0,
+            "phase": "Running",
+            "runId": "1795548808-9",
+            "startTime": "2026-11-24T11:58:30Z",
+            "taskId": "fanout-scan-1795548808-scan-9"
+          }
+        ],
+        "omittedItems": 6,
+        "pending": 2,
+        "running": 2,
+        "skipped": 0,
+        "succeeded": 7,
+        "total": 12
+      },
+      "forEach": true,
+      "knight": "galahad",
+      "maxParallel": 2,
+      "name": "scan",
+      "phase": "Running",
+      "result": null,
+      "retryCount": 0,
+      "startTime": "2026-11-24T11:51:00Z"
+    },
+    {
+      "completionTime": "2026-11-24T11:51:00Z",
+      "dependsOn": [
+        "discover"
+      ],
+      "domain": "",
+      "knight": "gawain",
+      "name": "notify",
+      "phase": "Skipped",
+      "reason": "WhenFalse",
+      "result": null,
+      "retryCount": 0,
+      "skipMessage": "when evaluated to false: steps.discover.output.contains(\"urgent\")",
+      "skipReason": "WhenFalse",
+      "skipped": true,
+      "startTime": null,
+      "when": "steps.discover.output.contains(\"urgent\")"
+    },
+    {
+      "completionTime": null,
+      "dependsOn": [
+        "scan"
+      ],
+      "domain": "",
+      "knight": "gawain",
+      "name": "cleanup",
+      "phase": "Pending",
+      "result": null,
+      "retryCount": 0,
+      "startTime": null
+    }
+  ],
+  "table": "none"
+}

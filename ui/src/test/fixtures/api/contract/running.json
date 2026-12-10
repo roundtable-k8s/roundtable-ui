@@ -1,0 +1,32 @@
+{
+  "count": 1,
+  "generatedAt": "2026-11-27T09:00:00Z",
+  "heartbeatIntervalMs": 10000,
+  "staleAfterMs": 30000,
+  "tasks": [
+    {
+      "chainName": "fanout-scan",
+      "concurrency": 3,
+      "knight": "galahad",
+      "lastEventAt": "2026-11-27T08:59:00Z",
+      "lastTool": {
+        "outputPreview": "ok",
+        "tool": "Bash",
+        "ts": "2026-11-27T08:59:00Z",
+        "type": "tool.finished"
+      },
+      "model": "claude-sonnet-4",
+      "node": "node-1",
+      "pod": "galahad-abc-1",
+      "runId": "run-9",
+      "seq": 2,
+      "slot": 1,
+      "source": "activity",
+      "startedAt": "2026-11-27T08:58:00Z",
+      "status": "running",
+      "stepName": "scan",
+      "table": "none",
+      "taskId": "task-run-1"
+    }
+  ]
+}

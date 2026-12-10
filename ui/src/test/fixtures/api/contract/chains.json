@@ -1,0 +1,65 @@
+[
+  {
+    "completionTime": null,
+    "currentStep": "scan",
+    "name": "fanout-scan",
+    "namespace": "roundtable",
+    "phase": "Running",
+    "runId": "1795548808",
+    "slim": true,
+    "startTime": "2026-11-24T11:50:00Z",
+    "steps": [
+      {
+        "name": "discover",
+        "phase": "Succeeded"
+      },
+      {
+        "name": "scan",
+        "phase": "Running"
+      },
+      {
+        "name": "notify",
+        "phase": "Skipped"
+      },
+      {
+        "name": "cleanup",
+        "phase": "Pending"
+      }
+    ],
+    "table": "none"
+  },
+  {
+    "completionTime": null,
+    "currentStep": "fixloop",
+    "name": "pr-pipeline-roundtable-ui-187",
+    "namespace": "roundtable",
+    "phase": "Running",
+    "roundTableRef": "roundtable-dev",
+    "runId": "1795548808",
+    "slim": true,
+    "startTime": "2026-11-24T11:00:00Z",
+    "steps": [
+      {
+        "name": "implement",
+        "phase": "Succeeded"
+      },
+      {
+        "name": "review",
+        "phase": "Succeeded"
+      },
+      {
+        "name": "fixloop",
+        "phase": "Running"
+      },
+      {
+        "name": "merge",
+        "phase": "Pending"
+      },
+      {
+        "name": "needs-human",
+        "phase": "Pending"
+      }
+    ],
+    "table": "roundtable-dev"
+  }
+]

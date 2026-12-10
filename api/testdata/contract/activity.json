@@ -1,0 +1,6 @@
+[
+  {"v": 1, "type": "task.started", "ts": "2026-11-27T08:58:00.000Z", "knight": "galahad", "pod": "galahad-abc-1", "node": "node-1",
+   "taskId": "task-run-1", "runId": "run-9", "chainName": "fanout-scan", "stepName": "scan", "model": "claude-sonnet-4", "seq": 1, "slot": 1, "concurrency": 3},
+  {"v": 1, "type": "tool.finished", "ts": "2026-11-27T08:59:00.000Z", "knight": "galahad", "pod": "galahad-abc-1", "node": "node-1",
+   "taskId": "task-run-1", "runId": "run-9", "chainName": "fanout-scan", "stepName": "scan", "model": "claude-sonnet-4", "seq": 2, "tool": "Bash", "outputPreview": "ok"}
+]

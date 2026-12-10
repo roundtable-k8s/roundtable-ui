@@ -1,0 +1,5 @@
+{
+  "kubernetes": "connected",
+  "nats": "connected",
+  "status": "ok"
+}

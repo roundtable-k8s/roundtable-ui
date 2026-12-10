@@ -1,0 +1,83 @@
+[
+  {
+    "age": "72h0m0s",
+    "concurrency": 3,
+    "createdAt": "2026-11-24T09:00:00Z",
+    "domain": "security",
+    "image": "",
+    "isolation": {
+      "egress": {
+        "allowedHostEntries": [],
+        "allowedHosts": [],
+        "allowedPorts": [],
+        "allowedServices": [],
+        "source": "default"
+      },
+      "hostnameRulesEnforced": false,
+      "state": "unknown"
+    },
+    "labels": null,
+    "model": "claude-sonnet-4",
+    "name": "galahad",
+    "namespace": "roundtable",
+    "natsPrefix": "fleet-a",
+    "phase": "Ready",
+    "pods": [],
+    "ready": false,
+    "restarts": 0,
+    "runtime": "claude",
+    "scaling": {
+      "autoscaled": false,
+      "currentReplicas": 1,
+      "maxReplicas": 1,
+      "minReplicas": 1,
+      "readyReplicas": 1
+    },
+    "status": "offline",
+    "suspend": false,
+    "table": "none",
+    "taskTimeoutSeconds": 1800,
+    "tasksCompleted": 312,
+    "tasksFailed": 4,
+    "totalCost": "12.34"
+  },
+  {
+    "age": "72h0m0s",
+    "concurrency": 1,
+    "createdAt": "2026-11-20T09:00:00Z",
+    "domain": "vault",
+    "image": "",
+    "isolation": {
+      "egress": {
+        "allowedHostEntries": [],
+        "allowedHosts": [],
+        "allowedPorts": [],
+        "allowedServices": [],
+        "source": "default"
+      },
+      "hostnameRulesEnforced": false,
+      "state": "unknown"
+    },
+    "labels": null,
+    "model": "claude-haiku-4",
+    "name": "patsy",
+    "namespace": "roundtable",
+    "natsPrefix": "fleet-a",
+    "phase": "Suspended",
+    "pods": [],
+    "ready": false,
+    "restarts": 0,
+    "scaling": {
+      "autoscaled": false,
+      "currentReplicas": 0,
+      "maxReplicas": 1,
+      "minReplicas": 1,
+      "readyReplicas": 0
+    },
+    "status": "offline",
+    "suspend": true,
+    "table": "none",
+    "tasksCompleted": 0,
+    "tasksFailed": 0
+  }
+]
