@@ -14,10 +14,13 @@ export default defineConfig({
     testTimeout: 15_000,
     coverage: {
       enabled: true,
+      reportOnFailure: true,
       provider: 'v8',
       include: ['src/**/*.{ts,tsx}'],
       exclude: ['src/**/*.stories.{ts,tsx}', 'src/**/*.test.{ts,tsx}', 'src/test/**', 'src/**/__fixtures__/**', 'src/**/*.d.ts'],
       reporter: ['text-summary', 'json-summary', 'html'],
+      // Measured 95.44 lines, 93.27 statements, 90.65 functions, 86.5 branches, rounded down to 5.
+      thresholds: { lines: 95, statements: 90, functions: 90, branches: 85 },
     },
   },
   resolve: {
