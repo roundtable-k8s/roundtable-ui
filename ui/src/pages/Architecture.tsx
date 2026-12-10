@@ -72,7 +72,7 @@ export function ArchitecturePage() {
       color: 'text-purple-400 border-purple-500/30 bg-purple-500/10', 
       connections: ['knights', 'operator'],
       stats: `${roundTableCount} RoundTable${roundTableCount !== 1 ? 's' : ''}`,
-      link: '/roundtables'
+      link: '/missions?tab=tables'
     },
     { 
       id: 'nats', 

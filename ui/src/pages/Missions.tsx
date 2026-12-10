@@ -8,6 +8,9 @@ import { MissionCard } from '../components/MissionCard'
 import { MissionWizard } from './MissionWizard'
 import { PageHeader, RefreshButton, StatCard, ListState, Button, PhaseBadge } from '../components/ui'
 import { countLabel, formatCost } from '../lib/format'
+import { Tabs } from '../components/ui'
+import { RoundTablesPage } from './RoundTables'
+import { MISSIONS_TABS } from '../lib/pages'
 
 const PHASE_FILTERS = [
   'All',
@@ -23,7 +26,7 @@ const PHASE_FILTERS = [
   'Expired',
 ]
 
-export function MissionsPage() {
+function MissionsList() {
   const { missions, loading, error, refresh } = useMissions()
   const noData = missions.length === 0 && (loading || !!error)
   const ph = loading ? '…' : '—'
@@ -160,5 +163,14 @@ export function MissionsPage() {
         />
       )}
     </div>
+  )
+}
+
+/** Missions, with Round Tables as a second tab (`?tab=tables`). */
+export function MissionsPage() {
+  return (
+    <Tabs tabs={MISSIONS_TABS} label="Missions views">
+      {tab => (tab === 'tables' ? <RoundTablesPage /> : <MissionsList />)}
+    </Tabs>
   )
 }

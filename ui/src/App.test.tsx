@@ -49,7 +49,6 @@ vi.mock('./pages/Running', () => ({ RunningPage: () => <h2>RunningPage stub</h2>
 vi.mock('./pages/History', () => ({ HistoryPage: () => <h2>HistoryPage stub</h2> }))
 vi.mock('./pages/Queues', () => ({ QueuesPage: () => <h2>QueuesPage stub</h2> }))
 vi.mock('./pages/FailedTasks', () => ({ FailedTasksPage: () => <h2>FailedTasksPage stub</h2> }))
-vi.mock('./pages/RoundTables', () => ({ RoundTablesPage: () => <h2>RoundTablesPage stub</h2> }))
 
 function renderAt(path: string) {
   return render(<MemoryRouter initialEntries={[path]}><App /></MemoryRouter>)
@@ -118,7 +117,7 @@ describe('App shell accessibility', { timeout: 15000 }, () => {
     const nav = screen.getByRole('navigation', { name: 'Main' })
     const headings = within(nav).getAllByRole('heading', { level: 2 }).map(h => h.textContent)
     expect(headings).toEqual(['Overview', 'Knights', 'Activity', 'Automation'])
-    expect(within(nav).getAllByRole('link')).toHaveLength(15)
+    expect(within(nav).getAllByRole('link')).toHaveLength(14)
     expect(within(within(nav).getByRole('group', { name: 'Knights' })).getByRole('link', { name: /Queues/ })).toBeTruthy()
   })
 
@@ -169,6 +168,13 @@ describe('App shell accessibility', { timeout: 15000 }, () => {
     await screen.findByText('Fleet stub')
     expect(document.title).toBe('Fleet - Round Table')
     expect(document.activeElement).toBe(document.getElementById('main'))
+  })
+
+  it('redirects /roundtables to the Round Tables tab of Missions, keeping the query', async () => {
+    renderAt('/roundtables?table=x')
+    await screen.findByText('MissionsPage stub')
+    expect(document.title).toBe('Missions: Round Tables - Round Table')
+    expect(screen.queryByRole('link', { name: 'Round Tables' })).toBeNull()
   })
 
   it('prefixes the title with the count of results that finished while the tab was hidden', () => {
@@ -249,7 +255,7 @@ describe('routes', () => {
   const ROUTES: [string, string][] = [
     ['/', 'Dashboard stub'], ['/fleet', 'Fleet stub'], ['/running', 'RunningPage stub'],
     ['/history', 'HistoryPage stub'], ['/missions', 'MissionsPage stub'],
-    ['/roundtables', 'RoundTablesPage stub'], ['/talk', 'Chat stub'], ['/chat', 'Chat stub'], ['/quests', 'Dispatch stub'],
+    ['/roundtables', 'MissionsPage stub'], ['/talk', 'Chat stub'], ['/chat', 'Chat stub'], ['/quests', 'Dispatch stub'],
     ['/queues', 'QueuesPage stub'], ['/failed', 'FailedTasksPage stub'], ['/flow', 'LivePage stub'],
     ['/chronicles', 'BriefingsPage stub'], ['/chains', 'ChainsPage stub'], ['/triggers', 'Schedules stub'],
     ['/triggers/ns/t', 'Trigger detail stub'], ['/missions/m1', 'MissionDetailPage stub'],

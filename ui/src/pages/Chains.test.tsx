@@ -760,7 +760,7 @@ describe('ChainsPage states, links and races (#644)', () => {
     renderPage('/chains?chain=doc-sweep')
     const m = await screen.findByRole('link', { name: 'm 1' })
     expect(m.getAttribute('href')).toBe('/missions/m%201')
-    expect(screen.getByRole('link', { name: 'rt/a' }).getAttribute('href')).toBe('/roundtables?table=rt%2Fa')
+    expect(screen.getByRole('link', { name: 'rt/a' }).getAttribute('href')).toBe('/missions?tab=tables&table=rt%2Fa')
   })
 
   it('does not show step A output on step B when A answers late', async () => {

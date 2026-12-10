@@ -2,10 +2,10 @@ import { describe, it, expect } from 'vitest'
 import { PAGES, SIDEBAR_GROUPS, findPage, pageTitle, paletteEntries, groupPages, type PageDef } from './pages'
 
 describe('pages', () => {
-  it('groups all 15 pages into the four sidebar groups', () => {
-    expect(PAGES).toHaveLength(15)
+  it('groups all 14 pages into the four sidebar groups', () => {
+    expect(PAGES).toHaveLength(14)
     expect(SIDEBAR_GROUPS).toEqual(['Overview', 'Knights', 'Activity', 'Automation'])
-    expect(SIDEBAR_GROUPS.flatMap(g => groupPages(PAGES, g))).toHaveLength(15)
+    expect(SIDEBAR_GROUPS.flatMap(g => groupPages(PAGES, g))).toHaveLength(14)
   })
   it('a page without a group is off the sidebar but keeps title and palette entry', () => {
     const pages: PageDef[] = PAGES.map(p => p.path === '/sessions' ? { ...p, group: undefined } : p)
@@ -22,6 +22,11 @@ describe('pages', () => {
     expect(pageTitle(findPage(PAGES, '/triggers')!, 'triggers')).toBe('Schedules: All triggers')
     expect(paletteEntries(PAGES)).toContainEqual({ path: '/schedules?tab=triggers', label: 'Schedules: All triggers' })
     expect(PAGES.some(p => p.path === '/triggers')).toBe(false)
+  })
+  it('Round Tables is a tab of Missions: no sidebar entry, but a title and palette entry', () => {
+    expect(PAGES.find(p => p.path === '/roundtables')).toBeUndefined()
+    expect(pageTitle(PAGES.find(p => p.path === '/missions')!, 'tables')).toBe('Missions: Round Tables')
+    expect(paletteEntries(PAGES)).toContainEqual({ path: '/missions?tab=tables', label: 'Missions: Round Tables' })
   })
   it('names a tab in the title and the palette', () => {
     const history: PageDef = { ...PAGES.find(p => p.path === '/history')!, tabs: [{ id: 'overnight', label: 'Overnight' }] }

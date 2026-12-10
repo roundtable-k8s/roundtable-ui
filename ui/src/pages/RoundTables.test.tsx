@@ -18,7 +18,7 @@ vi.mock('../hooks/usePolledFetch', () => ({
 
 afterEach(() => { fetchState = { data: tables, error: null }; polled.length = 0 })
 
-const renderPage = (url = '/roundtables') =>
+const renderPage = (url = '/missions?tab=tables') =>
   render(<MemoryRouter initialEntries={[url]}><RoundTablesPage /></MemoryRouter>)
 
 describe('RoundTablesPage planner and breakdown', () => {
@@ -53,7 +53,7 @@ describe('RoundTablesPage planner and breakdown', () => {
     expect(screen.getByTestId('breakdown-personal').textContent).toBe('3 ready, 0 asleep, 1 suspended, 0 not ready')
   })
   it('respects the table selector', () => {
-    renderPage('/roundtables?table=personal')
+    renderPage('/missions?tab=tables&table=personal')
     expect(screen.queryByText('roundtable-dev')).toBeNull()
     expect(screen.getByText('personal')).toBeTruthy()
   })
