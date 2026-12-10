@@ -20,6 +20,11 @@ export interface UsageRow {
   tasks?: number
   costUSD?: number
   tokens?: UsageTokens
+  durationMs?: number
+  turns?: number
+  toolCalls?: number
+  /** Chain runs; present when grouped by chain. */
+  runs?: number
 }
 
 export interface UsageResponse {

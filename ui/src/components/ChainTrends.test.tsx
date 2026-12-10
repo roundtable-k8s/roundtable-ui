@@ -25,7 +25,7 @@ beforeEach(() => {
 })
 const urls = () => (fetch as ReturnType<typeof vi.fn>).mock.calls.map((c) => c[0] as string)
 const allQueries = [entry('chain-runs'), entry('chain-noop-runs'), entry('chain-step-duration')]
-const usageRows = { rows: [{ bucket: new Date((t0 - (t0 % 86400)) * 1000).toISOString(), chain: 'nightly', costUSD: 2, runs: 4 }] }
+const usageRows = { rows: [{ bucket: new Date((t0 - (t0 % 86400)) * 1000).toISOString(), group: { chain: 'nightly' }, costUSD: 2, runs: 4 }] }
 
 describe('ChainTrends', () => {
   it('shows runs, step duration and cost for a chain', async () => {
