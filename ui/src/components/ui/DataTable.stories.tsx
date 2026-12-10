@@ -28,3 +28,18 @@ type Story = StoryObj<typeof DataTable>
 
 export const Comfortable: Story = {}
 export const Compact: Story = { args: { density: 'compact' } }
+export const Tight: Story = { args: { density: 'tight' } }
+export const SmallText: Story = { args: { size: 'xs', density: 'compact' } }
+export const Frameless: Story = { args: { framed: false, size: 'xs', density: 'tight' } }
+export const HiddenHeader: Story = { args: { hideHeader: true } }
+export const WithFooter: Story = {
+  args: {
+    footer: (
+      <tr className="border-t border-roundtable-steel text-white font-semibold">
+        <td className="px-4 py-3">Total</td>
+        <td className="px-4 py-3 text-right tabular-nums">3</td>
+      </tr>
+    ),
+  },
+}
+export const WithTestId: Story = { args: { testId: 'queues-table' } }
