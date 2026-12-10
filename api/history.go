@@ -120,6 +120,20 @@ var historyQueries = []historyQuery{
 		Series:  counterSeries("roundtable_chain_runs_total", "chain, status"),
 	},
 	{
+		Name: "chain-noop-runs", Unit: "runs", Description: "No-op runs per step, for one chain (chain parameter, exact name)",
+		Metrics: []string{"roundtable_chain_noop_runs_total"},
+		Series:  counterSeries("roundtable_chain_noop_runs_total", "chain"),
+	},
+	{
+		// One series per step and quantile, however many runs there were.
+		Name: "chain-step-duration", Unit: "seconds", Description: "Step duration p50 and p95 per step, for one chain (chain parameter, exact name)",
+		Metrics: []string{"roundtable_chain_step_duration_seconds_bucket"},
+		Series: []historySeries{
+			{"0.5", `histogram_quantile(0.5, sum by (le, step) (increase(roundtable_chain_step_duration_seconds_bucket{%[1]s}[%[2]s])))`},
+			{"0.95", `histogram_quantile(0.95, sum by (le, step) (increase(roundtable_chain_step_duration_seconds_bucket{%[1]s}[%[2]s])))`},
+		},
+	},
+	{
 		Name: "dead-letters-by-reason", Unit: "dead letters", Description: "Tasks dead-lettered per step, by reason",
 		Metrics: []string{"roundtable_tasks_dead_lettered_total"},
 		Series:  counterSeries("roundtable_tasks_dead_lettered_total", "reason"),

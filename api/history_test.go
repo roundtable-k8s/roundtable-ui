@@ -287,6 +287,7 @@ func TestHistoryTriggerAndDeadLetterQueries(t *testing.T) {
 		{"/api/history/trigger-firings?trigger=nightly&table=personal&step=86400", `sum by (trigger, outcome) (increase(roundtable_trigger_firings_total{table="personal",trigger="nightly"}[86400s]))`},
 		{"/api/history/trigger-runs?trigger=nightly&step=86400", `roundtable_trigger_runs_finished_total{trigger="nightly"}`},
 		{"/api/history/chain-runs?chain=nightly-chain&step=86400", `sum by (chain, status) (increase(roundtable_chain_runs_total{chain="nightly-chain"}[86400s]))`},
+		{"/api/history/chain-noop-runs?chain=nightly-chain&step=86400", `sum by (chain) (increase(roundtable_chain_noop_runs_total{chain="nightly-chain"}[86400s]))`},
 		{"/api/history/dead-letters-by-reason?step=86400", `sum by (reason) (increase(roundtable_tasks_dead_lettered_total{}[86400s]))`},
 		{"/api/history/dead-letters-by-knight?table=personal&step=86400", `sum by (knight) (increase(roundtable_tasks_dead_lettered_total{table="personal"}[86400s]))`},
 	}
@@ -302,6 +303,26 @@ func TestHistoryTriggerAndDeadLetterQueries(t *testing.T) {
 	for _, bad := range []string{"trigger=a%22b", "chain=a%7Bb", "chain=x.*"} {
 		if w := historyGet(t, historyRouter(c), "/api/history/chain-runs?"+bad); w.Code != 400 {
 			t.Errorf("%s: want 400, got %d", bad, w.Code)
+		}
+	}
+}
+
+func TestHistoryChainStepDuration(t *testing.T) {
+	var exprs []string
+	c := fakeProm(t, func(w http.ResponseWriter, r *http.Request) {
+		exprs = append(exprs, r.URL.Query().Get("query"))
+		w.Write([]byte(promMatrix))
+	})
+	if w := historyGet(t, historyRouter(c), "/api/history/chain-step-duration?chain=nightly-chain&step=86400"); w.Code != 200 {
+		t.Fatalf("%d %s", w.Code, w.Body)
+	}
+	if len(exprs) != 2 {
+		t.Fatalf("exprs = %v", exprs)
+	}
+	for i, q := range []string{"0.5", "0.95"} {
+		want := `histogram_quantile(` + q + `, sum by (le, step) (increase(roundtable_chain_step_duration_seconds_bucket{chain="nightly-chain"}[86400s])))`
+		if exprs[i] != want {
+			t.Errorf("expr %d = %s, want %s", i, exprs[i], want)
 		}
 	}
 }

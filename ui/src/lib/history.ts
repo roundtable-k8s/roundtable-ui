@@ -201,3 +201,99 @@ export function labelSeries(resp: HistoryResponse | null | undefined, label: str
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([key, points]) => ({ key, label: key, points: points.sort((a, b) => a.t - b.t) }))
 }
+
+/** One series per step for one quantile ("0.5" or "0.95") of a per-step history response (chain-step-duration). */
+export function stepQuantileSeries(resp: HistoryResponse | null | undefined, quantile: string): TrendSeries[] {
+  if (!resp?.series) return []
+  return resp.series
+    .filter((s) => s.labels?.quantile === quantile && s.points?.length > 0)
+    .map((s) => {
+      const key = s.labels.step || 'none'
+      return { key, label: key, points: s.points.map((p) => ({ t: p.t - (resp.step || 0), v: p.v })) }
+    })
+    .sort((a, b) => a.key.localeCompare(b.key))
+}
+
+/**
+ * Success rate (0..1) per bucket for each chain in a chain-runs response (series labelled chain, status).
+ * Only "succeeded" counts as a success; the denominator is every outcome reported. The operator records a
+ * no-op run as "succeeded" in chain-runs and also in chain-noop-runs, so when noop (series labelled chain)
+ * is given its count is subtracted from both the succeeded count and the total. A bucket with no
+ * remaining runs has no point.
+ */
+export function chainSuccessRates(resp: HistoryResponse | null | undefined, noop?: HistoryResponse | null): Map<string, HistoryPoint[]> {
+  const out = new Map<string, HistoryPoint[]>()
+  if (!resp?.series) return out
+  const sums = new Map<string, Map<number, { ok: number; all: number }>>()
+  for (const s of resp.series) {
+    const chain = s.labels?.chain
+    if (!chain) continue
+    const byT = sums.get(chain) ?? new Map<number, { ok: number; all: number }>()
+    sums.set(chain, byT)
+    for (const p of s.points ?? []) {
+      const t = p.t - (resp.step || 0)
+      const cur = byT.get(t) ?? { ok: 0, all: 0 }
+      cur.all += p.v
+      if (s.labels.status === 'succeeded') cur.ok += p.v
+      byT.set(t, cur)
+    }
+  }
+  for (const s of noop?.series ?? []) {
+    const byT = s.labels?.chain ? sums.get(s.labels.chain) : undefined
+    if (!byT) continue
+    for (const p of s.points ?? []) {
+      const cur = byT.get(p.t - (noop?.step || 0))
+      if (!cur) continue
+      cur.all = Math.max(0, cur.all - p.v)
+      cur.ok = Math.max(0, cur.ok - p.v)
+    }
+  }
+  for (const [chain, byT] of sums) {
+    const pts = [...byT.entries()]
+      .filter(([, v]) => v.all > 0)
+      .map(([t, v]) => ({ t, v: v.ok / v.all }))
+      .sort((a, b) => a.t - b.t)
+    if (pts.length > 0) out.set(chain, pts)
+  }
+  return out
+}
+
+/** The longest range GET /api/usage accepts, in seconds. */
+export const USAGE_MAX_RANGE = 30 * DAY
+
+export interface UsageRow {
+  /** Start of the bucket (RFC 3339). */
+  bucket: string
+  chain?: string
+  costUSD?: number
+  runs?: number
+}
+
+export interface UsageResponse {
+  rows?: UsageRow[]
+}
+
+/** GET /api/usage for one chain by day over a history window (at most the last 30 days of it). */
+export function chainUsageUrl(w: Pick<HistoryWindow, 'from' | 'to'>, chain: string, table?: string, tz?: string): string {
+  const start = Math.max(w.from, w.to - USAGE_MAX_RANGE)
+  const p = new URLSearchParams({
+    start: new Date(start * 1000).toISOString().replace('.000Z', 'Z'),
+    end: new Date(w.to * 1000).toISOString().replace('.000Z', 'Z'),
+    bucket: 'day',
+    groupBy: 'chain',
+    chain,
+  })
+  if (table && table !== 'none') p.set('table', table)
+  if (tz) p.set('tz', tz)
+  return `/api/usage?${p}`
+}
+
+/** Cost per day and cost per run from usage rows of one chain. Cost per run skips days without runs. */
+export function chainCostSeries(resp: UsageResponse | null | undefined, chain: string): { cost: TrendSeries[]; perRun: TrendSeries[] } {
+  const rows = (resp?.rows ?? []).filter((r) => (!r.chain || r.chain === chain) && Number.isFinite(Date.parse(r.bucket)))
+  const t = (r: UsageRow) => Math.floor(Date.parse(r.bucket) / 1000)
+  const cost = rows.filter((r) => Number.isFinite(r.costUSD)).map((r) => ({ t: t(r), v: r.costUSD as number }))
+  const perRun = rows.filter((r) => Number.isFinite(r.costUSD) && (r.runs ?? 0) > 0).map((r) => ({ t: t(r), v: (r.costUSD as number) / (r.runs as number) }))
+  const mk = (key: string, label: string, pts: HistoryPoint[]): TrendSeries[] => (pts.length ? [{ key, label, points: pts.sort((a, b) => a.t - b.t) }] : [])
+  return { cost: mk('cost', 'cost', cost), perRun: mk('perRun', 'per run', perRun) }
+}

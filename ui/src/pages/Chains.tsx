@@ -12,6 +12,7 @@ import { useTableFilter } from '../hooks/useTableFilter'
 import { withTable } from '../lib/tables'
 import { applyChainUpdate, parseChainUpdate, sortScheduledFirst, type ChainUpdate } from '../lib/chains'
 import { CHAINS_LIST_URL, CHAIN_GROUPS_URL, FALLBACK_POLL_MS, GROUP_REFRESH_MS, chainDetailUrl } from './chains/urls'
+import { useChainSuccess } from '../components/ChainTrends'
 import { ChainCard } from './chains/ChainCard'
 import { RunGroup } from './chains/RunGroup'
 export { FALLBACK_POLL_MS, CHAINS_LIST_URL, CHAIN_GROUPS_URL, GROUP_PAGE_SIZE, GROUP_REFRESH_MS, chainDetailUrl, groupRunsUrl } from './chains/urls'
@@ -31,6 +32,8 @@ export function ChainsPage() {
   const groups = useMemo(() => groupsData || [], [groupsData])
   const focusData = usePolledFetch<Chain | null>(focusChain ? chainDetailUrl(focusChain) : null, 0, null).data
   const focusDetail = focusData?.name ? focusData : null
+  const [now] = useState(() => Date.now())
+  const { rates: successRates, step: successStep } = useChainSuccess(now, table || undefined)
   const [refreshToken, setRefreshToken] = useState(0)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -179,7 +182,7 @@ export function ChainsPage() {
       )}
 
       <div className="space-y-3">
-        {sortedChains.map(chain => <ChainCard key={`${chain.namespace}/${chain.name}`} chain={chain} focused={chain.name === focusChain} />)}
+        {sortedChains.map(chain => <ChainCard key={`${chain.namespace}/${chain.name}`} chain={chain} focused={chain.name === focusChain} successRate={successRates.get(chain.name)} successStep={successStep} />)}
       </div>
 
       {shownGroups.length > 0 && (
