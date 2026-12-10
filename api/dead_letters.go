@@ -82,7 +82,7 @@ func (t redactURLTransport) RoundTrip(req *http.Request) (*http.Response, error)
 // gatewayIDSegments maps a gateway collection to the number of id segments
 // that follow it; everything after those is a literal action word.
 var gatewayIDSegments = map[string]int{
-	"knights": 1, "tasks": 1, "dead-letters": 1, "chains": 1, "runs": 2, "schedules": 2,
+	"knights": 1, "tasks": 1, "dead-letters": 1, "usage": 0, "chains": 1, "runs": 2, "schedules": 2,
 }
 
 // gatewayRouteTemplate turns /v1/runs/ns/run-1/cancel into
