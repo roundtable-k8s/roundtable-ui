@@ -23,6 +23,8 @@ import { CostTag } from '../components/CostTag'
 import { costPanelCsv, bufferCoverage } from '../lib/cost'
 import { toCsv } from '../lib/csv'
 
+import { UsageTrends } from '../components/UsageTrends'
+import { useUrlParams } from '../hooks/useUrlParams'
 import { CostDetailsPanel } from '../components/CostDetailsPanel'
 import { buildCostEntries, buildCostPanelData } from '../lib/dashboardCost'
 import type { Chain } from '../lib/types'
@@ -33,7 +35,9 @@ export const DASHBOARD_CHAINS_URL = `/api/chains?limit=${CHAIN_LIST_LIMIT}`
 
 const FLEET_PANEL_MAX = 12
 
-export function DashboardPage({ defaultCostExpanded = false }: { defaultCostExpanded?: boolean } = {}) {
+export function DashboardPage() {
+  // The cost panel's open state lives in the URL, so /?costs=1 (and the old /costs) opens it.
+  const [{ costs }, setUrl] = useUrlParams({ costs: '0' }, { costs: ['0', '1'] })
   const { table } = useTableFilter()
   const { knights, loading: fleetLoading, error: fleetError } = useFleet()
   const { events: allEvents, connected } = useWebSocket()
@@ -59,7 +63,7 @@ export function DashboardPage({ defaultCostExpanded = false }: { defaultCostExpa
     for (const [n, st] of Object.entries(sessionStats)) if (st.session?.cost) perKnight[n] = st.session.cost
     return { perKnight }
   }, [sessionStats])
-  const [costExpanded, setCostExpanded] = useState(defaultCostExpanded)
+  const costExpanded = costs === '1'
   const [timeRange, setTimeRange] = useState<'day' | 'week' | 'month'>('week')
 
   // Fetch cumulative session costs for every listed knight that has not been
@@ -361,11 +365,13 @@ export function DashboardPage({ defaultCostExpanded = false }: { defaultCostExpa
         timeRange={timeRange}
         onTimeRange={setTimeRange}
         expanded={costExpanded}
-        onToggle={() => setCostExpanded(v => !v)}
+        onToggle={() => setUrl({ costs: costExpanded ? '0' : '1' })}
         onDownloadCsv={downloadCostCsv}
         eventsCoverage={eventsCoverage}
         chainsNote={chainsNote}
-      />
+      >
+        <UsageTrends />
+      </CostDetailsPanel>
     </div>
   )
 }

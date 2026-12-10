@@ -1,10 +1,13 @@
 import type { ComponentType } from 'react'
-import { Shield, Scroll, GitGraph, BookOpen, Link2, TreePine, LayoutDashboard, Target, DollarSign, Crown, Network, Activity, Inbox, Skull, MessageSquare, CalendarClock, History } from 'lucide-react'
+import { Shield, Scroll, GitGraph, BookOpen, Link2, TreePine, LayoutDashboard, Target, Crown, Network, Activity, Inbox, Skull, MessageSquare, CalendarClock, History } from 'lucide-react'
 
 export type SidebarGroup = 'Overview' | 'Knights' | 'Activity' | 'Automation'
 
 /** Sidebar groups in display order. */
 export const SIDEBAR_GROUPS: SidebarGroup[] = ['Overview', 'Knights', 'Activity', 'Automation']
+
+/** A section of a page that a URL parameter opens. */
+export interface PageView { param: string; value: string; label: string }
 
 export interface PageTab { id: string; label: string }
 
@@ -18,12 +21,13 @@ export interface PageDef {
   tabs?: PageTab[]
   /** Extra path prefixes that belong to this page: they highlight it in the sidebar and take its title. */
   owns?: string[]
+  /** Views opened by a query parameter (`?costs=1`); each has its own tab title and palette entry. */
+  views?: PageView[]
 }
 
 /** Every page of the app. The sidebar, the tab title and the command palette all read this list. */
 export const PAGES: PageDef[] = [
-  { path: '/', icon: LayoutDashboard, label: 'Command Center', group: 'Overview' },
-  { path: '/costs', icon: DollarSign, label: 'Cost Details', group: 'Overview' },
+  { path: '/', icon: LayoutDashboard, label: 'Command Center', group: 'Overview', views: [{ param: 'costs', value: '1', label: 'Cost details' }] },
   { path: '/chronicles', icon: BookOpen, label: 'Chronicles', group: 'Overview' },
   { path: '/architecture', icon: Network, label: 'Architecture', group: 'Overview' },
   { path: '/fleet', icon: Shield, label: 'Fleet', group: 'Knights' },
@@ -62,8 +66,11 @@ export function findPage(pages: PageDef[], pathname: string): PageDef | undefine
   return best
 }
 
-/** The page's name, extended with the tab's label ("History: Overnight") when `tab` names one of its tabs. */
-export function pageTitle(page: PageDef, tab?: string | null): string {
+/** The page's name (or the label of the view `search` opens), extended with the tab's label ("History: Overnight") when `tab` names one of its tabs. */
+export function pageTitle(page: PageDef, tab?: string | null, search?: string): string {
+  const q = search === undefined ? null : new URLSearchParams(search)
+  const view = q ? page.views?.find(v => q.get(v.param) === v.value) : undefined
+  if (view) return view.label
   const t = tab ? page.tabs?.find(x => x.id === tab) : undefined
   return t ? `${page.label}: ${t.label}` : page.label
 }
@@ -73,6 +80,7 @@ export function paletteEntries(pages: PageDef[]): { path: string; label: string 
   const out: { path: string; label: string }[] = []
   for (const p of pages) {
     out.push({ path: p.path, label: p.label })
+    for (const v of p.views ?? []) out.push({ path: `${p.path}?${v.param}=${encodeURIComponent(v.value)}`, label: v.label })
     for (const t of p.tabs ?? []) out.push({ path: `${p.path}?tab=${encodeURIComponent(t.id)}`, label: pageTitle(p, t.id) })
   }
   return out

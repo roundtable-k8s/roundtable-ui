@@ -97,12 +97,12 @@ describe('App shell accessibility', { timeout: 15000 }, () => {
     expect(screen.queryByTitle('dead-letter count unavailable')).not.toBeInTheDocument()
   })
 
-  it('groups the sidebar under four headings holding all 17 destinations', () => {
+  it('groups the sidebar under four headings holding all 16 destinations', () => {
     renderAt('/')
     const nav = screen.getByRole('navigation', { name: 'Main' })
     const headings = within(nav).getAllByRole('heading', { level: 2 }).map(h => h.textContent)
     expect(headings).toEqual(['Overview', 'Knights', 'Activity', 'Automation'])
-    expect(within(nav).getAllByRole('link')).toHaveLength(17)
+    expect(within(nav).getAllByRole('link')).toHaveLength(16)
     expect(within(within(nav).getByRole('group', { name: 'Knights' })).getByRole('link', { name: /Queues/ })).toBeTruthy()
   })
 
@@ -179,6 +179,13 @@ describe('App shell accessibility', { timeout: 15000 }, () => {
       fleet.throws = false
       consoleError.mockRestore()
     }
+  })
+
+  it('redirects /costs to Command Center with the cost panel open and the table kept', async () => {
+    renderAt('/costs?table=x')
+    expect(await screen.findByText('Dashboard stub')).toBeTruthy()
+    expect(document.title).toBe('Cost details - Round Table')
+    expect(within(screen.getByRole('navigation', { name: 'Main' })).queryByRole('link', { name: /Cost Details/ })).toBeNull()
   })
 
   it('shows a not-found page for unknown paths', () => {

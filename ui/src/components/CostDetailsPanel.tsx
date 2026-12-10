@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useMemo, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { DollarSign, Link2, TrendingUp, Calendar, ChevronDown, ChevronRight, Download } from 'lucide-react'
 import { EmptyState, ProgressBar, Button, DataTable } from './ui'
@@ -23,11 +23,13 @@ export interface CostDetailsPanelProps {
   eventsCoverage: string
   /** Set when the chain list is truncated. */
   chainsNote?: string | null
+  /** Extra sections shown below the figures when the panel is open. */
+  children?: ReactNode
 }
 
 /** The collapsible "Cost Details" section of the dashboard. */
 export function CostDetailsPanel({
-  entries, chainRows, timeRange, onTimeRange, expanded, onToggle, onDownloadCsv, eventsCoverage, chainsNote,
+  entries, chainRows, timeRange, onTimeRange, expanded, onToggle, onDownloadCsv, eventsCoverage, chainsNote, children,
 }: CostDetailsPanelProps) {
   const costPanelData = useMemo(() => buildCostPanelData(entries), [entries])
   const chainCostRows = chainRows
@@ -232,6 +234,7 @@ export function CostDetailsPanel({
               </DataTable>
             )}
           </div>
+          {children}
         </div>
       )}
     </div>

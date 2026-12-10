@@ -17,6 +17,11 @@ describe('redirectTarget', () => {
   it('adds nothing without a query', () => {
     expect(redirectTarget('/old', '', '', map)).toBe('/new')
   })
+
+  it('sends /costs to the open cost panel and keeps the table', () => {
+    expect(redirectTarget('/costs', '', '', REDIRECTS)).toBe('/?costs=1')
+    expect(redirectTarget('/costs', '?table=x', '', REDIRECTS)).toBe('/?costs=1&table=x')
+  })
 })
 
 describe('REDIRECTS', () => {

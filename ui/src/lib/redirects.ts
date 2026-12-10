@@ -1,8 +1,9 @@
 /**
  * Moved routes: old path -> new path. Query string and hash are kept whole, so
- * `?table=` and every other parameter survive. 
+ * `?table=` and every other parameter survive. /costs moved into Command Center's cost panel.
  */
 export const REDIRECTS: Record<string, string> = {
+  '/costs': '/?costs=1',
   '/triggers': '/schedules?tab=triggers',
   '/runs': '/history?tab=runs',
   '/overnight': '/history?tab=overnight',
