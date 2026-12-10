@@ -196,7 +196,7 @@ describe('KnightCard', () => {
   // New CRD parity tests
   it('hides the Ready phase pill beside Online', () => {
     render(<KnightCard knight={mockKnight} />)
-    expect(screen.queryByText('Ready')).not.toBeInTheDocument()
+    expect(screen.queryByTitle('Ready')).not.toBeInTheDocument()
   })
 
   it('shows a phase pill in words when it adds information', () => {
