@@ -1,0 +1,69 @@
+{
+  "completionTime": "2026-11-24T12:10:00Z",
+  "costUSD": "0.750000",
+  "currentStep": "",
+  "name": "cost-run",
+  "namespace": "roundtable",
+  "phase": "Succeeded",
+  "runId": "1795550000",
+  "startTime": "2026-11-24T12:00:00Z",
+  "steps": [
+    {
+      "completionTime": "2026-11-24T12:03:00Z",
+      "costUSD": "0.250000",
+      "dependsOn": null,
+      "domain": "",
+      "knight": "lancelot",
+      "name": "plan",
+      "phase": "Succeeded",
+      "result": null,
+      "retryCount": 0,
+      "startTime": "2026-11-24T12:00:00Z",
+      "tokens": {
+        "input": 10000,
+        "output": 1500
+      }
+    },
+    {
+      "completionTime": "2026-11-24T12:10:00Z",
+      "costUSD": "0.500000",
+      "dependsOn": [
+        "plan"
+      ],
+      "domain": "security",
+      "knight": "galahad",
+      "name": "build",
+      "phase": "Succeeded",
+      "result": null,
+      "retryCount": 1,
+      "startTime": "2026-11-24T12:03:00Z",
+      "tokens": {
+        "input": 20000,
+        "output": 3000
+      }
+    },
+    {
+      "completionTime": "2026-11-24T12:10:00Z",
+      "dependsOn": [
+        "build"
+      ],
+      "domain": "",
+      "knight": "gawain",
+      "name": "notify",
+      "phase": "Skipped",
+      "reason": "WhenFalse",
+      "result": null,
+      "retryCount": 0,
+      "skipMessage": "when evaluated to false: false",
+      "skipReason": "WhenFalse",
+      "skipped": true,
+      "startTime": null,
+      "when": "false"
+    }
+  ],
+  "table": "none",
+  "tokens": {
+    "input": 30000,
+    "output": 4500
+  }
+}

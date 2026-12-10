@@ -1,14 +1,41 @@
 {
-  "count": 1,
+  "count": 3,
   "generatedAt": "2026-11-27T09:00:00Z",
   "heartbeatIntervalMs": 10000,
   "staleAfterMs": 30000,
   "tasks": [
     {
+      "knight": "galahad",
+      "lastEventAt": "2026-11-27T08:00:00Z",
+      "pod": "galahad-abc-2",
+      "reason": "pod_gone",
+      "seq": 1,
+      "source": "activity",
+      "startedAt": "2026-11-27T08:00:00Z",
+      "status": "lost",
+      "table": "personal",
+      "taskId": "task-lost-1"
+    },
+    {
+      "chainName": "pr-pipeline-roundtable-ui-187",
+      "knight": "galahad",
+      "lastEventAt": "2026-11-27T08:50:00Z",
+      "pod": "galahad-abc-3",
+      "seq": 1,
+      "source": "activity",
+      "startedAt": "2026-11-27T08:50:00Z",
+      "status": "running",
+      "stepName": "fix",
+      "table": "personal",
+      "taskId": "pr-1795548808-fixloop-fix-2"
+    },
+    {
       "chainName": "fanout-scan",
       "concurrency": 3,
+      "inputTokens": 1200,
       "knight": "galahad",
-      "lastEventAt": "2026-11-27T08:59:00Z",
+      "lastEventAt": "2026-11-27T08:59:30Z",
+      "lastHeartbeat": "2026-11-27T08:59:30Z",
       "lastTool": {
         "outputPreview": "ok",
         "tool": "Bash",
@@ -17,16 +44,18 @@
       },
       "model": "claude-sonnet-4",
       "node": "node-1",
+      "outputTokens": 300,
       "pod": "galahad-abc-1",
       "runId": "run-9",
-      "seq": 2,
+      "seq": 3,
       "slot": 1,
       "source": "activity",
       "startedAt": "2026-11-27T08:58:00Z",
       "status": "running",
       "stepName": "scan",
-      "table": "none",
-      "taskId": "task-run-1"
+      "table": "personal",
+      "taskId": "fanout-scan-1795548808-scan-9",
+      "turns": 7
     }
   ]
 }

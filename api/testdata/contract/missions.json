@@ -1,10 +1,59 @@
 [
   {
-    "apiVersion": "ai.roundtable.io/v1alpha1", "kind": "Mission",
-    "metadata": {"name": "harden-ingress", "namespace": "roundtable", "creationTimestamp": "2026-11-27T07:00:00Z"},
-    "spec": {"objective": "Audit the ingress rules.", "successCriteria": "Every rule reviewed.", "costBudgetUSD": "10.00",
-      "ttlSeconds": 86400, "timeoutSeconds": 3600, "roundTableRef": {"name": "personal"},
-      "knights": [{"name": "galahad"}], "chains": [{"name": "fanout-scan"}]},
-    "status": {"phase": "Active", "startedAt": "2026-11-27T07:00:00Z", "expiresAt": "2026-11-28T07:00:00Z", "totalCost": "2.31"}
+    "apiVersion": "ai.roundtable.io/v1alpha1",
+    "kind": "Mission",
+    "metadata": {
+      "name": "harden-ingress",
+      "namespace": "roundtable",
+      "creationTimestamp": "2026-11-27T07:00:00Z"
+    },
+    "spec": {
+      "objective": "Audit the ingress rules.",
+      "successCriteria": "Every rule reviewed.",
+      "costBudgetUSD": "10.00",
+      "ttlSeconds": 86400,
+      "timeoutSeconds": 3600,
+      "roundTableRef": {
+        "name": "personal"
+      },
+      "knights": [
+        {
+          "name": "galahad"
+        }
+      ],
+      "chains": [
+        {
+          "name": "fanout-scan"
+        }
+      ]
+    },
+    "status": {
+      "phase": "Active",
+      "startedAt": "2026-11-27T07:00:00Z",
+      "expiresAt": "2026-11-28T07:00:00Z",
+      "totalCost": "2.31"
+    }
+  },
+  {
+    "apiVersion": "ai.roundtable.io/v1alpha1",
+    "kind": "Mission",
+    "metadata": {
+      "name": "plan-the-quarter",
+      "namespace": "roundtable",
+      "creationTimestamp": "2026-11-27T08:00:00Z"
+    },
+    "spec": {
+      "objective": "Plan next quarter.",
+      "metaMission": true,
+      "retainResults": true,
+      "costBudgetUSD": "5.00",
+      "roundTableRef": {
+        "name": "personal"
+      }
+    },
+    "status": {
+      "phase": "Planning",
+      "totalCost": "0.00"
+    }
   }
 ]

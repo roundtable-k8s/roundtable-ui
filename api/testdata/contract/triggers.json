@@ -1,11 +1,136 @@
 [
   {
-    "apiVersion": "ai.roundtable.io/v1alpha1", "kind": "Trigger",
-    "metadata": {"name": "nightly-security-brief", "namespace": "roundtable", "labels": {"roundtable.io/table": "personal"}},
-    "spec": {"roundTableRef": {"name": "personal"}, "source": {"schedule": {"cron": "0 4 * * *", "timeZone": "UTC"}},
-      "target": {"chainRef": {"name": "fanout-scan"}}, "concurrency": {"policy": "Forbid", "maxActive": 1}, "suspend": false},
-    "status": {"lastFiredAt": "2026-11-27T04:00:00Z", "lastScheduledAt": "2026-11-27T04:00:00Z", "nextScheduledAt": "2026-11-28T04:00:00Z",
-      "recentFirings": [{"time": "2026-11-27T04:00:00Z", "run": "fanout-scan-x7k2"}], "activeRuns": [],
-      "conditions": [{"type": "Ready", "status": "True", "reason": "Scheduled", "message": "next run at 04:00"}]}
+    "apiVersion": "ai.roundtable.io/v1alpha1",
+    "kind": "Trigger",
+    "metadata": {
+      "name": "nightly-security-brief",
+      "namespace": "roundtable",
+      "labels": {
+        "roundtable.io/table": "personal"
+      }
+    },
+    "spec": {
+      "roundTableRef": {
+        "name": "personal"
+      },
+      "source": {
+        "schedule": {
+          "cron": "0 4 * * *",
+          "timeZone": "UTC"
+        }
+      },
+      "target": {
+        "chainRef": {
+          "name": "fanout-scan"
+        }
+      },
+      "concurrency": {
+        "policy": "Forbid",
+        "maxActive": 1
+      },
+      "suspend": false
+    },
+    "status": {
+      "lastFiredAt": "2026-11-27T04:00:00Z",
+      "lastScheduledAt": "2026-11-27T04:00:00Z",
+      "nextScheduledAt": "2026-11-28T04:00:00Z",
+      "recentFirings": [
+        {
+          "time": "2026-11-27T04:00:00Z",
+          "run": "fanout-scan-x7k2"
+        }
+      ],
+      "activeRuns": [],
+      "conditions": [
+        {
+          "type": "Ready",
+          "status": "True",
+          "reason": "Scheduled",
+          "message": "next run at 04:00"
+        }
+      ]
+    }
+  },
+  {
+    "apiVersion": "ai.roundtable.io/v1alpha1",
+    "kind": "Trigger",
+    "metadata": {
+      "name": "pr-opened",
+      "namespace": "roundtable",
+      "labels": {
+        "ai.roundtable.io/round-table": "work"
+      }
+    },
+    "spec": {
+      "source": {
+        "github": {
+          "eventType": "pull_request"
+        }
+      },
+      "target": {
+        "chainRef": {
+          "name": "pr-pipeline"
+        }
+      },
+      "concurrency": {
+        "policy": "Allow"
+      }
+    },
+    "status": {
+      "lastFiredAt": "2026-11-27T08:30:00Z",
+      "recentFirings": [
+        {
+          "time": "2026-11-27T08:30:00Z",
+          "run": "pr-pipeline-1"
+        }
+      ],
+      "activeRuns": [
+        "pr-pipeline-1"
+      ],
+      "conditions": [
+        {
+          "type": "Ready",
+          "status": "True"
+        }
+      ]
+    }
+  },
+  {
+    "apiVersion": "ai.roundtable.io/v1alpha1",
+    "kind": "Trigger",
+    "metadata": {
+      "name": "docs-changed",
+      "namespace": "roundtable"
+    },
+    "spec": {
+      "source": {
+        "nats": {
+          "subject": "events.docs.changed"
+        }
+      },
+      "target": {
+        "knight": {
+          "name": "galahad",
+          "task": "Review the changed pages"
+        }
+      },
+      "suspend": true
+    },
+    "status": {
+      "recentFirings": [
+        {
+          "time": "2026-11-27T07:00:00Z",
+          "skipReason": "suspended"
+        }
+      ],
+      "conditions": [
+        {
+          "type": "Ready",
+          "status": "False",
+          "reason": "SourceInvalid",
+          "message": "subject has no stream"
+        }
+      ]
+    }
   }
 ]

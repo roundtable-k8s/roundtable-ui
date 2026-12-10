@@ -22,5 +22,24 @@
     "timeoutSeconds": 3600,
     "totalCost": "2.31",
     "ttlSeconds": 86400
+  },
+  {
+    "chains": null,
+    "costBudgetUSD": "5.00",
+    "expiresAt": null,
+    "knights": null,
+    "metaMission": true,
+    "name": "plan-the-quarter",
+    "namespace": "roundtable",
+    "objective": "Plan next quarter.",
+    "phase": "Planning",
+    "recruitExisting": false,
+    "retainResults": true,
+    "roundTableRef": "personal",
+    "startedAt": null,
+    "table": "personal",
+    "timeoutSeconds": 0,
+    "totalCost": "0.00",
+    "ttlSeconds": 0
   }
 ]

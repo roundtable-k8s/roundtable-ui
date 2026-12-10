@@ -1,3 +1,40 @@
 [
-  {"schemaVersion": 1, "name": "galahad", "description": "Security analyst", "roundtable": {"table": "personal", "knight": "galahad"}}
+  {
+    "schemaVersion": 1,
+    "name": "galahad",
+    "description": "Security analyst",
+    "version": "1.4.0",
+    "skills": [
+      {
+        "id": "triage",
+        "name": "Triage",
+        "description": "Triage a CVE",
+        "tags": [
+          "security"
+        ]
+      }
+    ],
+    "roundtable": {
+      "table": "personal",
+      "knight": "galahad",
+      "domain": "security",
+      "model": "claude-sonnet-4",
+      "runtime": "claude",
+      "tools": [
+        "gh"
+      ],
+      "taskSubject": "fleet-a.tasks.security.galahad",
+      "phase": "Ready",
+      "readyReplicas": 1,
+      "suspended": false
+    }
+  },
+  {
+    "name": "patsy",
+    "description": "Vault keeper",
+    "roundtable": {
+      "table": "personal",
+      "knight": "patsy"
+    }
+  }
 ]

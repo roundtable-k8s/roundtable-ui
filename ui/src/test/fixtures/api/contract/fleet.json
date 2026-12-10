@@ -2,9 +2,9 @@
   {
     "age": "72h0m0s",
     "concurrency": 3,
-    "createdAt": "2026-11-24T09:00:00Z",
+    "createdAt": "2026-11-24T09:00:30Z",
     "domain": "security",
-    "image": "",
+    "image": "ghcr.io/roundtable/knight:v1",
     "isolation": {
       "egress": {
         "allowedHostEntries": [],
@@ -16,15 +16,31 @@
       "hostnameRulesEnforced": false,
       "state": "unknown"
     },
-    "labels": null,
+    "labels": {
+      "app.kubernetes.io/instance": "galahad",
+      "app.kubernetes.io/name": "knight"
+    },
     "model": "claude-sonnet-4",
     "name": "galahad",
     "namespace": "roundtable",
     "natsPrefix": "fleet-a",
     "phase": "Ready",
-    "pods": [],
-    "ready": false,
-    "restarts": 0,
+    "pods": [
+      {
+        "age": "72h0m0s",
+        "createdAt": "2026-11-24T09:00:30Z",
+        "draining": false,
+        "image": "ghcr.io/roundtable/knight:v1",
+        "name": "galahad-7f9c-aaaaa",
+        "node": "node-1",
+        "phase": "Running",
+        "ready": true,
+        "restarts": 1,
+        "startedAt": "2026-11-24T09:00:30Z"
+      }
+    ],
+    "ready": true,
+    "restarts": 1,
     "runtime": "claude",
     "scaling": {
       "autoscaled": false,
@@ -33,9 +49,10 @@
       "minReplicas": 1,
       "readyReplicas": 1
     },
-    "status": "offline",
+    "startedAt": "2026-11-24T09:00:30Z",
+    "status": "online",
     "suspend": false,
-    "table": "none",
+    "table": "personal",
     "taskTimeoutSeconds": 1800,
     "tasksCompleted": 312,
     "tasksFailed": 4,
@@ -76,7 +93,43 @@
     },
     "status": "offline",
     "suspend": true,
-    "table": "none",
+    "table": "personal",
+    "tasksCompleted": 0,
+    "tasksFailed": 0
+  },
+  {
+    "age": "72h0m0s",
+    "createdAt": "2026-11-26T09:00:00Z",
+    "domain": "infra",
+    "image": "",
+    "isolation": {
+      "egress": {
+        "allowedHostEntries": [],
+        "allowedHosts": [],
+        "allowedPorts": [],
+        "allowedServices": [],
+        "source": "default"
+      },
+      "hostnameRulesEnforced": false,
+      "state": "unknown"
+    },
+    "labels": null,
+    "name": "tristan",
+    "namespace": "roundtable",
+    "phase": "Degraded",
+    "pods": [],
+    "ready": false,
+    "restarts": 0,
+    "scaling": {
+      "autoscaled": false,
+      "currentReplicas": 0,
+      "maxReplicas": 1,
+      "minReplicas": 1,
+      "readyReplicas": 0
+    },
+    "status": "offline",
+    "suspend": false,
+    "table": "work",
     "tasksCompleted": 0,
     "tasksFailed": 0
   }

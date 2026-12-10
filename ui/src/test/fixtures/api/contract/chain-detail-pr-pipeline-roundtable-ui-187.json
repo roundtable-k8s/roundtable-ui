@@ -1,0 +1,129 @@
+{
+  "completionTime": null,
+  "currentStep": "fixloop",
+  "name": "pr-pipeline-roundtable-ui-187",
+  "namespace": "roundtable",
+  "phase": "Running",
+  "roundTableRef": "roundtable-dev",
+  "runId": "1795548808",
+  "startTime": "2026-11-24T11:00:00Z",
+  "steps": [
+    {
+      "completionTime": "2026-11-24T11:20:00Z",
+      "dependsOn": null,
+      "domain": "",
+      "knight": "rt-ui",
+      "name": "implement",
+      "phase": "Succeeded",
+      "result": "PR #230",
+      "retryCount": 0,
+      "startTime": "2026-11-24T11:00:00Z",
+      "taskId": "pr-1795548808-implement"
+    },
+    {
+      "completionTime": "2026-11-24T11:30:00Z",
+      "dependsOn": [
+        "implement"
+      ],
+      "domain": "",
+      "knight": "rt-reviewer",
+      "name": "review",
+      "phase": "Succeeded",
+      "result": "Verdict: needs fixes",
+      "retryCount": 0,
+      "startTime": "2026-11-24T11:20:00Z",
+      "taskId": "pr-1795548808-review"
+    },
+    {
+      "completionTime": null,
+      "dependsOn": [
+        "review"
+      ],
+      "domain": "",
+      "knight": "",
+      "loop": {
+        "body": [
+          "fix",
+          "rereview"
+        ],
+        "from": "review",
+        "iteration": 2,
+        "maxIterations": 3,
+        "onExhausted": "continue",
+        "rounds": [
+          {
+            "iteration": 1,
+            "steps": [
+              {
+                "completionTime": "2026-11-24T11:55:00Z",
+                "iteration": 1,
+                "knight": "rt-reviewer",
+                "name": "rereview",
+                "outputBytes": 20,
+                "phase": "Succeeded",
+                "startTime": "2026-11-24T11:45:00Z",
+                "taskId": "pr-1795548808-fixloop-rereview-1"
+              }
+            ]
+          },
+          {
+            "iteration": 2,
+            "steps": [
+              {
+                "inFlight": {
+                  "elapsedMs": 600000,
+                  "knight": "galahad",
+                  "pod": "galahad-abc-3",
+                  "startedAt": "2026-11-27T08:50:00Z",
+                  "status": "running"
+                },
+                "iteration": 2,
+                "knight": "rt-ui",
+                "name": "fix",
+                "outputBytes": 0,
+                "phase": "Running",
+                "startTime": "2026-11-24T11:58:00Z",
+                "taskId": "pr-1795548808-fixloop-fix-2"
+              }
+            ]
+          }
+        ],
+        "until": "last.output.contains(\"Verdict: ship it\")"
+      },
+      "name": "fixloop",
+      "phase": "Running",
+      "result": null,
+      "retryCount": 0,
+      "startTime": "2026-11-24T11:30:00Z"
+    },
+    {
+      "completionTime": null,
+      "dependsOn": [
+        "fixloop"
+      ],
+      "domain": "",
+      "knight": "rt-ui",
+      "name": "merge",
+      "phase": "Pending",
+      "result": null,
+      "retryCount": 0,
+      "startTime": null,
+      "when": "steps.fixloop.outcome == \"Converged\""
+    },
+    {
+      "completionTime": null,
+      "dependsOn": [
+        "fixloop"
+      ],
+      "domain": "",
+      "knight": "rt-ui",
+      "name": "needs-human",
+      "phase": "Pending",
+      "result": null,
+      "retryCount": 0,
+      "startTime": null,
+      "when": "steps.fixloop.outcome == \"Exhausted\""
+    }
+  ],
+  "table": "roundtable-dev"
+}

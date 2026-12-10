@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/nats-io/nats.go/jetstream"
+	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"k8s.io/apimachinery/pkg/runtime"
@@ -33,10 +34,10 @@ const contractGoldenDir = "../ui/src/test/fixtures/api/contract"
 var contractNow = time.Date(2026, 11, 27, 9, 0, 0, 0, time.UTC)
 
 // contractEndpoints are the Go-built endpoints the dashboard reads, each
-// written to <golden>.json.
+// written to <golden>.json. Chain details are added per input chain, as
+// chain-detail-<name>.
 var contractEndpoints = []struct{ path, golden string }{
 	{"/api/chains", "chains"},
-	{"/api/chains/fanout-scan", "chain-detail"},
 	{"/api/fleet", "fleet"},
 	{"/api/roundtables", "roundtables"},
 	{"/api/triggers", "triggers"},
@@ -52,8 +53,12 @@ var contractEndpoints = []struct{ path, golden string }{
 // its golden file. Run with -update to rewrite them after an intended change,
 // then make the UI fixtures follow (the Vitest contract test fails until they do).
 func TestFixtureContract(t *testing.T) {
-	router := contractRouter(t)
-	for _, ep := range contractEndpoints {
+	router, chains := contractRouter(t)
+	endpoints := contractEndpoints
+	for _, name := range chains {
+		endpoints = append(endpoints, struct{ path, golden string }{"/api/chains/" + name, "chain-detail-" + name})
+	}
+	for _, ep := range endpoints {
 		t.Run(ep.golden, func(t *testing.T) {
 			rec := httptest.NewRecorder()
 			router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, ep.path, nil))
@@ -133,8 +138,8 @@ func loadContractInputs(t *testing.T, name string) []map[string]any {
 }
 
 // contractRouter seeds fake Kubernetes, JetStream and NATS backends from
-// testdata and returns the real router.
-func contractRouter(t *testing.T) http.Handler {
+// testdata and returns the real router and the names of the seeded chains.
+func contractRouter(t *testing.T) (http.Handler, []string) {
 	t.Helper()
 	const ns = "roundtable"
 
@@ -144,7 +149,21 @@ func contractRouter(t *testing.T) http.Handler {
 		resetListCache()
 	})
 	resetListCache()
-	k8sClient = k8sfake.NewSimpleClientset()
+	// galahad runs one ready pod; the other knights have none.
+	podStart := metav1.NewTime(time.Date(2026, 11, 24, 9, 0, 30, 0, time.UTC))
+	k8sClient = k8sfake.NewSimpleClientset(&corev1.Pod{
+		ObjectMeta: metav1.ObjectMeta{
+			Name: "galahad-7f9c-aaaaa", Namespace: ns, CreationTimestamp: podStart,
+			Labels: map[string]string{"app.kubernetes.io/name": "knight", "app.kubernetes.io/instance": "galahad"},
+		},
+		Spec: corev1.PodSpec{NodeName: "node-1", Containers: []corev1.Container{{Name: "knight", Image: "ghcr.io/roundtable/knight:v1"}}},
+		Status: corev1.PodStatus{
+			Phase: corev1.PodRunning, StartTime: &podStart,
+			Conditions: []corev1.PodCondition{{Type: corev1.PodReady, Status: corev1.ConditionTrue}},
+			ContainerStatuses: []corev1.ContainerStatus{{Name: "knight", Ready: true, RestartCount: 1, Image: "ghcr.io/roundtable/knight:v1",
+				State: corev1.ContainerState{Running: &corev1.ContainerStateRunning{StartedAt: podStart}}}},
+		},
+	})
 	dynClient = fake.NewSimpleDynamicClientWithCustomListKinds(runtime.NewScheme(),
 		map[schema.GroupVersionResource]string{
 			missionGVR:    "MissionList",
@@ -174,8 +193,24 @@ func contractRouter(t *testing.T) http.Handler {
 	for _, o := range loadContractInputs(t, "triggers.json") {
 		create(triggerGVR, o)
 	}
-	for _, name := range []string{"fanout.json", "pr-pipeline-loop.json"} {
-		create(chainGVR, loadChainFixture(t, name))
+	// Every shared chain input, plus a scheduled, suspended, failed one.
+	chainInputs, err := filepath.Glob(filepath.Join("testdata", "chains", "*.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	chainInputs = append(chainInputs, filepath.Join("testdata", "contract", "chain-scheduled.json"))
+	var chainNames []string
+	for _, file := range chainInputs {
+		b, err := os.ReadFile(file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var obj map[string]any
+		if err := json.Unmarshal(b, &obj); err != nil {
+			t.Fatalf("%s: %v", file, err)
+		}
+		create(chainGVR, obj)
+		chainNames = append(chainNames, (&unstructured.Unstructured{Object: obj}).GetName())
 	}
 
 	// Queues: galahad has a backlog, patsy's consumer is missing.
@@ -187,7 +222,7 @@ func contractRouter(t *testing.T) http.Handler {
 		NumRedelivered: 1,
 		NumWaiting:     1,
 		Delivered:      jetstream.SequenceInfo{Consumer: 120, Stream: 340},
-		AckFloor:       jetstream.SequenceInfo{Consumer: 118, Stream: 338},
+		AckFloor:       jetstream.SequenceInfo{Consumer: 118, Stream: 0},
 	}
 	dispatch(js, "fleet_a_tasks", "fleet-a.tasks.security.galahad", 4, contractNow.Add(-7*time.Minute))
 	queues = js
@@ -207,6 +242,7 @@ func contractRouter(t *testing.T) http.Handler {
 	for _, ev := range events {
 		running.handleActivity(ev, "galahad")
 	}
+	running.markLost("task-lost-1", "pod_gone")
 
 	// Cards: a JetStream KV bucket on an embedded NATS server.
 	conn, jsc := startCardsNATS(t)
@@ -231,6 +267,5 @@ func contractRouter(t *testing.T) http.Handler {
 		dispatchLimit: newDispatchLimiter(),
 		k8sStatus:     func() string { return "connected" },
 		natsStatus:    func() string { return "connected" },
-	})
+	}), chainNames
 }
-
