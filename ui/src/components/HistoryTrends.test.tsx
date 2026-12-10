@@ -16,6 +16,10 @@ let index: Response
 beforeEach(() => {
   vi.stubGlobal('fetch', vi.fn((url: string) => {
     if (url === '/api/history') return Promise.resolve(index)
+    if (url.startsWith('/api/history/chain-runs')) return Promise.resolve(json({ query: 'x', unit: '', start: 0, end: 1, step: 86400, series: [
+      { labels: { chain: 'nightly-chain', status: 'Succeeded' }, points: [{ t: t0, v: 3 }] },
+      { labels: { chain: 'nightly-chain', status: 'Failed' }, points: [{ t: t0, v: 1 }] },
+    ] }))
     return Promise.resolve(json({ query: 'x', unit: '', start: 0, end: 1, step: 86400, series: [
       { labels: { outcome: 'started' }, points: [{ t: t0, v: 1 }, { t: t0 + 86400, v: 1 }] },
       { labels: { outcome: 'skipped' }, points: [{ t: t0 + 86400, v: 2 }] },
@@ -41,6 +45,9 @@ describe('TriggerTrends', () => {
     await screen.findByText('Run outcomes per day')
     await waitFor(() => expect(urls().some((u) => u.startsWith('/api/history/chain-runs?') && u.includes('chain=nightly-chain'))).toBe(true))
     expect(urls().some((u) => u.startsWith('/api/history/trigger-runs'))).toBe(false)
+    await waitFor(() => expect(screen.getAllByText('Succeeded').length).toBeGreaterThan(0))
+    expect(screen.getAllByText('Failed').length).toBeGreaterThan(0)
+    expect(screen.queryByText('none')).toBeNull()
   })
   it('hides a chart whose metric is missing', async () => {
     index = json({ configured: true, queries: [entry('trigger-firings'), entry('trigger-runs', false)], limits })

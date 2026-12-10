@@ -115,9 +115,9 @@ var historyQueries = []historyQuery{
 		Series:  counterSeries("roundtable_trigger_runs_finished_total", "trigger, outcome"),
 	},
 	{
-		Name: "chain-runs", Unit: "runs", Description: "Runs finished per step, by outcome, for one chain (chain parameter, exact name)",
+		Name: "chain-runs", Unit: "runs", Description: "Runs finished per step, by status, for one chain (chain parameter, exact name)",
 		Metrics: []string{"roundtable_chain_runs_total"},
-		Series:  counterSeries("roundtable_chain_runs_total", "chain, outcome"),
+		Series:  counterSeries("roundtable_chain_runs_total", "chain, status"),
 	},
 	{
 		Name: "dead-letters-by-reason", Unit: "dead letters", Description: "Tasks dead-lettered per step, by reason",

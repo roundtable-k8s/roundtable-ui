@@ -56,7 +56,7 @@ export function TriggerTrends({ trigger, now = Date.now() }: { trigger: Trigger;
   const base = { table: trigger.table }
   // A chain target's run outcomes are read from its chain (exact name); a knight or mission target's from the trigger.
   const runs: ChartSpec = trigger.targetKind === 'chain' && trigger.targetChain
-    ? { title: 'Run outcomes per day', query: 'chain-runs', label: 'outcome', opts: { ...base, chain: trigger.targetChain } }
+    ? { title: 'Run outcomes per day', query: 'chain-runs', label: 'status', opts: { ...base, chain: trigger.targetChain } }
     : { title: 'Run outcomes per day', query: 'trigger-runs', label: 'outcome', opts: { ...base, trigger: trigger.name } }
   const charts: ChartSpec[] = [
     { title: 'Firings per day', query: 'trigger-firings', label: 'outcome', opts: { ...base, trigger: trigger.name } },
