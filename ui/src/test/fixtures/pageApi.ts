@@ -301,11 +301,15 @@ function listAndDetailRoutes(): StubRoutes {
   }
   for (const s of pageSchedules()) {
     const base = `/api/schedules/${encodeURIComponent(s.namespace)}/${encodeURIComponent(s.name)}`
-    routes[base] = () => ({ json: s })
+    // The same path takes PUT (edit) and DELETE; the page stories only read it.
+    routes[base] = { method: 'GET', reply: () => ({ json: s }) }
     routes[`${base}/next`] = () => ({ json: { times: [1, 2, 3, 4, 5].map((d) => ({ time: ago(-68400 - (d - 1) * 86400), local: ago(-68400 - (d - 1) * 86400) })), timeZone: s.timeZone } })
     routes[`${base}/runs`] = () => ({ json: { runs: pageScheduleRuns() } })
     // ScheduleForm asks for ?format=json, ScheduleDetail shows the YAML text
-    routes[`${base}/manifest`] = (url: string) => url.includes('format=json') ? { json: pageScheduleManifest(s) } : { text: `apiVersion: ai.roundtable.io/v1alpha1\nkind: Trigger\nmetadata:\n  name: ${s.name}\n  namespace: ${s.namespace}\n` }
+    routes[`${base}/manifest`] = [
+      { method: 'GET', query: { format: 'json' }, reply: () => ({ json: pageScheduleManifest(s) }) },
+      { method: 'GET', reply: { text: `apiVersion: ai.roundtable.io/v1alpha1\nkind: Trigger\nmetadata:\n  name: ${s.name}\n  namespace: ${s.namespace}\n` } },
+    ]
     for (const r of pageScheduleRuns().filter((r) => r.run)) {
       routes[`${base}/runs/${r.run}`] = () => ({ json: {
         schedule: s.name, target: 'tristan', run: r.run, phase: r.outcome === 'failed' ? 'Failed' : 'Succeeded', done: true,
@@ -330,9 +334,10 @@ export function loadedRoutes(): StubRoutes {
     '/api/missions': () => ({ json: pageMissions() }),
     '/api/tasks': () => ({ json: pageTaskHistory() }),
     '/api/briefings': () => ({ json: pageBriefings }),
-    ...Object.fromEntries(pageKnights.map((k) => [`/api/fleet/${encodeURIComponent(k.name)}/session`, (url: string) => url.includes('type=stats')
-      ? { json: pageSessionStats(k) }
-      : { json: { entries: [] } }])),
+    ...Object.fromEntries(pageKnights.map((k) => [`/api/fleet/${encodeURIComponent(k.name)}/session`, [
+      { method: 'GET', query: { type: 'stats' }, reply: () => ({ json: pageSessionStats(k) }) },
+      { method: 'GET', reply: { json: { entries: [] } } },
+    ]])),
     '/api/health': { json: { status: 'ok', kubernetes: 'connected', nats: 'connected' } },
     '/api/queues': () => ({ json: pageQueues() }),
     '/api/chat/knights': () => ({
@@ -369,8 +374,13 @@ export function emptyRoutes(): StubRoutes {
   return { ...mapRoutes(loadedRoutes(), () => ({ status: 404 })), ...empty }
 }
 
+/** Same routes, each answering `reply(path)`; a stub keeps its method and query. */
 function mapRoutes(routes: StubRoutes, reply: (path: string) => StubReply): StubRoutes {
-  return Object.fromEntries(Object.keys(routes).map((path) => [path, reply(path)]))
+  return Object.fromEntries(Object.entries(routes).map(([path, route]): [string, StubRoutes[string]] => {
+    if (Array.isArray(route)) return [path, route.map((stub) => ({ ...stub, reply: reply(path) }))]
+    if (typeof route === 'object' && 'reply' in route) return [path, { ...route, reply: reply(path) }]
+    return [path, reply(path)]
+  }))
 }
 
 /** The stubbed routes for one page state: `loading` never answers, `error` answers 502 with the API's JSON error body. */
