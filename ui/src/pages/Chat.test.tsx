@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { ChatPage, STALE_TURN_MS } from './Chat'
 import { parseKnights } from '../lib/chat'
-import { resetConfigCache } from '../hooks/useConfig'
+import { resetPolledStore } from '../lib/polledStore'
 import { ApiError } from '../lib/api'
 
 const apiPost = vi.fn()
@@ -33,7 +33,7 @@ afterEach(() => { vi.useRealTimers() })
 describe('ChatPage', () => {
   const TRACE = '0af7651916cd43dd8448eb211c80319c'
   it('links a reply to its trace when a trace URL template is configured', async () => {
-    resetConfigCache()
+    resetPolledStore()
     apiGet.mockImplementation((url: string) =>
       url === '/api/chat/knights' ? Promise.resolve({ knights: [{ name: 'galahad' }] })
         : url === '/api/config' ? Promise.resolve({ traceUrlTemplate: 'https://t.example/trace/{traceId}' })
@@ -47,7 +47,7 @@ describe('ChatPage', () => {
   }, 15000)
 
   it('shows no trace link without a configured template', async () => {
-    resetConfigCache()
+    resetPolledStore()
     apiGet.mockImplementation((url: string) =>
       url === '/api/chat/knights' ? Promise.resolve({ knights: [{ name: 'galahad' }] })
         : url === '/api/config' ? Promise.resolve({})

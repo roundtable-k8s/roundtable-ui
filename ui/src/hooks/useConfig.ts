@@ -1,5 +1,4 @@
-import { useEffect, useState } from 'react'
-import { apiGet } from '../lib/api'
+import { usePolledFetch } from './usePolledFetch'
 
 export interface AppConfig {
   fleetPrefix?: string
@@ -9,34 +8,12 @@ export interface AppConfig {
   traceUrlTemplate?: string
 }
 
-// One shared request for the whole page; cleared on failure so a later mount retries.
-let cached: Promise<AppConfig> | null = null
+const EMPTY: AppConfig = {}
 
-function loadConfig(): Promise<AppConfig> {
-  if (!cached) {
-    const p: Promise<AppConfig> = apiGet<AppConfig>('/api/config')
-      .then((c) => c ?? {})
-      .catch((e) => {
-        if (cached === p) cached = null
-        throw e
-      })
-    cached = p
-  }
-  return cached
-}
-
-/** Clear the shared config request (tests). */
-export function resetConfigCache() {
-  cached = null
-}
-
-/** GET /api/config (static for the life of the server, so fetched once). */
+/**
+ * GET /api/config once (static for the life of the server, so not polled).
+ * Every caller shares one request through the polled store; `{}` while loading or on failure.
+ */
 export function useConfig(): AppConfig {
-  const [data, setData] = useState<AppConfig>({})
-  useEffect(() => {
-    let live = true
-    loadConfig().then((c) => { if (live) setData(c) }).catch(() => {})
-    return () => { live = false }
-  }, [])
-  return data
+  return usePolledFetch<AppConfig | null>('/api/config', 0, EMPTY).data ?? EMPTY
 }

@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { DeadLettersView } from './DeadLettersView'
 import { ApiError, apiGet } from '../lib/api'
-import { resetConfigCache } from '../hooks/useConfig'
+import { resetPolledStore } from '../lib/polledStore'
 import type { DeadLetter, RetryResult } from '../lib/deadLetters'
 
 vi.mock('../lib/api', async (importOriginal) => ({
@@ -317,7 +317,7 @@ describe('DeadLettersView trace link', () => {
   const traceId = '0af7651916cd43dd8448eb211c80319c'
 
   it('shows View trace in the drawer of an entry with a trace ID when a viewer is configured', async () => {
-    resetConfigCache()
+    resetPolledStore()
     vi.mocked(apiGet).mockResolvedValue({ traceUrlTemplate: 'https://t.example/trace/{traceId}' })
     setup([{ ...lost, traceId }])
     await userEvent.click(screen.getAllByTestId('dead-letter-row')[0])
@@ -327,7 +327,7 @@ describe('DeadLettersView trace link', () => {
   })
 
   it('shows no trace link for an entry without a trace ID', async () => {
-    resetConfigCache()
+    resetPolledStore()
     vi.mocked(apiGet).mockResolvedValue({ traceUrlTemplate: 'https://t.example/trace/{traceId}' })
     setup([lost])
     await userEvent.click(screen.getAllByTestId('dead-letter-row')[0])

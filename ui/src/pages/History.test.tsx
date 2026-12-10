@@ -22,6 +22,8 @@ const urls: string[] = []
 function stubFetch(fn: (url: string) => HistoryEventsResponse | number) {
   vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
     const url = String(input)
+    // TraceLink's one-shot /api/config is not part of what these tests count.
+    if (url.includes('/api/config')) return new Response('{}', { status: 200, headers: { 'Content-Type': 'application/json' } })
     urls.push(url)
     const r = fn(url)
     if (typeof r === 'number') return new Response('nope', { status: r })

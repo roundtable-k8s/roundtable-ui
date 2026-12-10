@@ -2,13 +2,13 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, waitFor } from '@testing-library/react'
 import { TraceLink } from './TraceLink'
 import { apiGet } from '../lib/api'
-import { resetConfigCache } from '../hooks/useConfig'
+import { resetPolledStore } from '../lib/polledStore'
 
 vi.mock('../lib/api', () => ({ apiGet: vi.fn() }))
 const id = '0af7651916cd43dd8448eb211c80319c'
 
 describe('TraceLink', () => {
-  beforeEach(() => { vi.mocked(apiGet).mockReset(); resetConfigCache() })
+  beforeEach(() => { vi.mocked(apiGet).mockReset(); resetPolledStore() })
 
   it('links to the trace in a new tab', async () => {
     vi.mocked(apiGet).mockResolvedValue({ fleetPrefix: 'x', traceUrlTemplate: 'https://t.example/trace/{traceId}' })
