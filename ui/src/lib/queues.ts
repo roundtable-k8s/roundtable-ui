@@ -6,6 +6,15 @@
  *   GET /api/queues/history  15 s samples (6 h ring buffer) + scale events (#205)
  */
 import { formatSecondsLadder } from './format'
+import {
+  queryListed,
+  rangeOptions,
+  type HistoryIndex,
+  type HistoryLimits,
+  type HistoryResponse,
+  type HistoryWindow,
+  type RangeOption,
+} from './history'
 
 export interface SequencePair {
   consumerSeq: number
@@ -214,4 +223,137 @@ export function sparkPath(points: SparkPoint[], step = false): string {
     prev = p
   }
   return d
+}
+
+// ---- Range selection and long-range history (#755) ----
+
+/** The memory ring in the API covers this long (api/queue_history.go). */
+export const RING_SECONDS = 6 * 3600
+
+/** Ranges the in-memory ring can serve; the only ones offered when history is not configured. */
+export const RING_RANGES: RangeOption[] = [
+  { key: '1h', label: '1 hour', seconds: 3600 },
+  { key: '6h', label: '6 hours', seconds: RING_SECONDS },
+]
+
+/** The Prometheus queries behind the long ranges, by the key used in `PromQueueSeries`. */
+export const QUEUE_HISTORY_QUERIES = {
+  pending: 'queue-pending',
+  ackPending: 'queue-ack-pending',
+  redelivered: 'queue-redelivered',
+  replicas: 'knight-replicas',
+  readyReplicas: 'knight-ready-replicas',
+} as const
+
+export type PromQueueSeries = Record<keyof typeof QUEUE_HISTORY_QUERIES, HistoryResponse | null | undefined>
+
+/** Whether the history index lists every query a Prometheus-backed range needs. */
+export function queueQueriesListed(index: HistoryIndex | null | undefined): boolean {
+  return Object.values(QUEUE_HISTORY_QUERIES).every(q => queryListed(index, q))
+}
+
+/**
+ * Ranges for the picker: the ring ranges, plus the longer ranges the server
+ * allows when history is configured and has the queue queries.
+ */
+export function queueRangeOptions(index: HistoryIndex | null | undefined): RangeOption[] {
+  if (!queueQueriesListed(index)) return RING_RANGES
+  return [...RING_RANGES, ...rangeOptions(index?.limits)]
+}
+
+/** Query window for a range of up to 6 hours: 1 minute steps (the scrape interval) up to an hour, 5 minutes above. */
+export function shortWindow(range: RangeOption, nowMs: number, limits?: HistoryLimits | null): HistoryWindow {
+  let step = range.seconds <= 3600 ? 60 : 300
+  if (limits) step = Math.min(Math.max(step, limits.minStepSeconds), limits.maxStepSeconds)
+  const nowSec = Math.floor(nowMs / 1000)
+  const to = (Math.floor(nowSec / step) + 1) * step
+  return { start: to - range.seconds + step, end: to, step, from: to - range.seconds, to }
+}
+
+/** Whether the ring has samples reaching back over (most of) the range, for every knight with history. */
+export function ringCovers(ring: KnightQueueHistory[], rangeSeconds: number, nowMs: number): boolean {
+  if (rangeSeconds > RING_SECONDS) return false
+  const withSamples = ring.filter(h => h.samples.length > 0)
+  if (withSamples.length === 0) return false
+  const oldest = Math.min(...withSamples.map(h => Date.parse(h.samples[0].t)))
+  return Number.isFinite(oldest) && nowMs - oldest >= rangeSeconds * 1000 * 0.9
+}
+
+/**
+ * Builds per-knight history from the Prometheus series. Samples are one per step.
+ * Scale events: those from the ring (real events) are kept for the window; replica
+ * changes in the part of the window the ring does not cover are added as events
+ * with source "derived", because Prometheus holds replica counts, not Kubernetes events.
+ */
+export function promQueueHistory(
+  prom: PromQueueSeries,
+  ring: KnightQueueHistory[],
+  step: number,
+): KnightQueueHistory[] {
+  type Row = Partial<Record<keyof typeof QUEUE_HISTORY_QUERIES, number>>
+  const byKnight = new Map<string, Map<number, Row>>()
+  for (const key of Object.keys(QUEUE_HISTORY_QUERIES) as (keyof typeof QUEUE_HISTORY_QUERIES)[]) {
+    for (const s of prom[key]?.series ?? []) {
+      const knight = s.labels?.knight
+      if (!knight) continue
+      const rows = byKnight.get(knight) ?? new Map<number, Row>()
+      byKnight.set(knight, rows)
+      for (const p of s.points ?? []) {
+        const row = rows.get(p.t) ?? {}
+        // Several series for one knight (a table label change): keep the highest.
+        row[key] = Math.max(row[key] ?? 0, p.v)
+        rows.set(p.t, row)
+      }
+    }
+  }
+  const ringByKnight = new Map(ring.map(h => [h.knight, h]))
+  const out: KnightQueueHistory[] = []
+  for (const knight of [...byKnight.keys()].sort()) {
+    const rows = byKnight.get(knight)!
+    const r = ringByKnight.get(knight)
+    const maxReplicas = latestMaxReplicas(r)
+    const samples: QueueSample[] = []
+    for (const t of [...rows.keys()].sort((a, b) => a - b)) {
+      const row = rows.get(t)!
+      if (row.replicas == null) continue // no replica count, no sample: never a false zero
+      samples.push({
+        t: new Date(t * 1000).toISOString(),
+        pending: row.pending ?? null,
+        ackPending: row.ackPending ?? null,
+        redelivered: row.redelivered ?? null,
+        waiting: null,
+        replicas: row.replicas,
+        readyReplicas: row.readyReplicas ?? 0,
+        ...(maxReplicas != null ? { maxReplicas } : {}),
+      })
+    }
+    if (samples.length === 0) continue
+    const first = Date.parse(samples[0].t)
+    const ringStart = r?.samples.length ? Date.parse(r.samples[0].t) : Infinity
+    const events: ScaleEvent[] = (r?.events ?? []).filter(e => Date.parse(e.t) >= first)
+    for (let i = 1; i < samples.length; i++) {
+      const prev = samples[i - 1]
+      const cur = samples[i]
+      const gap = (Date.parse(cur.t) - Date.parse(prev.t)) / 1000
+      if (cur.replicas === prev.replicas || gap > step * 1.5 || Date.parse(cur.t) >= ringStart) continue
+      events.push({
+        t: cur.t,
+        direction: cur.replicas > prev.replicas ? 'up' : 'down',
+        from: prev.replicas,
+        to: cur.replicas,
+        reason: 'replica count changed (derived from the replica series)',
+        source: 'derived',
+      })
+    }
+    events.sort((a, b) => Date.parse(a.t) - Date.parse(b.t))
+    out.push({
+      knight,
+      intervalSeconds: step,
+      retentionSeconds: Math.round((Date.parse(samples[samples.length - 1].t) - first) / 1000),
+      samples,
+      events,
+      grafanaUrl: r?.grafanaUrl,
+    })
+  }
+  return out
 }

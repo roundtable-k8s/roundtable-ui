@@ -158,3 +158,50 @@ describe('QueuesPage table filter', () => {
     expect(screen.getAllByTestId('table-badge').map((b) => b.textContent)).toEqual(['personal', 'roundtable-dev'])
   })
 })
+
+describe('QueuesPage history ranges (#755)', () => {
+  beforeEach(() => { mockApiGet.mockReset() })
+
+  const index = {
+    configured: true,
+    queries: ['queue-pending', 'queue-ack-pending', 'queue-redelivered', 'knight-replicas', 'knight-ready-replicas']
+      .map((name) => ({ name, description: '', unit: 'count', available: true })),
+    limits: { maxRangeSeconds: 90 * 86400, minStepSeconds: 15, maxStepSeconds: 604800, maxPoints: 1000 },
+  }
+  const series = (query: string, vals: number[]) => ({
+    query, unit: 'count', start: 0, end: 0, step: 3600,
+    series: [{ labels: { knight: 'galahad' }, points: vals.map((v, i) => ({ t: 1_700_000_000 + i * 900, v })) }],
+  })
+
+  function mockWithHistory(indexResult: unknown) {
+    mockApiGet.mockImplementation((url: string) => {
+      if (url === '/api/history') return indexResult instanceof Error ? Promise.reject(indexResult) : Promise.resolve(indexResult)
+      if (url.startsWith('/api/history/')) {
+        const q = url.slice('/api/history/'.length).split('?')[0]
+        return Promise.resolve(series(q, q === 'knight-replicas' ? [1, 1, 2, 2] : [3, 4, 5, 6]))
+      }
+      if (url.startsWith('/api/queues/history')) return Promise.resolve([])
+      return Promise.resolve([queue()])
+    })
+  }
+
+  it('offers only the ring ranges when history is not configured', async () => {
+    mockWithHistory(new Error('503'))
+    render(<MemoryRouter><QueuesPage /></MemoryRouter>)
+    await screen.findByTestId('queue-row-galahad')
+    expect(screen.getAllByRole('radio').map((r) => r.textContent)).toEqual(['1 hour', '6 hours'])
+    expect(mockApiGet.mock.calls.some(([u]) => String(u).startsWith('/api/history/'))).toBe(false)
+  })
+
+  it('draws a 24 hour range from Prometheus with derived scale events', async () => {
+    mockWithHistory(index)
+    render(<MemoryRouter><QueuesPage /></MemoryRouter>)
+    const radio = await screen.findByRole('radio', { name: '24 hours' })
+    expect(screen.getByRole('radio', { name: '1 hour' })).toBeInTheDocument()
+    radio.click()
+    await waitFor(() => expect(screen.getAllByTestId('scale-event')).toHaveLength(1))
+    expect(screen.getByTestId('scale-event').querySelector('title')?.textContent).toMatch(/derived/)
+    expect(screen.getByText('Last 24 hours')).toBeInTheDocument()
+    expect(mockApiGet.mock.calls.some(([u]) => String(u).startsWith('/api/history/queue-pending'))).toBe(true)
+  })
+})

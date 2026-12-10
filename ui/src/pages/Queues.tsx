@@ -1,12 +1,21 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { Inbox, AlertTriangle, Clock, ExternalLink } from 'lucide-react'
 import { usePolledFetch } from '../hooks/usePolledFetch'
 import { useTableFilter } from '../hooks/useTableFilter'
 import { withTable } from '../lib/tables'
 import { PageHeader, RefreshButton, ListState, TableBadge, DataTable } from '../components/ui'
 import { QueueSparkline } from '../components/QueueSparkline'
+import { RangePicker } from '../components/RangePicker'
+import { useHistoryIndex, useHistorySeries } from '../hooks/useHistory'
+import { historyWindow } from '../lib/history'
 import {
   OLDEST_WAIT_WARN_SECONDS,
+  RING_SECONDS,
+  promQueueHistory,
+  RING_RANGES,
+  queueRangeOptions,
+  ringCovers,
+  shortWindow,
   formatWait,
   latestMaxReplicas,
   queueWarnings,
@@ -17,7 +26,6 @@ import {
 } from '../lib/queues'
 
 const QUEUES_URL = '/api/queues'
-const HISTORY_URL = '/api/queues/history?since=1h'
 
 function WarningBadge({ w }: { w: QueueWarning }) {
   const Icon = w.kind === 'oldest-wait' ? Clock : AlertTriangle
@@ -36,8 +44,9 @@ function WarningBadge({ w }: { w: QueueWarning }) {
   )
 }
 
-export function QueuesTable({ queues, history, showTable = false }: {
+export function QueuesTable({ queues, history, showTable = false, historyHeader = 'Last hour' }: {
   showTable?: boolean
+  historyHeader?: string
   queues: KnightQueue[]
   history: KnightQueueHistory[]
 }) {
@@ -52,7 +61,7 @@ export function QueuesTable({ queues, history, showTable = false }: {
       { key: 'oldest-wait', header: 'Oldest wait', align: 'right' },
       { key: 'free-slots', header: 'Free slots', align: 'right' },
       { key: 'replicas', header: 'Replicas', align: 'right' },
-      { key: 'last-hour', header: 'Last hour' },
+      { key: 'last-hour', header: historyHeader },
     ]}>
           {queues.map(q => {
             const h = byKnight.get(q.knight)
@@ -114,7 +123,40 @@ export function QueuesTable({ queues, history, showTable = false }: {
 export function QueuesPage() {
   const { table } = useTableFilter()
   const { data: queues, loading, error, updatedAt, refresh } = usePolledFetch<KnightQueue[]>(withTable(QUEUES_URL, table), 5000, [])
-  const { data: history, error: historyError, refresh: refreshHistory } = usePolledFetch<KnightQueueHistory[]>(HISTORY_URL, 15000, [])
+  const { index } = useHistoryIndex()
+  const options = useMemo(() => queueRangeOptions(index), [index])
+  const [rangeKey, setRangeKey] = useState('1h')
+  const range = options.find(o => o.key === rangeKey) ?? options[0]
+
+  // The ring answers ranges inside its 6 h window; a longer range only needs it for scale events.
+  const ringUrl = range.seconds <= RING_SECONDS ? `/api/queues/history?since=${range.key}` : '/api/queues/history'
+  const { data: ring, error: historyError, updatedAt: ringAt, refresh: refreshHistory } = usePolledFetch<KnightQueueHistory[]>(ringUrl, 15000, [])
+
+  // Prometheus answers longer ranges, and any range the ring does not yet reach back over (after a restart).
+  const promListed = options.length > RING_RANGES.length
+  const usePrometheus = promListed && (range.seconds > RING_SECONDS || ((ringAt != null || !!historyError) && !ringCovers(ring, range.seconds, Date.now())))
+  const win = useMemo(
+    () => (usePrometheus && index
+      ? (range.seconds > RING_SECONDS ? historyWindow(range, Date.now(), index.limits) : shortWindow(range, Date.now(), index.limits))
+      : null),
+    [usePrometheus, index, range],
+  )
+  const tableOpts = { table: table || undefined }
+  const pending = useHistorySeries(win ? 'queue-pending' : null, win, tableOpts)
+  const ackPending = useHistorySeries(win ? 'queue-ack-pending' : null, win, tableOpts)
+  const redelivered = useHistorySeries(win ? 'queue-redelivered' : null, win, tableOpts)
+  const replicas = useHistorySeries(win ? 'knight-replicas' : null, win, tableOpts)
+  const readyReplicas = useHistorySeries(win ? 'knight-ready-replicas' : null, win, tableOpts)
+  const promFailed = pending.error ?? replicas.error
+  const promReady = !!win && !!replicas.data
+  const history = useMemo(
+    () => (win && promReady
+      ? promQueueHistory(
+        { pending: pending.data, ackPending: ackPending.data, redelivered: redelivered.data, replicas: replicas.data, readyReplicas: readyReplicas.data },
+        ring, win.step)
+      : ring),
+    [win, promReady, pending.data, ackPending.data, redelivered.data, replicas.data, readyReplicas.data, ring],
+  )
 
   const totals = useMemo(() => ({
     pending: queues.reduce((n, q) => n + (q.consumerFound ? q.pending : 0), 0),
@@ -134,18 +176,30 @@ export function QueuesPage() {
         <RefreshButton onClick={() => { refresh(); refreshHistory() }} loading={loading} updatedAt={updatedAt} />
       </PageHeader>
 
+      {options.length > 1 && (
+        <div className="mb-4 flex items-center gap-2">
+          <span className="text-xs text-gray-400">History</span>
+          <RangePicker options={options} value={range.key} onChange={setRangeKey} label="History range" />
+        </div>
+      )}
+
       {historyError && !error && (
         <p className="mb-4 text-xs text-gray-400">Scaling history unavailable: {historyError}</p>
+      )}
+      {promFailed && !error && (
+        <p className="mb-4 text-xs text-gray-400">Long-range history unavailable: {promFailed}</p>
       )}
 
       <ListState loading={loading} error={error} count={queues.length} what="queues" icon={Inbox} onRetry={refresh}
         emptyTitle="No knight queues found.">
-        <QueuesTable queues={queues} history={history} showTable={!table} />
+        <QueuesTable queues={queues} history={history} showTable={!table} historyHeader={range.key === '1h' ? 'Last hour' : `Last ${range.label}`} />
       </ListState>
 
       <p className="mt-3 text-xs text-gray-400">
         Warnings: oldest wait over {formatWait(OLDEST_WAIT_WARN_SECONDS)}, or tasks pending with no free slots while replicas are at max.
-        History is sampled every 15 s and kept in memory for 6 h.
+        {promListed
+          ? 'Ranges up to 6 h come from the API\'s in-memory samples (every 15 s); longer ranges, and ranges the API has not yet been running for, come from Prometheus. Scale events marked "derived" are inferred from replica changes.'
+          : 'History is sampled every 15 s and kept in memory for 6 h.'}
       </p>
     </div>
   )

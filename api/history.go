@@ -96,6 +96,24 @@ var historyQueries = []historyQuery{
 			{"0.95", `histogram_quantile(0.95, sum by (le) (increase(roundtable_knight_task_queue_seconds_bucket{%[1]s}[%[2]s])))`},
 		},
 	},
+	// Queue and scaling gauges (#758), one series per knight. They are gauges
+	// sampled every 15 s, so a step takes the highest value inside it (a
+	// spike is not averaged away) and a step without samples yields no point.
+	queueGaugeQuery("queue-pending", "Messages waiting in the knight's queue", "roundtable_ui_queue_pending"),
+	queueGaugeQuery("queue-ack-pending", "Messages delivered but not yet acknowledged", "roundtable_ui_queue_ack_pending"),
+	queueGaugeQuery("queue-redelivered", "Messages redelivered", "roundtable_ui_queue_redelivered"),
+	queueGaugeQuery("knight-replicas", "Replicas per knight", "roundtable_ui_knight_replicas"),
+	queueGaugeQuery("knight-ready-replicas", "Ready replicas per knight", "roundtable_ui_knight_ready_replicas"),
+}
+
+func queueGaugeQuery(name, desc, metric string) historyQuery {
+	return historyQuery{
+		Name: name, Unit: "count", Description: desc,
+		Metrics: []string{metric},
+		Series: []historySeries{
+			{"", `max by (knight, table) (max_over_time(` + metric + `{%[1]s}[%[2]s]))`},
+		},
+	}
 }
 
 func findHistoryQuery(name string) *historyQuery {
