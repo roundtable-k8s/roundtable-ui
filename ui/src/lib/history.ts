@@ -216,10 +216,12 @@ export function stepQuantileSeries(resp: HistoryResponse | null | undefined, qua
 
 /**
  * Success rate (0..1) per bucket for each chain in a chain-runs response (series labelled chain, status).
- * Only "succeeded" counts as a success; the denominator is every outcome reported. No-op runs are a
- * separate metric and are not in either. A bucket with no finished runs has no point.
+ * Only "succeeded" counts as a success; the denominator is every outcome reported. The operator records a
+ * no-op run as "succeeded" in chain-runs and also in chain-noop-runs, so when noop (series labelled chain)
+ * is given its count is subtracted from both the succeeded count and the total. A bucket with no
+ * remaining runs has no point.
  */
-export function chainSuccessRates(resp: HistoryResponse | null | undefined): Map<string, HistoryPoint[]> {
+export function chainSuccessRates(resp: HistoryResponse | null | undefined, noop?: HistoryResponse | null): Map<string, HistoryPoint[]> {
   const out = new Map<string, HistoryPoint[]>()
   if (!resp?.series) return out
   const sums = new Map<string, Map<number, { ok: number; all: number }>>()
@@ -234,6 +236,16 @@ export function chainSuccessRates(resp: HistoryResponse | null | undefined): Map
       cur.all += p.v
       if (s.labels.status === 'succeeded') cur.ok += p.v
       byT.set(t, cur)
+    }
+  }
+  for (const s of noop?.series ?? []) {
+    const byT = s.labels?.chain ? sums.get(s.labels.chain) : undefined
+    if (!byT) continue
+    for (const p of s.points ?? []) {
+      const cur = byT.get(p.t - (noop?.step || 0))
+      if (!cur) continue
+      cur.all = Math.max(0, cur.all - p.v)
+      cur.ok = Math.max(0, cur.ok - p.v)
     }
   }
   for (const [chain, byT] of sums) {

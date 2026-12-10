@@ -3,10 +3,9 @@ import { TrendingUp } from 'lucide-react'
 import { useHistoryIndex, useHistorySeries } from '../hooks/useHistory'
 import { usePolledFetch } from '../hooks/usePolledFetch'
 import {
-  chainCostSeries, chainSuccessRates, chainUsageUrl, historyWindow, labelSeries, queryListed, rangeOptions, stepQuantileSeries,
+  chainCostSeries, chainSuccessRates, chainUsageUrl, historyWindow, labelSeries, queryListed, rangeOptions, segments, USAGE_MAX_RANGE, stepQuantileSeries,
   type HistoryWindow, type TrendSeries, type UsageResponse,
 } from '../lib/history'
-import { segments } from '../lib/history'
 import { RangePicker } from './RangePicker'
 import { TrendChart } from './TrendChart'
 
@@ -64,6 +63,9 @@ export function ChainTrends({ chain, table, now = Date.now() }: { chain: string;
         {showSteps && <PromChart title="Step duration p95" query="chain-step-duration" win={win} chain={chain} table={table} pick={(d) => stepQuantileSeries(d, '0.95')} />}
         {usageOk && (
           <>
+            {win.to - win.from > USAGE_MAX_RANGE && (
+              <p className="col-span-full text-xs text-muted-foreground">Cost charts show only the last 30 days (the usage endpoint's limit).</p>
+            )}
             <TrendChart title="Cost per day" series={cost.cost} start={win.from} end={win.to} step={win.step} format={usd} />
             <TrendChart title="Cost per run" series={cost.perRun} start={win.from} end={win.to} step={win.step} format={usd} />
           </>
@@ -101,6 +103,8 @@ export function useChainSuccess(now: number, table?: string): { rates: Map<strin
   const ok = queryListed(index, 'chain-runs')
   const win = useMemo(() => (ok && index ? historyWindow(rangeOptions(index.limits)[1], now, index.limits, true) : null), [ok, index, now])
   const { data } = useHistorySeries('chain-runs', win, { table })
-  const rates = useMemo(() => chainSuccessRates(data), [data])
+  const noopWin = useMemo(() => (win && queryListed(index, 'chain-noop-runs') ? win : null), [win, index])
+  const { data: noop } = useHistorySeries('chain-noop-runs', noopWin, { table })
+  const rates = useMemo(() => chainSuccessRates(data, noop), [data, noop])
   return { rates, step: win?.step ?? 86400 }
 }

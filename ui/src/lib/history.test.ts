@@ -134,6 +134,21 @@ describe('chain trend helpers', () => {
     expect(rates.has('d')).toBe(false)
   })
 
+  it('chainSuccessRates subtracts no-op runs from succeeded and total', () => {
+    const runs = resp([
+      { labels: { chain: 'c', status: 'succeeded' }, points: [{ t: 172800, v: 3 }, { t: 259200, v: 2 }] },
+      { labels: { chain: 'c', status: 'failed' }, points: [{ t: 172800, v: 1 }] },
+      { labels: { chain: 'n', status: 'succeeded' }, points: [{ t: 172800, v: 2 }] },
+    ])
+    const noop = resp([
+      { labels: { chain: 'c' }, points: [{ t: 172800, v: 1 }, { t: 259200, v: 2 }] },
+      { labels: { chain: 'n' }, points: [{ t: 172800, v: 2 }] },
+    ])
+    const rates = chainSuccessRates(runs, noop)
+    expect(rates.get('c')).toEqual([{ t: 86400, v: 2 / 3 }])
+    expect(rates.has('n')).toBe(false)
+  })
+
   it('chainUsageUrl asks for one chain by day and clamps to 30 days', () => {
     const to = Date.UTC(2026, 11, 10) / 1000
     const u = chainUsageUrl({ from: to - 90 * 86400, to }, 'nightly', 'dev', 'Europe/Berlin')
