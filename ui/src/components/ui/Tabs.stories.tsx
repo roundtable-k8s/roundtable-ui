@@ -1,0 +1,39 @@
+import type { Meta, StoryObj } from '@storybook/react'
+import { expect, userEvent, within } from '@storybook/test'
+import { Tabs } from './Tabs'
+
+const tabs = [{ id: 'runs', label: 'Run history' }, { id: 'yaml', label: 'YAML' }, { id: 'more', label: 'More' }]
+
+const meta: Meta<typeof Tabs> = {
+  title: 'Primitives/Tabs',
+  component: Tabs,
+  tags: ['autodocs'],
+  args: { tabs, label: 'Sections', children: (id: string) => <p className="text-gray-400 text-sm">Panel {id}</p> },
+}
+export default meta
+type Story = StoryObj<typeof Tabs>
+
+export const Default: Story = {}
+export const FromUrl: Story = { parameters: { router: { initialEntries: ['/?tab=yaml&table=a'] } } }
+
+/** Click and arrow keys change the selected tab; roles and tabindex follow. */
+export const Keyboard: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const runs = canvas.getByRole('tab', { name: 'Run history' })
+    await expect(runs).toHaveAttribute('aria-selected', 'true')
+    await expect(canvas.getByText('Panel runs')).toBeVisible()
+    runs.focus()
+    await userEvent.keyboard('{ArrowRight}')
+    const yaml = canvas.getByRole('tab', { name: 'YAML' })
+    await expect(yaml).toHaveAttribute('aria-selected', 'true')
+    await expect(yaml).toHaveFocus()
+    await expect(canvas.getByText('Panel yaml')).toBeVisible()
+    await userEvent.keyboard('{End}')
+    await expect(canvas.getByRole('tab', { name: 'More' })).toHaveAttribute('aria-selected', 'true')
+    await userEvent.keyboard('{ArrowRight}')
+    await expect(runs).toHaveAttribute('aria-selected', 'true')
+    await userEvent.click(canvas.getByRole('tab', { name: 'YAML' }))
+    await expect(canvas.getByText('Panel yaml')).toBeVisible()
+  },
+}

@@ -1,6 +1,6 @@
-import { useState, useEffect, useRef, lazy, Suspense } from 'react'
-import { Routes, Route, Link, useLocation } from 'react-router-dom'
-import { Swords, Shield, Scroll, GitGraph, BookOpen, Link2, TreePine, Menu, X, LayoutDashboard, Target, DollarSign, Crown, Network, Activity, Inbox, Skull, MessageSquare, Zap, CalendarClock, Search, Moon, Workflow, History } from 'lucide-react'
+import { useState, useEffect, useMemo, useRef, lazy, Suspense } from 'react'
+import { Routes, Route, Link, Navigate, useLocation } from 'react-router-dom'
+import { Swords, Menu, X, Search } from 'lucide-react'
 import { ToastProvider, useToast } from './components/Toast'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { useWebSocket, WebSocketProvider } from './hooks/useWebSocket'
@@ -34,6 +34,8 @@ const RunningPage = lazy(() => import('./pages/Running').then(m => ({ default: m
 const HistoryPage = lazy(() => import('./pages/History').then(m => ({ default: m.HistoryPage })))
 const RunsPage = lazy(() => import('./pages/Runs').then(m => ({ default: m.RunsPage })))
 import { withTable } from './lib/tables'
+import { PAGES, SIDEBAR_GROUPS, findPage, groupPages, isActivePath, pageTitle, paletteEntries } from './lib/pages'
+import { redirectTarget } from './lib/redirects'
 const OvernightPage = lazy(() => import('./pages/Overnight').then(m => ({ default: m.OvernightPage })))
 const QueuesPage = lazy(() => import('./pages/Queues').then(m => ({ default: m.QueuesPage })))
 const FailedTasksPage = lazy(() => import('./pages/FailedTasks').then(m => ({ default: m.FailedTasksPage })))
@@ -60,33 +62,6 @@ function TabTitle({ label }: { label: string }) {
   const base = `${label} - ${APP_TITLE}`
   useEffect(() => { document.title = badgedTitle(badge, base) }, [badge, base])
   return null
-}
-
-const navItems = [
-  { path: '/', icon: LayoutDashboard, label: 'Command Center' },
-  { path: '/fleet', icon: Shield, label: 'Fleet' },
-  { path: '/running', icon: Activity, label: 'Running' },
-  { path: '/runs', icon: Workflow, label: 'Runs' },
-  { path: '/history', icon: History, label: 'History' },
-  { path: '/overnight', icon: Moon, label: 'Overnight' },
-  { path: '/missions', icon: Target, label: 'Missions' },
-  { path: '/roundtables', icon: Crown, label: 'Round Tables' },
-  { path: '/chat', icon: MessageSquare, label: 'Chat' },
-  { path: '/quests', icon: Scroll, label: 'Dispatch' },
-  { path: '/queues', icon: Inbox, label: 'Queues' },
-  { path: '/failed', icon: Skull, label: 'Failed & lost' },
-  { path: '/flow', icon: GitGraph, label: 'Message Flow' },
-  { path: '/chains', icon: Link2, label: 'Chains' },
-  { path: '/triggers', icon: Zap, label: 'Triggers' },
-  { path: '/schedules', icon: CalendarClock, label: 'Schedules' },
-  { path: '/costs', icon: DollarSign, label: 'Cost Details' },
-  { path: '/sessions', icon: TreePine, label: 'Sessions' },
-  { path: '/architecture', icon: Network, label: 'Architecture' },
-  { path: '/chronicles', icon: BookOpen, label: 'Chronicles' },
-]
-
-function isActivePath(pathname: string, path: string) {
-  return path === '/' ? pathname === '/' : pathname === path || pathname.startsWith(path + '/')
 }
 
 export default function App() {
@@ -127,8 +102,10 @@ export default function App() {
   // Page title from the nav label; focus <main> on route change (not on first load)
   const mainRef = useRef<HTMLElement>(null)
   const lastPath = useRef(location.pathname)
-  const current = navItems.find(n => isActivePath(location.pathname, n.path))
-  const pageLabel = current ? current.label : 'Page not found'
+  const current = findPage(PAGES, location.pathname)
+  const pageLabel = current ? pageTitle(current, new URLSearchParams(location.search).get('tab')) : 'Page not found'
+  const palettePages = useMemo(() => paletteEntries(PAGES), [])
+  const moved = redirectTarget(location.pathname, location.search, location.hash)
   useEffect(() => {
     if (lastPath.current === location.pathname) return
     lastPath.current = location.pathname
@@ -191,30 +168,35 @@ export default function App() {
           </div>
         </div>
 
-        <div className="flex-1 p-4 space-y-1 mt-14 md:mt-0">
-          {navItems.map(({ path, icon: Icon, label }) => {
-            const active = isActivePath(location.pathname, path)
-            return (
-              <Link
-                key={path}
-                aria-current={active ? 'page' : undefined}
-                to={withTable(path, table)}
-                className={`flex items-center gap-3 px-4 py-3 rounded-lg transition-colors ${
-                  active
-                    ? 'bg-roundtable-gold/10 text-roundtable-gold border border-roundtable-gold/20'
-                    : 'text-gray-400 hover:text-gray-200 hover:bg-roundtable-steel/50'
-                }`}
-              >
-                <Icon className="w-5 h-5" />
-                <span className="font-medium">{label}</span>
-                {path === '/failed' && (openDeadLetters.count > 0 || openDeadLetters.error) && (
-                  <span className="ml-auto px-2 py-0.5 rounded-full text-xs bg-red-500/20 text-red-300" aria-label={deadBadge.title} title={deadBadge.title}>
-                    {deadBadge.text}
-                  </span>
-                )}
-              </Link>
-            )
-          })}
+        <div className="flex-1 min-h-0 overflow-y-auto p-4 space-y-4 mt-14 md:mt-0">
+          {SIDEBAR_GROUPS.map(group => (
+            <div key={group} role="group" aria-labelledby={`nav-group-${group}`} className="space-y-1">
+              <h2 id={`nav-group-${group}`} className="px-4 pb-1 text-xs font-semibold uppercase tracking-wider text-gray-400">{group}</h2>
+              {groupPages(PAGES, group).map(({ path, icon: Icon, label }) => {
+                const active = isActivePath(location.pathname, path)
+                return (
+                  <Link
+                    key={path}
+                    aria-current={active ? 'page' : undefined}
+                    to={withTable(path, table)}
+                    className={`flex items-center gap-3 px-4 py-2 rounded-lg transition-colors ${
+                      active
+                        ? 'bg-roundtable-gold/10 text-roundtable-gold border border-roundtable-gold/20'
+                        : 'text-gray-400 hover:text-gray-200 hover:bg-roundtable-steel/50'
+                    }`}
+                  >
+                    <Icon className="w-5 h-5" />
+                    <span className="font-medium">{label}</span>
+                    {path === '/failed' && (openDeadLetters.count > 0 || openDeadLetters.error) && (
+                      <span className="ml-auto px-2 py-0.5 rounded-full text-xs bg-red-500/20 text-red-300" aria-label={deadBadge.title} title={deadBadge.title}>
+                        {deadBadge.text}
+                      </span>
+                    )}
+                  </Link>
+                )
+              })}
+            </div>
+          ))}
         </div>
 
         <div className="p-4 border-t border-roundtable-steel">
@@ -241,6 +223,7 @@ export default function App() {
             <TableSelect tables={tables} value={table} onChange={setTable} />
           </div>
           <Suspense fallback={<PageLoading />}>
+          {moved ? <Navigate to={moved} replace /> : (
           <Routes>
             <Route path="/" element={<DashboardPage />} />
             <Route path="/fleet" element={<FleetPage />} />
@@ -274,10 +257,11 @@ export default function App() {
               </div>
             } />
           </Routes>
+          )}
           </Suspense>
         </ErrorBoundary>
       </main>
-    {paletteOpen && <CommandPalette onClose={() => setPaletteOpen(false)} pages={navItems} table={table} />}
+    {paletteOpen && <CommandPalette onClose={() => setPaletteOpen(false)} pages={palettePages} table={table} />}
     </div>
     </ToastProvider>
     </WebSocketProvider>
