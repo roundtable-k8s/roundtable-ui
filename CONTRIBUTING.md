@@ -111,7 +111,9 @@ when you fix the last one for a rule, move it back to `error`.
 Lint and the coverage floor are part of `npm test`: `ui/src/lint.errors.test.ts` runs ESLint over
 those directories and fails on any error (file, line and rule are listed), and `vitest.config.ts`
 enables v8 coverage with thresholds, so a run fails if coverage falls below the floor. Raise the
-thresholds when coverage rises; do not lower them. Reports are written to `ui/coverage/`.
+thresholds when coverage rises; do not lower them. Reports are written to `ui/coverage/`. When running
+a subset of tests (e.g. `npx vitest run src/pages/Chains.test.tsx`) pass `--coverage.enabled=false`,
+otherwise the thresholds fail on the partial run.
 
 ### Story rules
 
