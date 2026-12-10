@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { FleetPage } from './Fleet'
@@ -23,7 +23,9 @@ describe('Fleet page with history not configured (#754)', () => {
     const user = userEvent.setup()
     render(<MemoryRouter><FleetPage /></MemoryRouter>)
     await user.click(screen.getByRole('heading', { level: 3, name: 'galahad' }))
-    expect(await screen.findByRole('dialog', { name: 'galahad details' })).toBeInTheDocument()
+    const dialog = await screen.findByRole('dialog', { name: 'galahad details' })
+    expect(within(dialog).getByRole('heading', { level: 2, name: 'galahad' })).toBeInTheDocument()
+    expect(within(dialog).getByRole('link', { name: /Chat/ })).toHaveAttribute('href', '/chat?knight=galahad')
     await waitFor(() => expect((fetch as ReturnType<typeof vi.fn>).mock.calls.some((c) => c[0] === '/api/history')).toBe(true))
     expect(screen.queryByText('Trends')).toBeNull()
     expect(screen.queryByText('Task duration')).toBeNull()

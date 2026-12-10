@@ -6,6 +6,7 @@ import { DashboardPage } from './Dashboard'
 import { useFleet } from '../hooks/useFleet'
 import { apiGet, apiGetWithTotal, ApiError } from '../lib/api'
 import { useWebSocket } from '../hooks/useWebSocket'
+import { statValue } from '../test/stat'
 
 // Mock the hooks
 vi.mock('../hooks/useFleet', () => ({
@@ -117,31 +118,10 @@ describe('DashboardPage', () => {
     vi.clearAllMocks()
   })
 
-  it('renders the dashboard title', () => {
-    renderDashboard()
-    expect(screen.getByText('Command Center')).toBeInTheDocument()
-  })
-
-  it('displays fleet status section', async () => {
-    renderDashboard()
-    await waitFor(() => {
-      expect(screen.getByText(/Fleet Status/i)).toBeInTheDocument()
-    })
-  })
-
   it('shows online knight count', async () => {
     renderDashboard()
     await waitFor(() => {
       expect(screen.getByText('2/2')).toBeInTheDocument() // 2 of 2 knights online
-    })
-  })
-
-  it('displays cost panel toggle', async () => {
-    renderDashboard()
-    await waitFor(() => {
-      // Look for cost-related text
-      const costElements = screen.queryAllByText(/cost/i)
-      expect(costElements.length).toBeGreaterThan(0)
     })
   })
 
@@ -195,26 +175,12 @@ describe('DashboardPage', () => {
     })
   })
 
-  it('displays activity feed section', async () => {
+  it('shows the connection state in the header', () => {
     renderDashboard()
-    await waitFor(() => {
-      expect(screen.getByText(/Recent Activity/i)).toBeInTheDocument()
-    })
-  })
-
-  it('shows recent chains section', async () => {
+    expect(screen.getByText(/Fleet status at a glance/)).toHaveTextContent('🟢 Live')
+    vi.mocked(useWebSocket).mockReturnValue({ events: [], connected: false } as unknown as ReturnType<typeof useWebSocket>)
     renderDashboard()
-    await waitFor(() => {
-      expect(screen.getByRole('heading', { name: /Chains/i })).toBeInTheDocument()
-    })
-  })
-
-  it('displays WebSocket connection status', async () => {
-    renderDashboard()
-    await waitFor(() => {
-      // Connected status indicator in the header
-      expect(screen.queryAllByText(/live/i).length).toBeGreaterThan(0)
-    })
+    expect(screen.getAllByText(/Fleet status at a glance/).at(-1)).toHaveTextContent('🔴 Disconnected')
   })
 
   it('renders fleet link', () => {
@@ -650,5 +616,61 @@ describe('DashboardPage chains load error', () => {
     renderDashboard()
     expect(await screen.findByText(/Failed to load chains: gateway down/)).toBeInTheDocument()
     expect(screen.queryByText('No chains configured')).not.toBeInTheDocument()
+  })
+})
+
+describe('DashboardPage figures', () => {
+  const result = (i: number, knight: string, cost: number, success = true) => ({
+    type: 'result' as const, subject: `fleet.results.t${i}`, timestamp: `2026-01-01T00:00:${String(i).padStart(2, '0')}Z`,
+    data: { knight, cost, success, task_id: `t${i}` },
+  })
+  const task = (i: number) => ({
+    type: 'task' as const, subject: `fleet.tasks.t${i}`, timestamp: `2026-01-01T01:00:${String(i).padStart(2, '0')}Z`,
+    data: { task_id: `t${i}` },
+  })
+  const panel = (heading: RegExp) => screen.getByRole('heading', { name: heading }).closest('div.rounded-xl') as HTMLElement
+  const setEvents = (events: unknown[]) =>
+    vi.mocked(useWebSocket).mockReturnValue({ events, connected: true } as unknown as ReturnType<typeof useWebSocket>)
+
+  it('counts Running and StepRunning chains as active, and no other phase', async () => {
+    vi.mocked(apiGetWithTotal).mockImplementation((async () => ({
+      items: [
+        { name: 'c1', phase: 'Running', steps: [] }, { name: 'c2', phase: 'StepRunning', steps: [] },
+        { name: 'c3', phase: 'StepRunning', steps: [] }, { name: 'c4', phase: 'Succeeded', steps: [] },
+        { name: 'c5', phase: 'Failed', steps: [] }, { name: 'c6', phase: 'Pending', steps: [] },
+      ],
+      total: null,
+    })) as never)
+    renderDashboard()
+    await screen.findByText('c6')
+    expect(statValue('Active Chains')).toBe('3')
+  })
+
+  it('counts dispatched tasks, completed results and failures separately', () => {
+    setEvents([task(1), task(2), task(3), task(4), result(5, 'a', 1), result(6, 'b', 1, false), result(7, 'c', 1)])
+    renderDashboard()
+    expect(statValue('Tasks Dispatched')).toBe('4')
+    expect(statValue('Completed')).toBe('3')
+    expect(statValue('Failures')).toBe('1')
+  })
+
+  it('shows the 10 newest events in the activity feed', () => {
+    setEvents(Array.from({ length: 12 }, (_, i) => result(i, `knight${String(i).padStart(2, '0')}`, 0)))
+    renderDashboard()
+    const feed = panel(/Recent Activity/)
+    expect(within(feed).getByText('knight00')).toBeInTheDocument()
+    expect(within(feed).getByText('knight09')).toBeInTheDocument()
+    expect(within(feed).queryByText('knight10')).toBeNull()
+    expect(within(feed).queryByText('knight11')).toBeNull()
+  })
+
+  it('lists the five costliest knights, most expensive first', () => {
+    setEvents(Array.from({ length: 7 }, (_, i) => result(i, `knight${i}`, (i + 1) * 10)))
+    renderDashboard()
+    const rows = within(panel(/Cost by Knight/)).getAllByText(/knight\d/).map((e) => e.textContent?.replace(/^\S+\s/, '').trim())
+    expect(rows).toEqual(['knight6', 'knight5', 'knight4', 'knight3', 'knight2'])
+    expect(within(panel(/Cost by Knight/)).getByText('$70.00')).toBeInTheDocument()
+    expect(within(panel(/Cost by Knight/)).getByText('$30.00')).toBeInTheDocument()
+    expect(within(panel(/Cost by Knight/)).queryByText('$20.00')).toBeNull()
   })
 })

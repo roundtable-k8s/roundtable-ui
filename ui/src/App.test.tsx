@@ -37,6 +37,27 @@ vi.mock('./pages/Chat', () => ({ ChatPage: () => <h2>Chat stub</h2> }))
 vi.mock('./pages/Dispatch', () => ({ DispatchPage: () => <h2>Dispatch stub</h2> }))
 vi.mock('./pages/ScheduleDetail', () => ({ ScheduleDetailPage: () => <h2>Schedule detail stub</h2> }))
 
+vi.mock('./pages/Tasks', () => ({ TasksPage: () => <h2>TasksPage stub</h2> }))
+vi.mock('./pages/Briefings', () => ({ BriefingsPage: () => <h2>BriefingsPage stub</h2> }))
+vi.mock('./pages/Live', () => ({ LivePage: () => <h2>LivePage stub</h2> }))
+vi.mock('./pages/Triggers', () => ({ TriggersPage: () => <h2>TriggersPage stub</h2>, TriggerDetailPage: () => <h2>TriggerDetailPage stub</h2> }))
+vi.mock('./pages/Schedules', () => ({ SchedulesPage: () => <h2>SchedulesPage stub</h2> }))
+vi.mock('./pages/ScheduleForm', () => ({ ScheduleFormPage: () => <h2>ScheduleFormPage stub</h2> }))
+vi.mock('./pages/MissionDetail', () => ({ MissionDetailPage: () => <h2>MissionDetailPage stub</h2> }))
+vi.mock('./pages/Chains', () => ({ ChainsPage: () => <h2>ChainsPage stub</h2> }))
+vi.mock('./pages/Sessions', () => ({ SessionsPage: () => <h2>SessionsPage stub</h2> }))
+vi.mock('./pages/Missions', () => ({ MissionsPage: () => <h2>MissionsPage stub</h2> }))
+vi.mock('./pages/CostDashboard', () => ({ CostDashboardPage: () => <h2>CostDashboardPage stub</h2> }))
+vi.mock('./pages/Architecture', () => ({ ArchitecturePage: () => <h2>ArchitecturePage stub</h2> }))
+vi.mock('./pages/Running', () => ({ RunningPage: () => <h2>RunningPage stub</h2> }))
+vi.mock('./pages/History', () => ({ HistoryPage: () => <h2>HistoryPage stub</h2> }))
+vi.mock('./pages/Runs', () => ({ RunsPage: () => <h2>RunsPage stub</h2> }))
+vi.mock('./pages/Overnight', () => ({ OvernightPage: () => <h2>OvernightPage stub</h2> }))
+vi.mock('./pages/Queues', () => ({ QueuesPage: () => <h2>QueuesPage stub</h2> }))
+vi.mock('./pages/FailedTasks', () => ({ FailedTasksPage: () => <h2>FailedTasksPage stub</h2> }))
+vi.mock('./pages/Chat', () => ({ ChatPage: () => <h2>ChatPage stub</h2> }))
+vi.mock('./pages/RoundTables', () => ({ RoundTablesPage: () => <h2>RoundTablesPage stub</h2> }))
+
 function renderAt(path: string) {
   return render(<MemoryRouter initialEntries={[path]}><App /></MemoryRouter>)
 }
@@ -226,6 +247,26 @@ describe('App shell accessibility', { timeout: 15000 }, () => {
   it('does not focus main on first load, even when effects run twice (StrictMode)', () => {
     render(<React.StrictMode><MemoryRouter initialEntries={['/']}><App /></MemoryRouter></React.StrictMode>)
     expect(document.activeElement).not.toBe(document.getElementById('main'))
+  })
+})
+
+describe('routes', () => {
+  const ROUTES: [string, string][] = [
+    ['/', 'Dashboard stub'], ['/fleet', 'Fleet stub'], ['/running', 'RunningPage stub'], ['/runs', 'RunsPage stub'],
+    ['/history', 'HistoryPage stub'], ['/overnight', 'OvernightPage stub'], ['/missions', 'MissionsPage stub'],
+    ['/roundtables', 'RoundTablesPage stub'], ['/chat', 'ChatPage stub'], ['/quests', 'TasksPage stub'],
+    ['/queues', 'QueuesPage stub'], ['/failed', 'FailedTasksPage stub'], ['/flow', 'LivePage stub'],
+    ['/chronicles', 'BriefingsPage stub'], ['/chains', 'ChainsPage stub'], ['/triggers', 'TriggersPage stub'],
+    ['/triggers/ns/t', 'TriggerDetailPage stub'], ['/missions/m1', 'MissionDetailPage stub'],
+    ['/schedules/ns/s', 'Schedule detail stub'], ['/schedules', 'SchedulesPage stub'], ['/schedules/new', 'ScheduleFormPage stub'],
+    ['/schedules/ns/s/edit', 'ScheduleFormPage stub'], ['/costs', 'CostDashboardPage stub'],
+    ['/sessions', 'SessionsPage stub'], ['/architecture', 'ArchitecturePage stub'],
+  ]
+  it.each(ROUTES)('%s shows %s and no other page', async (path, stub) => {
+    renderAt(path)
+    expect(await screen.findByText(stub, {}, { timeout: 4000 })).toBeTruthy()
+    const shown = screen.getAllByText(/ stub$/).map((e) => e.textContent)
+    expect(shown).toEqual([stub])
   })
 })
 

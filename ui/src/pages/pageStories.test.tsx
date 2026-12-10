@@ -3,7 +3,7 @@ import { render, screen, cleanup } from '@testing-library/react'
 import { composeStories, setProjectAnnotations } from '@storybook/react'
 import * as previewModule from '../../.storybook/preview'
 import { takeUnstubbedRequests } from '../test/storyFetch'
-import { PAGE_NOW, LONG_NAME } from '../test/fixtures/pageApi'
+import { PAGE_NOW } from '../test/fixtures/pageApi'
 import * as Chains from './Chains.stories'
 import * as Missions from './Missions.stories'
 import * as MissionDetail from './MissionDetail.stories'
@@ -98,8 +98,4 @@ it('the story clock is restored when a page story unmounts', () => {
   expect(Date.now()).toBe(PAGE_NOW)
   unmount()
   expect(Date.now()).not.toBe(PAGE_NOW)
-})
-
-it('the fixture fleet has a long knight name', () => {
-  expect(LONG_NAME.length).toBeGreaterThan(40)
 })
