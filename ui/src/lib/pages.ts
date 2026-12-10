@@ -1,5 +1,5 @@
 import type { ComponentType } from 'react'
-import { Shield, Scroll, GitGraph, BookOpen, Link2, TreePine, LayoutDashboard, Target, DollarSign, Crown, Network, Activity, Inbox, Skull, MessageSquare, Zap, CalendarClock, History } from 'lucide-react'
+import { Shield, Scroll, GitGraph, BookOpen, Link2, TreePine, LayoutDashboard, Target, DollarSign, Crown, Network, Activity, Inbox, Skull, MessageSquare, CalendarClock, History } from 'lucide-react'
 
 export type SidebarGroup = 'Overview' | 'Knights' | 'Activity' | 'Automation'
 
@@ -16,6 +16,8 @@ export interface PageDef {
   group?: SidebarGroup
   /** Tabs of the page, selected with `?tab=`; each can name itself in titles and the palette. */
   tabs?: PageTab[]
+  /** Extra path prefixes that belong to this page: they highlight it in the sidebar and take its title. */
+  owns?: string[]
 }
 
 /** Every page of the app. The sidebar, the tab title and the command palette all read this list. */
@@ -34,8 +36,7 @@ export const PAGES: PageDef[] = [
   { path: '/history', icon: History, label: 'History', group: 'Activity', tabs: [{ id: 'runs', label: 'Runs' }, { id: 'overnight', label: 'Overnight' }] },
   { path: '/failed', icon: Skull, label: 'Failed & lost', group: 'Activity' },
   { path: '/chains', icon: Link2, label: 'Chains', group: 'Automation' },
-  { path: '/schedules', icon: CalendarClock, label: 'Schedules', group: 'Automation' },
-  { path: '/triggers', icon: Zap, label: 'Triggers', group: 'Automation' },
+  { path: '/schedules', icon: CalendarClock, label: 'Schedules', group: 'Automation', owns: ['/triggers'], tabs: [{ id: 'schedules', label: 'Schedules' }, { id: 'triggers', label: 'All triggers' }] },
   { path: '/missions', icon: Target, label: 'Missions', group: 'Automation' },
   { path: '/roundtables', icon: Crown, label: 'Round Tables', group: 'Automation' },
 ]
@@ -44,11 +45,19 @@ export function isActivePath(pathname: string, path: string): boolean {
   return path === '/' ? pathname === '/' : pathname === path || pathname.startsWith(path + '/')
 }
 
+/** True when `pathname` is the page's own path or one of its `owns` prefixes. */
+export function pageActive(page: PageDef, pathname: string): boolean {
+  return isActivePath(pathname, page.path) || (page.owns ?? []).some(p => isActivePath(pathname, p))
+}
+
 /** The page a pathname belongs to; the longest matching path wins. */
 export function findPage(pages: PageDef[], pathname: string): PageDef | undefined {
   let best: PageDef | undefined
+  let bestLen = -1
   for (const p of pages) {
-    if (isActivePath(pathname, p.path) && (!best || p.path.length > best.path.length)) best = p
+    for (const path of [p.path, ...(p.owns ?? [])]) {
+      if (isActivePath(pathname, path) && path.length > bestLen) { best = p; bestLen = path.length }
+    }
   }
   return best
 }

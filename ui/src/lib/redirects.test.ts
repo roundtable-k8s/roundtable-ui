@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { redirectTarget } from './redirects'
+import { redirectTarget, REDIRECTS } from './redirects'
 
 const map = { '/old': '/new', '/runs': '/history?tab=runs' }
 
@@ -16,5 +16,14 @@ describe('redirectTarget', () => {
   })
   it('adds nothing without a query', () => {
     expect(redirectTarget('/old', '', '', map)).toBe('/new')
+  })
+})
+
+describe('REDIRECTS', () => {
+  it('sends /triggers to the Schedules triggers tab, keeping ?table=', () => {
+    expect(redirectTarget('/triggers', '?table=x', '', REDIRECTS)).toBe('/schedules?tab=triggers&table=x')
+  })
+  it('does not move trigger detail routes', () => {
+    expect(redirectTarget('/triggers/ns/name', '', '', REDIRECTS)).toBeNull()
   })
 })

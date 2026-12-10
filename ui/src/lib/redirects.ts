@@ -3,6 +3,7 @@
  * `?table=` and every other parameter survive. 
  */
 export const REDIRECTS: Record<string, string> = {
+  '/triggers': '/schedules?tab=triggers',
   '/runs': '/history?tab=runs',
   '/overnight': '/history?tab=overnight',
 }

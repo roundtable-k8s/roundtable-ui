@@ -18,7 +18,6 @@ const FleetPage = lazy(() => import('./pages/Fleet').then(m => ({ default: m.Fle
 const TasksPage = lazy(() => import('./pages/Tasks').then(m => ({ default: m.TasksPage })))
 const BriefingsPage = lazy(() => import('./pages/Briefings').then(m => ({ default: m.BriefingsPage })))
 const LivePage = lazy(() => import('./pages/Live').then(m => ({ default: m.LivePage })))
-const TriggersPage = lazy(() => import('./pages/Triggers').then(m => ({ default: m.TriggersPage })))
 const SchedulesPage = lazy(() => import('./pages/Schedules').then(m => ({ default: m.SchedulesPage })))
 const ScheduleFormPage = lazy(() => import('./pages/ScheduleForm').then(m => ({ default: m.ScheduleFormPage })))
 const TriggerDetailPage = lazy(() => import('./pages/Triggers').then(m => ({ default: m.TriggerDetailPage })))
@@ -33,7 +32,7 @@ const ArchitecturePage = lazy(() => import('./pages/Architecture').then(m => ({ 
 const RunningPage = lazy(() => import('./pages/Running').then(m => ({ default: m.RunningPage })))
 const HistoryPage = lazy(() => import('./pages/History').then(m => ({ default: m.HistoryPage })))
 import { withTable } from './lib/tables'
-import { PAGES, SIDEBAR_GROUPS, findPage, groupPages, isActivePath, pageTitle, paletteEntries } from './lib/pages'
+import { PAGES, SIDEBAR_GROUPS, findPage, groupPages, pageActive, pageTitle, paletteEntries } from './lib/pages'
 import { redirectTarget } from './lib/redirects'
 const QueuesPage = lazy(() => import('./pages/Queues').then(m => ({ default: m.QueuesPage })))
 const FailedTasksPage = lazy(() => import('./pages/FailedTasks').then(m => ({ default: m.FailedTasksPage })))
@@ -170,8 +169,9 @@ export default function App() {
           {SIDEBAR_GROUPS.map(group => (
             <div key={group} role="group" aria-labelledby={`nav-group-${group}`} className="space-y-1">
               <h2 id={`nav-group-${group}`} className="px-4 pb-1 text-xs font-semibold uppercase tracking-wider text-gray-400">{group}</h2>
-              {groupPages(PAGES, group).map(({ path, icon: Icon, label }) => {
-                const active = isActivePath(location.pathname, path)
+              {groupPages(PAGES, group).map((page) => {
+                const { path, icon: Icon, label } = page
+                const active = pageActive(page, location.pathname)
                 return (
                   <Link
                     key={path}
@@ -236,7 +236,6 @@ export default function App() {
             <Route path="/flow" element={<LivePage />} />
             <Route path="/chronicles" element={<BriefingsPage />} />
             <Route path="/chains" element={<ChainsPage />} />
-            <Route path="/triggers" element={<TriggersPage />} />
             <Route path="/triggers/:namespace/:name" element={<TriggerDetailPage />} />
             <Route path="/missions/:name" element={<MissionDetailPage />} />
             <Route path="/schedules/:namespace/:name" element={<ScheduleDetailPage />} />
