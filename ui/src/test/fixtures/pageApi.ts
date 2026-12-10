@@ -126,13 +126,15 @@ export function pageDeadLetters(): DeadLetter[] {
 }
 
 export function pageSchedules(): Schedule[] {
-  return [
+  // The gateway always sends the concurrency policy and a description (OpenAPI ScheduleView, #799).
+  const gateway = (s: Schedule): Schedule => ({ description: s.cron, concurrency: { policy: 'Allow', maxActive: 0 }, ...s })
+  return ([
     { name: 'nightly-security-brief', namespace: 'roundtable', table: 'personal', cron: '0 4 * * *', timeZone: 'UTC', description: 'At 04:00 every day', target: { kind: 'chain', summary: 'chain nightly-security-brief', chain: 'nightly-security-brief' }, suspended: false, nextRunAt: ago(-19 * 3600), lastRunAt: ago(5 * 3600), lastResult: { time: ago(5 * 3600), outcome: 'succeeded', run: 'nightly-security-brief-x7k2' }, managedBy: 'git' },
     { name: 'deploy-roundtable-ui', namespace: 'roundtable-work', table: 'work', cron: '0 7 * * *', timeZone: 'Europe/London', description: 'At 07:00 every day', target: { kind: 'chain', summary: 'chain deploy-roundtable-ui', chain: 'deploy-roundtable-ui' }, suspended: false, nextRunAt: ago(-22 * 3600), lastRunAt: ago(2 * 3600), lastResult: { time: ago(2 * 3600), outcome: 'failed', run: 'deploy-roundtable-ui-p9q1' }, managedBy: 'api' },
     { name: 'research-digest', namespace: 'roundtable', table: 'personal', cron: '30 8 * * 1-5', timeZone: 'UTC', target: { kind: 'knight', summary: `knight ${LONG_NAME}`, knight: LONG_NAME }, suspended: true, suspendedBy: 'spec', managedBy: 'other' },
     { name: 'weekly-dependency-audit', namespace: 'roundtable', table: 'personal', cron: '0 6 * * 1', timeZone: 'UTC', description: 'At 06:00 on Monday', target: { kind: 'chain', summary: 'chain weekly-dependency-audit', chain: 'weekly-dependency-audit' }, suspended: false, nextRunAt: ago(-3 * 86400), lastRunAt: ago(4 * 86400), lastResult: { time: ago(4 * 86400), outcome: 'lost' }, managedBy: 'git' },
     { name: 'stale-branch-sweep', namespace: 'roundtable', table: 'personal', cron: '0 3 * * *', timeZone: 'UTC', description: 'At 03:00 every day', target: { kind: 'knight', summary: 'knight galahad', knight: 'galahad' }, suspended: false, nextRunAt: ago(-18 * 3600), lastRunAt: ago(6 * 3600), lastResult: { time: ago(6 * 3600), outcome: 'skipped', skipReason: 'Forbid: a run was still active' }, managedBy: 'git' },
-  ]
+  ] as Schedule[]).map(gateway)
 }
 
 export function pageMissions(): Mission[] {
@@ -298,12 +300,12 @@ export function pageQueueHistory(): KnightQueueHistory[] {
 }
 
 export function pageGatewayRuns(): GatewayRun[] {
-  return [
+  return ([
     { run: 'pr-pipeline', chain: 'pr-pipeline', namespace: 'roundtable-work', phase: 'Running', source: 'trigger', ageSeconds: 1800, runningSeconds: 1800, traceId: 'a'.repeat(32), caller: 'pr-opened', issue: { repo: 'roundtable-k8s/roundtable-ui', number: 742 } },
     { run: 'nightly-security-brief-x7k2', chain: 'nightly-security-brief', namespace: 'roundtable', phase: 'Succeeded', source: 'trigger', ageSeconds: 5 * 3600, caller: 'nightly-security-brief' },
     { run: 'deploy-roundtable-ui', chain: 'deploy-roundtable-ui', namespace: 'roundtable-work', phase: 'Failed', source: 'gateway', ageSeconds: 7200, caller: LONG_NAME },
     { run: 'pickup-roundtable-ui-731', chain: 'pr-pipeline', namespace: 'roundtable-work', phase: 'Pending', source: 'pickup', ageSeconds: 40, issue: { repo: 'roundtable-k8s/roundtable-ui', number: 731 } },
-  ]
+  ]).map((r) => ({ done: r.phase === 'Succeeded' || r.phase === 'Failed', createdAt: ago(r.ageSeconds ?? 0), ...r }))
 }
 
 /** Detail endpoints of every fixture mission and schedule, plus the list pages' extra endpoints. */

@@ -1,0 +1,5118 @@
+{
+  "components": {
+    "responses": {
+      "Error400": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        },
+        "description": "Invalid request."
+      },
+      "Error401": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        },
+        "description": "Missing or wrong bearer token."
+      },
+      "Error403": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        },
+        "description": "The caller may not target that namespace or resource."
+      },
+      "Error404": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        },
+        "description": "Not found."
+      },
+      "Error409": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ConflictError"
+            }
+          }
+        },
+        "description": "Conflict with the resource's current state."
+      },
+      "Error422": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        },
+        "description": "The request is well-formed but cannot be processed."
+      },
+      "Error429": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        },
+        "description": "Too many in-flight invocations (or webhook rate limit; see Retry-After)."
+      },
+      "Error500": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        },
+        "description": "Unexpected server error."
+      },
+      "Error503": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        },
+        "description": "A dependency (NATS, the Kubernetes API) is unavailable."
+      }
+    },
+    "schemas": {
+      "CancelRunRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "reason": {
+            "description": "Recorded on the cancelled steps and the run's Cancelled condition.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ChainInfo": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "description": "",
+            "type": "string"
+          },
+          "name": {
+            "description": "",
+            "type": "string"
+          },
+          "namespace": {
+            "description": "",
+            "type": "string"
+          },
+          "steps": {
+            "description": "",
+            "type": "integer"
+          },
+          "timeoutSeconds": {
+            "description": "",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "namespace",
+          "steps"
+        ],
+        "type": "object"
+      },
+      "ConflictError": {
+        "additionalProperties": false,
+        "properties": {
+          "error": {
+            "description": "What went wrong.",
+            "type": "string"
+          },
+          "state": {
+            "description": "The resource's current state.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "error"
+        ],
+        "type": "object"
+      },
+      "DeadLetter": {
+        "additionalProperties": false,
+        "properties": {
+          "attempt": {
+            "description": "",
+            "type": "integer"
+          },
+          "chainName": {
+            "description": "",
+            "type": "string"
+          },
+          "deadLetteredAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "error": {
+            "description": "",
+            "type": "string"
+          },
+          "knight": {
+            "description": "",
+            "type": "string"
+          },
+          "reason": {
+            "description": "lost, failed, timeout, usage_limited or refused.",
+            "type": "string"
+          },
+          "retriedAs": {
+            "description": "",
+            "type": "string"
+          },
+          "retryOf": {
+            "description": "",
+            "type": "string"
+          },
+          "runId": {
+            "description": "",
+            "type": "string"
+          },
+          "state": {
+            "description": "open, retried or resolved.",
+            "type": "string"
+          },
+          "stepName": {
+            "description": "",
+            "type": "string"
+          },
+          "table": {
+            "description": "RoundTable of the entry.",
+            "type": "string"
+          },
+          "task": {
+            "description": "The original task payload.",
+            "type": "object"
+          },
+          "taskId": {
+            "description": "",
+            "type": "string"
+          },
+          "traceId": {
+            "description": "Trace ID (32 hex) of the original task, when it carried a valid traceparent.",
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "taskId",
+          "knight",
+          "state",
+          "reason",
+          "attempt",
+          "updatedAt"
+        ],
+        "type": "object"
+      },
+      "Error": {
+        "additionalProperties": false,
+        "properties": {
+          "error": {
+            "description": "What went wrong.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "error"
+        ],
+        "type": "object"
+      },
+      "FireRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "scheduledTime": {
+            "description": "The schedule time this firing is for; omitted: now. Truncated to the minute.",
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "FireResult": {
+        "additionalProperties": false,
+        "properties": {
+          "duplicate": {
+            "description": "JetStream dropped the firing as a repeat of one for the same scheduled time.",
+            "type": "boolean"
+          },
+          "key": {
+            "description": "Firing key: the scheduled time, RFC 3339 in UTC.",
+            "type": "string"
+          },
+          "scheduledTime": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "seq": {
+            "description": "Stream sequence of the firing.",
+            "type": "integer"
+          },
+          "stream": {
+            "description": "JetStream stream.",
+            "type": "string"
+          },
+          "subject": {
+            "description": "NATS subject the firing was published on.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "subject",
+          "stream",
+          "seq",
+          "key",
+          "scheduledTime"
+        ],
+        "type": "object"
+      },
+      "HookResult": {
+        "additionalProperties": false,
+        "properties": {
+          "duplicate": {
+            "description": "JetStream dropped the delivery as a repeat of an earlier one.",
+            "type": "boolean"
+          },
+          "seq": {
+            "description": "Stream sequence of the delivery.",
+            "type": "integer"
+          },
+          "stream": {
+            "description": "JetStream stream.",
+            "type": "string"
+          },
+          "subject": {
+            "description": "NATS subject the delivery was published on.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "subject",
+          "stream",
+          "seq"
+        ],
+        "type": "object"
+      },
+      "InvokeRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "model": {
+            "description": "Model ID or RoundTable alias for this task only; omit to use the knight's model.",
+            "type": "string"
+          },
+          "namespace": {
+            "description": "Namespace of the knight; omit for the default.",
+            "type": "string"
+          },
+          "runId": {
+            "description": "runId of an earlier invocation to continue that conversation; omit to start a new one.",
+            "type": "string"
+          },
+          "task": {
+            "description": "The prompt to send to the knight.",
+            "type": "string"
+          },
+          "timeoutSeconds": {
+            "description": "Seconds to wait for the result before returning a pending task (0 = do not wait).",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "task"
+        ],
+        "type": "object"
+      },
+      "KnightDetail": {
+        "additionalProperties": false,
+        "properties": {
+          "availability": {
+            "description": "ready; asleep (scaled to zero, a task wakes it); suspended (spec.suspend); notReady.",
+            "enum": [
+              "ready",
+              "asleep",
+              "suspended",
+              "notReady"
+            ],
+            "type": "string"
+          },
+          "card": {
+            "description": "The agent card (docs/agent-cards.md); null when the knight has none.",
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "description": {
+            "description": "From the knight's agent card; omitted without a card.",
+            "type": "string"
+          },
+          "domain": {
+            "description": "",
+            "type": "string"
+          },
+          "model": {
+            "description": "",
+            "type": "string"
+          },
+          "name": {
+            "description": "",
+            "type": "string"
+          },
+          "namespace": {
+            "description": "",
+            "type": "string"
+          },
+          "phase": {
+            "description": "",
+            "type": "string"
+          },
+          "ready": {
+            "description": "",
+            "type": "boolean"
+          },
+          "roundTable": {
+            "description": "",
+            "type": "string"
+          },
+          "runtime": {
+            "description": "",
+            "type": "string"
+          },
+          "skills": {
+            "description": "Skill ids from the knight's agent card.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "suspended": {
+            "description": "Deprecated: use availability. True only for spec.suspend.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "namespace",
+          "domain",
+          "ready",
+          "card"
+        ],
+        "type": "object"
+      },
+      "KnightInfo": {
+        "additionalProperties": false,
+        "properties": {
+          "availability": {
+            "description": "ready; asleep (scaled to zero, a task wakes it); suspended (spec.suspend); notReady.",
+            "enum": [
+              "ready",
+              "asleep",
+              "suspended",
+              "notReady"
+            ],
+            "type": "string"
+          },
+          "description": {
+            "description": "From the knight's agent card; omitted without a card.",
+            "type": "string"
+          },
+          "domain": {
+            "description": "",
+            "type": "string"
+          },
+          "model": {
+            "description": "",
+            "type": "string"
+          },
+          "name": {
+            "description": "",
+            "type": "string"
+          },
+          "namespace": {
+            "description": "",
+            "type": "string"
+          },
+          "phase": {
+            "description": "",
+            "type": "string"
+          },
+          "queue": {
+            "additionalProperties": false,
+            "properties": {
+              "inFlight": {
+                "description": "Tasks delivered to the knight and not yet acknowledged.",
+                "type": "integer"
+              },
+              "pending": {
+                "description": "Tasks queued for the knight.",
+                "type": "integer"
+              }
+            },
+            "required": [
+              "pending",
+              "inFlight"
+            ],
+            "type": "object"
+          },
+          "ready": {
+            "description": "",
+            "type": "boolean"
+          },
+          "roundTable": {
+            "description": "",
+            "type": "string"
+          },
+          "runtime": {
+            "description": "",
+            "type": "string"
+          },
+          "skills": {
+            "description": "Skill ids from the knight's agent card.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "suspended": {
+            "description": "Deprecated: use availability. True only for spec.suspend.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "namespace",
+          "domain",
+          "ready"
+        ],
+        "type": "object"
+      },
+      "KnightSnapshots": {
+        "additionalProperties": false,
+        "properties": {
+          "condition": {
+            "additionalProperties": false,
+            "properties": {
+              "message": {
+                "description": "",
+                "type": "string"
+              },
+              "reason": {
+                "description": "",
+                "type": "string"
+              },
+              "status": {
+                "description": "True or False.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "status",
+              "reason"
+            ],
+            "type": "object"
+          },
+          "knight": {
+            "description": "",
+            "type": "string"
+          },
+          "lastSnapshotRequest": {
+            "description": "Last handled value of the ai.roundtable.io/snapshot annotation.",
+            "type": "string"
+          },
+          "namespace": {
+            "description": "",
+            "type": "string"
+          },
+          "snapshots": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "createdAt": {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                "name": {
+                  "description": "VolumeSnapshot name.",
+                  "type": "string"
+                },
+                "readyToUse": {
+                  "description": "",
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "name",
+                "readyToUse"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "knight",
+          "namespace",
+          "snapshots"
+        ],
+        "type": "object"
+      },
+      "Mission": {
+        "additionalProperties": false,
+        "properties": {
+          "chains": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "chain": {
+                  "description": "",
+                  "type": "string"
+                },
+                "name": {
+                  "description": "",
+                  "type": "string"
+                },
+                "phase": {
+                  "description": "",
+                  "type": "string"
+                },
+                "steps": {
+                  "items": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "name": {
+                        "description": "",
+                        "type": "string"
+                      },
+                      "phase": {
+                        "description": "",
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "name"
+                    ],
+                    "type": "object"
+                  },
+                  "type": "array"
+                }
+              },
+              "required": [
+                "name"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "completedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "conditions": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "lastTransitionTime": {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                "message": {
+                  "description": "",
+                  "type": "string"
+                },
+                "reason": {
+                  "description": "",
+                  "type": "string"
+                },
+                "status": {
+                  "description": "",
+                  "type": "string"
+                },
+                "type": {
+                  "description": "",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "type",
+                "status",
+                "lastTransitionTime"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "createdByGateway": {
+            "description": "",
+            "type": "boolean"
+          },
+          "done": {
+            "description": "",
+            "type": "boolean"
+          },
+          "expiresAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "knights": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "ephemeral": {
+                  "description": "",
+                  "type": "boolean"
+                },
+                "name": {
+                  "description": "",
+                  "type": "string"
+                },
+                "ready": {
+                  "description": "",
+                  "type": "boolean"
+                },
+                "tasksCompleted": {
+                  "description": "",
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "name",
+                "ready",
+                "tasksCompleted",
+                "ephemeral"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "name": {
+            "description": "",
+            "type": "string"
+          },
+          "namespace": {
+            "description": "",
+            "type": "string"
+          },
+          "phase": {
+            "description": "",
+            "type": "string"
+          },
+          "planning": {
+            "additionalProperties": false,
+            "properties": {
+              "chainsGenerated": {
+                "description": "",
+                "type": "integer"
+              },
+              "completedAt": {
+                "format": "date-time",
+                "type": "string"
+              },
+              "error": {
+                "description": "",
+                "type": "string"
+              },
+              "knightsGenerated": {
+                "description": "",
+                "type": "integer"
+              },
+              "rawOutput": {
+                "description": "",
+                "type": "string"
+              },
+              "rawOutputTruncated": {
+                "description": "",
+                "type": "boolean"
+              },
+              "skillsGenerated": {
+                "description": "",
+                "type": "integer"
+              }
+            },
+            "type": "object"
+          },
+          "result": {
+            "description": "",
+            "type": "string"
+          },
+          "startedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "totalCost": {
+            "description": "",
+            "type": "string"
+          },
+          "traceId": {
+            "description": "Trace ID (32 hex) from status.traceID of the Mission; omitted when empty or invalid.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "namespace",
+          "phase",
+          "done",
+          "createdByGateway",
+          "createdAt"
+        ],
+        "type": "object"
+      },
+      "PRRef": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "description": "",
+            "type": "string"
+          },
+          "number": {
+            "description": "",
+            "type": "integer"
+          },
+          "repo": {
+            "description": "",
+            "type": "string"
+          },
+          "url": {
+            "description": "",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "RerunRunRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "input": {
+            "description": "Replaces the finished run's input: a JSON string is used as is, any other JSON value as its JSON text. Omit to reuse it."
+          },
+          "waitSeconds": {
+            "description": "Wait for the new run to finish (capped by the gateway). 0 returns once the run is created.",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "RetryRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "force": {
+            "description": "Retry a chain step on its own anyway (the chain does not continue).",
+            "type": "boolean"
+          },
+          "namespace": {
+            "description": "Namespace of the knight; omit for the default.",
+            "type": "string"
+          },
+          "table": {
+            "description": "RoundTable of the entry; only needed if the taskId is dead-lettered in several.",
+            "type": "string"
+          },
+          "taskId": {
+            "description": "Ignored: the path's taskId is used.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "RetryResult": {
+        "additionalProperties": false,
+        "properties": {
+          "attempt": {
+            "description": "",
+            "type": "integer"
+          },
+          "knight": {
+            "description": "",
+            "type": "string"
+          },
+          "retryOf": {
+            "description": "The dead-lettered task.",
+            "type": "string"
+          },
+          "taskId": {
+            "description": "The new task.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "taskId",
+          "retryOf",
+          "attempt",
+          "knight"
+        ],
+        "type": "object"
+      },
+      "Run": {
+        "additionalProperties": false,
+        "properties": {
+          "ageSeconds": {
+            "description": "Seconds since the run was created.",
+            "type": "integer"
+          },
+          "chain": {
+            "description": "",
+            "type": "string"
+          },
+          "completedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "done": {
+            "description": "",
+            "type": "boolean"
+          },
+          "issue": {
+            "additionalProperties": false,
+            "description": "Set on runs that carry the pickup repo/issue annotations, whatever their source: pickup runs and GitHub-source Trigger runs.",
+            "properties": {
+              "number": {
+                "type": "integer"
+              },
+              "repo": {
+                "description": "owner/name",
+                "type": "string"
+              }
+            },
+            "required": [
+              "repo",
+              "number"
+            ],
+            "type": "object"
+          },
+          "namespace": {
+            "description": "",
+            "type": "string"
+          },
+          "output": {
+            "description": "",
+            "type": "string"
+          },
+          "outputTruncated": {
+            "description": "",
+            "type": "boolean"
+          },
+          "phase": {
+            "description": "",
+            "type": "string"
+          },
+          "rerunOf": {
+            "description": "The run this run re-ran; omitted unless started by a rerun.",
+            "type": "string"
+          },
+          "run": {
+            "description": "Name of the run copy.",
+            "type": "string"
+          },
+          "runId": {
+            "description": "",
+            "type": "string"
+          },
+          "runningSeconds": {
+            "description": "Seconds since the run started, while Running.",
+            "type": "integer"
+          },
+          "source": {
+            "description": "What started the run: gateway, trigger or pickup.",
+            "type": "string"
+          },
+          "startedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "steps": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "error": {
+                  "description": "",
+                  "type": "string"
+                },
+                "name": {
+                  "description": "",
+                  "type": "string"
+                },
+                "output": {
+                  "description": "",
+                  "type": "string"
+                },
+                "outputTruncated": {
+                  "description": "",
+                  "type": "boolean"
+                },
+                "phase": {
+                  "description": "",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "name"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "traceId": {
+            "description": "Trace ID (32 hex) from status.traceID of the run's Chain; omitted when empty or invalid.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "run",
+          "chain",
+          "namespace",
+          "phase",
+          "done",
+          "createdAt"
+        ],
+        "type": "object"
+      },
+      "RunChainRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "input": {
+            "description": "The run's input: a JSON string is used as is, any other JSON value as its JSON text. Omit to keep the Chain's own input."
+          },
+          "namespace": {
+            "description": "Namespace of the Chain; omit for the default.",
+            "type": "string"
+          },
+          "waitSeconds": {
+            "description": "Wait for the run to finish (capped by the gateway). 0 returns once the run is created.",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "ScheduleNextRuns": {
+        "additionalProperties": false,
+        "properties": {
+          "cron": {
+            "description": "",
+            "type": "string"
+          },
+          "name": {
+            "description": "Schedule name (omitted by the preview).",
+            "type": "string"
+          },
+          "namespace": {
+            "description": "Schedule namespace (omitted by the preview).",
+            "type": "string"
+          },
+          "suspended": {
+            "description": "The schedule is suspended; it still answers.",
+            "type": "boolean"
+          },
+          "timeZone": {
+            "description": "IANA zone the cron is evaluated in.",
+            "type": "string"
+          },
+          "times": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "local": {
+                  "description": "The same instant in the time zone, RFC 3339.",
+                  "type": "string"
+                },
+                "time": {
+                  "description": "The tick in UTC.",
+                  "format": "date-time",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "time",
+                "local"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "cron",
+          "timeZone",
+          "times"
+        ],
+        "type": "object"
+      },
+      "ScheduleRecord": {
+        "additionalProperties": false,
+        "properties": {
+          "caller": {
+            "description": "",
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "managedBy": {
+            "description": "git, api or other.",
+            "type": "string"
+          },
+          "name": {
+            "description": "",
+            "type": "string"
+          },
+          "namespace": {
+            "description": "",
+            "type": "string"
+          },
+          "spec": {
+            "$ref": "#/components/schemas/ScheduleTriggerSpec"
+          }
+        },
+        "required": [
+          "name",
+          "namespace",
+          "managedBy",
+          "createdAt",
+          "spec"
+        ],
+        "type": "object"
+      },
+      "ScheduleRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "description": "Trigger name; required on POST.",
+            "type": "string"
+          },
+          "namespace": {
+            "description": "Defaults to the gateway's namespace on POST; must match the path on PUT.",
+            "type": "string"
+          },
+          "spec": {
+            "$ref": "#/components/schemas/ScheduleTriggerSpec"
+          }
+        },
+        "required": [
+          "spec"
+        ],
+        "type": "object"
+      },
+      "ScheduleRun": {
+        "additionalProperties": false,
+        "properties": {
+          "costUSD": {
+            "description": "The run's cost, when known.",
+            "type": "string"
+          },
+          "durationSeconds": {
+            "type": "number"
+          },
+          "key": {
+            "description": "The firing's dedupe key.",
+            "type": "string"
+          },
+          "outcome": {
+            "description": "succeeded, failed, partiallySucceeded, lost, skipped, pending, running or unknown.",
+            "type": "string"
+          },
+          "reason": {
+            "description": "Why a firing was skipped.",
+            "type": "string"
+          },
+          "resultAvailable": {
+            "description": "The result can still be fetched.",
+            "type": "boolean"
+          },
+          "run": {
+            "description": "Run to fetch the result with; empty for a skipped firing.",
+            "type": "string"
+          },
+          "time": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "toolCalls": {
+            "description": "Tool calls of a knight-target run; omitted when not reported.",
+            "type": "integer"
+          },
+          "traceId": {
+            "description": "Trace ID of the run: the Chain's or Mission's status.traceID, or the task record's traceId; omitted when unknown or the run is gone.",
+            "type": "string"
+          },
+          "turns": {
+            "description": "Agent turns of a knight-target run.",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "time",
+          "outcome",
+          "resultAvailable"
+        ],
+        "type": "object"
+      },
+      "ScheduleRunNow": {
+        "additionalProperties": false,
+        "properties": {
+          "caller": {
+            "description": "",
+            "type": "string"
+          },
+          "key": {
+            "description": "The firing's dedupe key, manual:<id>.",
+            "type": "string"
+          },
+          "namespace": {
+            "description": "",
+            "type": "string"
+          },
+          "run": {
+            "description": "The run, task ID or Mission; empty while pending.",
+            "type": "string"
+          },
+          "schedule": {
+            "description": "",
+            "type": "string"
+          },
+          "skipReason": {
+            "description": "",
+            "type": "string"
+          },
+          "state": {
+            "description": "started, pending or skipped.",
+            "type": "string"
+          },
+          "target": {
+            "description": "chain, knight or mission.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "schedule",
+          "namespace",
+          "target",
+          "key",
+          "state"
+        ],
+        "type": "object"
+      },
+      "ScheduleRunResult": {
+        "additionalProperties": false,
+        "properties": {
+          "chain": {
+            "description": "",
+            "type": "string"
+          },
+          "completedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "done": {
+            "description": "",
+            "type": "boolean"
+          },
+          "mission": {
+            "description": "The Mission, as GET /v1/missions/{namespace}/{name} returns it.",
+            "type": "object"
+          },
+          "namespace": {
+            "description": "",
+            "type": "string"
+          },
+          "output": {
+            "description": "The run's final output.",
+            "type": "string"
+          },
+          "outputTruncated": {
+            "description": "",
+            "type": "boolean"
+          },
+          "phase": {
+            "description": "",
+            "type": "string"
+          },
+          "run": {
+            "description": "Name of the run.",
+            "type": "string"
+          },
+          "runId": {
+            "description": "",
+            "type": "string"
+          },
+          "schedule": {
+            "description": "",
+            "type": "string"
+          },
+          "startedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "steps": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "error": {
+                  "description": "",
+                  "type": "string"
+                },
+                "name": {
+                  "description": "",
+                  "type": "string"
+                },
+                "output": {
+                  "description": "",
+                  "type": "string"
+                },
+                "outputTruncated": {
+                  "description": "",
+                  "type": "boolean"
+                },
+                "phase": {
+                  "description": "",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "name"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "target": {
+            "description": "Kind of target that ran: chain, knight or mission. A chain target's record is flattened into this object; a knight target sets task, a mission target sets mission.",
+            "type": "string"
+          },
+          "task": {
+            "additionalProperties": false,
+            "properties": {
+              "completedAt": {
+                "format": "date-time",
+                "type": "string"
+              },
+              "createdAt": {
+                "format": "date-time",
+                "type": "string"
+              },
+              "error": {
+                "description": "",
+                "type": "string"
+              },
+              "knight": {
+                "description": "",
+                "type": "string"
+              },
+              "model": {
+                "description": "",
+                "type": "string"
+              },
+              "output": {
+                "description": "",
+                "type": "string"
+              },
+              "prs": {
+                "items": {
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "run": {
+                "description": "Task ID.",
+                "type": "string"
+              },
+              "status": {
+                "description": "pending, succeeded or failed.",
+                "type": "string"
+              },
+              "traceId": {
+                "description": "Trace ID from the task record; omitted when empty or invalid.",
+                "type": "string"
+              },
+              "verdict": {
+                "description": "",
+                "type": "string"
+              }
+            },
+            "required": [
+              "run",
+              "knight",
+              "status",
+              "createdAt"
+            ],
+            "type": "object"
+          },
+          "traceId": {
+            "description": "Trace ID (32 hex) from status.traceID of the run's Chain; omitted when empty or invalid.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "schedule",
+          "target"
+        ],
+        "type": "object"
+      },
+      "ScheduleState": {
+        "additionalProperties": false,
+        "properties": {
+          "message": {
+            "description": "Set when a resume left the schedule suspended.",
+            "type": "string"
+          },
+          "name": {
+            "description": "",
+            "type": "string"
+          },
+          "namespace": {
+            "description": "",
+            "type": "string"
+          },
+          "suspended": {
+            "description": "Effective suspension after the change.",
+            "type": "boolean"
+          },
+          "suspendedBy": {
+            "description": "spec, annotation or spec,annotation.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "namespace",
+          "suspended"
+        ],
+        "type": "object"
+      },
+      "ScheduleTriggerSpec": {
+        "additionalProperties": true,
+        "description": "The Trigger's spec. Only the schedule source is documented here; other fields are accepted as the Trigger CRD defines them.",
+        "properties": {
+          "source": {
+            "additionalProperties": false,
+            "properties": {
+              "schedule": {
+                "additionalProperties": false,
+                "properties": {
+                  "cron": {
+                    "description": "Five-field cron expression, e.g. \"0 7 * * 1-5\".",
+                    "type": "string"
+                  },
+                  "startingDeadlineSeconds": {
+                    "description": "How late a missed fire may still run, in seconds; unset leaves it to the CronJob controller.",
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "timeZone": {
+                    "description": "IANA time zone the cron is evaluated in; defaults to UTC. \"Local\" is not accepted.",
+                    "maxLength": 64,
+                    "pattern": "^[A-Za-z][A-Za-z0-9_+\\-]*(/[A-Za-z0-9_+\\-]+)*$",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "cron"
+                ],
+                "type": "object"
+              }
+            },
+            "required": [
+              "schedule"
+            ],
+            "type": "object"
+          },
+          "target": {
+            "description": "What each firing starts: exactly one of chainRef, knight or mission.",
+            "type": "object"
+          }
+        },
+        "required": [
+          "source"
+        ],
+        "type": "object"
+      },
+      "ScheduleView": {
+        "additionalProperties": false,
+        "properties": {
+          "concurrency": {
+            "additionalProperties": false,
+            "properties": {
+              "maxActive": {
+                "description": "Cap on active runs under Allow; 0 means no cap.",
+                "type": "integer"
+              },
+              "policy": {
+                "description": "Allow, Forbid or Replace.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "policy",
+              "maxActive"
+            ],
+            "type": "object"
+          },
+          "cron": {
+            "description": "",
+            "type": "string"
+          },
+          "description": {
+            "description": "The cron in words.",
+            "type": "string"
+          },
+          "lastResult": {
+            "additionalProperties": false,
+            "properties": {
+              "outcome": {
+                "description": "started, skipped, succeeded, failed or lost.",
+                "type": "string"
+              },
+              "run": {
+                "description": "",
+                "type": "string"
+              },
+              "skipReason": {
+                "description": "",
+                "type": "string"
+              },
+              "time": {
+                "format": "date-time",
+                "type": "string"
+              }
+            },
+            "required": [
+              "time",
+              "outcome"
+            ],
+            "type": "object"
+          },
+          "lastRunAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "managedBy": {
+            "description": "Who owns the Trigger.",
+            "enum": [
+              "git",
+              "api",
+              "other"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "description": "",
+            "type": "string"
+          },
+          "namespace": {
+            "description": "",
+            "type": "string"
+          },
+          "nextRunAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "startingDeadlineSeconds": {
+            "description": "How late a missed tick may still run.",
+            "type": "integer"
+          },
+          "suspended": {
+            "description": "Effective suspension: spec.suspend or the suspended annotation.",
+            "type": "boolean"
+          },
+          "suspendedBy": {
+            "description": "spec, annotation or spec,annotation; omitted when not suspended.",
+            "type": "string"
+          },
+          "table": {
+            "description": "The RoundTable: the Trigger's roundTableRef, else its target Chain's.",
+            "type": "string"
+          },
+          "target": {
+            "additionalProperties": false,
+            "properties": {
+              "chain": {
+                "description": "Target Chain (kind chain).",
+                "type": "string"
+              },
+              "kind": {
+                "description": "chain, knight or mission.",
+                "type": "string"
+              },
+              "knight": {
+                "description": "Target Knight (kind knight).",
+                "type": "string"
+              },
+              "summary": {
+                "description": "Short description of the target.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "summary"
+            ],
+            "type": "object"
+          },
+          "timeZone": {
+            "description": "IANA zone the cron is evaluated in (UTC when unset).",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "namespace",
+          "cron",
+          "timeZone",
+          "description",
+          "target",
+          "suspended",
+          "concurrency",
+          "managedBy"
+        ],
+        "type": "object"
+      },
+      "SnapshotRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "caller": {
+            "description": "",
+            "type": "string"
+          },
+          "condition": {
+            "additionalProperties": false,
+            "properties": {
+              "message": {
+                "description": "",
+                "type": "string"
+              },
+              "reason": {
+                "description": "",
+                "type": "string"
+              },
+              "status": {
+                "description": "",
+                "type": "string"
+              }
+            },
+            "required": [
+              "status",
+              "reason"
+            ],
+            "type": "object"
+          },
+          "expectedName": {
+            "description": "Name the VolumeSnapshot will get: <knight>-ws-<unix seconds>.",
+            "type": "string"
+          },
+          "knight": {
+            "description": "",
+            "type": "string"
+          },
+          "namespace": {
+            "description": "",
+            "type": "string"
+          },
+          "note": {
+            "description": "Set for a suspended knight: the snapshot runs on resume.",
+            "type": "string"
+          },
+          "ready": {
+            "description": "True once the snapshot is readyToUse (only with waitSeconds).",
+            "type": "boolean"
+          },
+          "request": {
+            "description": "Value set on the snapshot annotation (unix nanoseconds).",
+            "type": "string"
+          },
+          "snapshot": {
+            "additionalProperties": false,
+            "properties": {
+              "createdAt": {
+                "format": "date-time",
+                "type": "string"
+              },
+              "name": {
+                "description": "",
+                "type": "string"
+              },
+              "readyToUse": {
+                "description": "",
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "name",
+              "readyToUse"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "knight",
+          "namespace",
+          "request",
+          "expectedName"
+        ],
+        "type": "object"
+      },
+      "StartMissionRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "chains": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "input": {
+                  "description": "Input for this run of the chain (max 64 KiB).",
+                  "type": "string"
+                },
+                "name": {
+                  "description": "Name of an existing chain.",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "name"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "costBudgetUSD": {
+            "description": "Cost budget in USD (capped by the gateway).",
+            "exclusiveMinimum": 0,
+            "type": "number"
+          },
+          "knights": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "namespace": {
+            "description": "Namespace of the mission; omit for the default.",
+            "type": "string"
+          },
+          "objective": {
+            "description": "The goal of the mission (max 16 KiB).",
+            "type": "string"
+          },
+          "planner": {
+            "additionalProperties": false,
+            "properties": {
+              "allowSkillGeneration": {
+                "description": "Let the planner write new skills (only if the gateway allows it).",
+                "type": "boolean"
+              },
+              "context": {
+                "description": "Extra information for the planner (max 64 KiB).",
+                "type": "string"
+              },
+              "knight": {
+                "description": "Existing knight to plan with; omit for the table's planner knight.",
+                "type": "string"
+              },
+              "maxChains": {
+                "description": "Most chains the planner may generate (1-20).",
+                "type": "integer"
+              },
+              "maxKnights": {
+                "description": "Most ephemeral knights the planner may generate (1-50).",
+                "type": "integer"
+              }
+            },
+            "type": "object"
+          },
+          "recruitExisting": {
+            "description": "Let the mission use standing (non-ephemeral) knights.",
+            "type": "boolean"
+          },
+          "roundTable": {
+            "description": "Name of the RoundTable the mission runs under.",
+            "type": "string"
+          },
+          "successCriteria": {
+            "description": "How to tell whether the mission succeeded.",
+            "type": "string"
+          },
+          "timeoutSeconds": {
+            "description": "Seconds the mission may run before it fails (min 60, capped; default 1800).",
+            "type": "integer"
+          },
+          "ttlSeconds": {
+            "description": "Seconds until the mission is cleaned up (min 60, capped; default 3600).",
+            "type": "integer"
+          },
+          "waitSeconds": {
+            "description": "Seconds to wait for the mission to finish (default 0 = return at once).",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "objective",
+          "roundTable",
+          "costBudgetUSD"
+        ],
+        "type": "object"
+      },
+      "TableSchedulesRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "namespace": {
+            "description": "Namespace of the table; omit for the default.",
+            "type": "string"
+          },
+          "table": {
+            "description": "Table (RoundTable) whose schedules to change.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "table"
+        ],
+        "type": "object"
+      },
+      "TableSchedulesResult": {
+        "additionalProperties": false,
+        "properties": {
+          "changed": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "message": {
+                  "description": "Set when a resume left the schedule suspended.",
+                  "type": "string"
+                },
+                "name": {
+                  "description": "",
+                  "type": "string"
+                },
+                "namespace": {
+                  "description": "",
+                  "type": "string"
+                },
+                "suspended": {
+                  "description": "Effective suspension after the change.",
+                  "type": "boolean"
+                },
+                "suspendedBy": {
+                  "description": "spec, annotation or spec,annotation.",
+                  "type": "string"
+                }
+              },
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "failed": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "error": {
+                  "description": "",
+                  "type": "string"
+                },
+                "name": {
+                  "description": "",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "name",
+                "error"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "unchanged": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "message": {
+                  "description": "Set when a resume left the schedule suspended.",
+                  "type": "string"
+                },
+                "name": {
+                  "description": "",
+                  "type": "string"
+                },
+                "namespace": {
+                  "description": "",
+                  "type": "string"
+                },
+                "suspended": {
+                  "description": "Effective suspension after the change.",
+                  "type": "boolean"
+                },
+                "suspendedBy": {
+                  "description": "spec, annotation or spec,annotation.",
+                  "type": "string"
+                }
+              },
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "changed",
+          "unchanged",
+          "failed"
+        ],
+        "type": "object"
+      },
+      "Task": {
+        "additionalProperties": false,
+        "properties": {
+          "billing": {
+            "description": "How the model is billed: api, subscription or local; omitted when not reported.",
+            "type": "string"
+          },
+          "completedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "cost": {
+            "description": "Cost in USD the knight reported (notional for subscription billing); omitted when not reported.",
+            "type": "number"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "durationMs": {
+            "description": "Wall-clock run time in ms the knight reported.",
+            "type": "number"
+          },
+          "error": {
+            "description": "The knight's error (status failed).",
+            "type": "string"
+          },
+          "knight": {
+            "description": "Knight name.",
+            "type": "string"
+          },
+          "model": {
+            "description": "Model the knight reports having used.",
+            "type": "string"
+          },
+          "namespace": {
+            "description": "Knight namespace.",
+            "type": "string"
+          },
+          "output": {
+            "description": "The knight's answer, once finished.",
+            "type": "string"
+          },
+          "prs": {
+            "items": {
+              "$ref": "#/components/schemas/PRRef"
+            },
+            "type": "array"
+          },
+          "requestedModel": {
+            "description": "Resolved per-task model override.",
+            "type": "string"
+          },
+          "resultSubject": {
+            "description": "NATS subject holding the result.",
+            "type": "string"
+          },
+          "resultsStream": {
+            "description": "NATS stream holding the result.",
+            "type": "string"
+          },
+          "roundTable": {
+            "description": "RoundTable the knight belongs to.",
+            "type": "string"
+          },
+          "runId": {
+            "description": "Conversation ID; pass it back to continue the conversation.",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "pending",
+              "succeeded",
+              "failed"
+            ],
+            "type": "string"
+          },
+          "taskId": {
+            "description": "Task ID.",
+            "type": "string"
+          },
+          "tokens": {
+            "description": "Token use the knight reported: input, output, cacheRead, cacheWrite.",
+            "type": "object"
+          },
+          "toolCalls": {
+            "description": "Tool calls the knight reported; omitted (not 0) when the knight does not report them.",
+            "type": "integer"
+          },
+          "traceId": {
+            "description": "Trace ID of the gateway's span for the call; the knight's invoke_agent span is in the same trace. Omitted when tracing is off.",
+            "type": "string"
+          },
+          "turns": {
+            "description": "Agent turns the knight reported.",
+            "type": "integer"
+          },
+          "usageLimited": {
+            "description": "The failure is a plan-quota refusal: back off rather than retry.",
+            "type": "boolean"
+          },
+          "verdict": {
+            "description": "Structured verdict reported by the knight.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "taskId",
+          "runId",
+          "knight",
+          "namespace",
+          "status",
+          "createdAt",
+          "resultSubject"
+        ],
+        "type": "object"
+      },
+      "UsageSummary": {
+        "additionalProperties": false,
+        "properties": {
+          "bucket": {
+            "description": "hour or day.",
+            "type": "string"
+          },
+          "oldestRecordAt": {
+            "description": "Completion time of the oldest usage record held that the caller may see; figures reach back no further.",
+            "type": "string"
+          },
+          "rows": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "bucket": {
+                  "description": "Start of the hour or day, in tz.",
+                  "type": "string"
+                },
+                "costUSD": {
+                  "type": "number"
+                },
+                "durationMs": {
+                  "type": "number"
+                },
+                "group": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "description": "Value of each groupBy dimension.",
+                  "type": "object"
+                },
+                "runs": {
+                  "description": "Distinct runs among the row's records; only when chain is in groupBy.",
+                  "type": "integer"
+                },
+                "tasks": {
+                  "description": "Number of tasks and steps (each attempt once).",
+                  "type": "integer"
+                },
+                "tokens": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "cacheRead": {
+                      "description": "Cache read tokens.",
+                      "type": "integer"
+                    },
+                    "cacheWrite": {
+                      "description": "Cache write tokens.",
+                      "type": "integer"
+                    },
+                    "input": {
+                      "description": "Input tokens.",
+                      "type": "integer"
+                    },
+                    "output": {
+                      "description": "Output tokens.",
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "input",
+                    "output",
+                    "cacheRead",
+                    "cacheWrite"
+                  ],
+                  "type": "object"
+                },
+                "toolCalls": {
+                  "description": "Tool calls.",
+                  "type": "integer"
+                },
+                "turns": {
+                  "description": "Turns.",
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "bucket",
+                "tasks",
+                "costUSD",
+                "tokens",
+                "durationMs",
+                "turns",
+                "toolCalls"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "since": {
+            "description": "Start of the range (inclusive), RFC 3339.",
+            "type": "string"
+          },
+          "tz": {
+            "description": "The time zone buckets start in.",
+            "type": "string"
+          },
+          "until": {
+            "description": "End of the range (exclusive), RFC 3339.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "since",
+          "until",
+          "bucket",
+          "tz",
+          "rows"
+        ],
+        "type": "object"
+      }
+    },
+    "securitySchemes": {
+      "bearerAuth": {
+        "scheme": "bearer",
+        "type": "http"
+      }
+    }
+  },
+  "info": {
+    "description": "Synchronous HTTP API in front of the knights. The /mcp endpoint (MCP over streamable HTTP) is not described here.",
+    "title": "Round Table invoke gateway",
+    "version": "9.9.9"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/healthz": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "ok"
+          }
+        },
+        "security": [],
+        "summary": "Liveness probe",
+        "tags": [
+          "health"
+        ]
+      }
+    },
+    "/openapi.json": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OpenAPI 3.1 document."
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "summary": "This OpenAPI document",
+        "tags": [
+          "meta"
+        ]
+      }
+    },
+    "/v1/chains": {
+      "get": {
+        "parameters": [
+          {
+            "description": "Namespace to list; omit for the default.",
+            "in": "query",
+            "name": "namespace",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "chains": {
+                      "items": {
+                        "$ref": "#/components/schemas/ChainInfo"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "chains"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "summary": "List chains that may be run",
+        "tags": [
+          "chains"
+        ]
+      }
+    },
+    "/v1/chains/{name}/runs": {
+      "post": {
+        "parameters": [
+          {
+            "description": "Chain name.",
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Makes a retry return the original result instead of starting a new one. The reply to a repeated key carries the Idempotent-Replay: true header.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RunChainRequest"
+              }
+            }
+          },
+          "required": false
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Run"
+                }
+              }
+            },
+            "description": "The run finished."
+          },
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Run"
+                }
+              }
+            },
+            "description": "Still running; poll Location (GET /v1/runs/{namespace}/{run}).",
+            "headers": {
+              "Location": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "summary": "Run a chain",
+        "tags": [
+          "runs"
+        ]
+      }
+    },
+    "/v1/dead-letters": {
+      "get": {
+        "parameters": [
+          {
+            "description": "Only dead letters of this knight.",
+            "in": "query",
+            "name": "knight",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "lost, failed, timeout, usage_limited or refused.",
+            "in": "query",
+            "name": "reason",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "open, retried or resolved.",
+            "in": "query",
+            "name": "state",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only dead letters of this RoundTable.",
+            "in": "query",
+            "name": "table",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only entries dead-lettered at or after this time (RFC 3339).",
+            "in": "query",
+            "name": "since",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only entries dead-lettered before this time (RFC 3339).",
+            "in": "query",
+            "name": "until",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Opaque cursor: the nextCursor of the previous page.",
+            "in": "query",
+            "name": "cursor",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Maximum number of entries (default and max 100).",
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "minimum": 0,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "deadLetters": {
+                      "items": {
+                        "$ref": "#/components/schemas/DeadLetter"
+                      },
+                      "type": "array"
+                    },
+                    "nextCursor": {
+                      "description": "Present when more rows follow; pass it as cursor to get the next page.",
+                      "type": "string"
+                    },
+                    "total": {
+                      "description": "Number of entries matching the filters, counted before the limit.",
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "deadLetters",
+                    "total"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "summary": "List dead-lettered tasks. The dead-letter stream keeps entries for the RoundTable's spec.nats.deadLetterMaxAge (30 days by default); older entries are gone and cannot be listed.",
+        "tags": [
+          "dead-letters"
+        ]
+      }
+    },
+    "/v1/dead-letters/{taskId}": {
+      "get": {
+        "parameters": [
+          {
+            "description": "Task ID.",
+            "in": "path",
+            "name": "taskId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "RoundTable of the entry; needed only if the task is dead-lettered in several.",
+            "in": "query",
+            "name": "table",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeadLetter"
+                }
+              }
+            },
+            "description": "The dead letter."
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "summary": "Get a dead letter",
+        "tags": [
+          "dead-letters"
+        ]
+      }
+    },
+    "/v1/dead-letters/{taskId}/retry": {
+      "post": {
+        "parameters": [
+          {
+            "description": "Task ID.",
+            "in": "path",
+            "name": "taskId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "RoundTable of the entry; overrides the body's table.",
+            "in": "query",
+            "name": "table",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RetryRequest"
+              }
+            }
+          },
+          "required": false
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RetryResult"
+                }
+              }
+            },
+            "description": "Retry published; Location is the new task.",
+            "headers": {
+              "Location": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "summary": "Retry a dead-lettered task",
+        "tags": [
+          "dead-letters"
+        ]
+      }
+    },
+    "/v1/hooks/{namespace}/{trigger}": {
+      "post": {
+        "description": "Not behind the API bearer token: authenticated by the Trigger's own bearer token or HMAC signature (X-Hub-Signature-256 or X-Signature).",
+        "parameters": [
+          {
+            "description": "Trigger namespace.",
+            "in": "path",
+            "name": "namespace",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Trigger name.",
+            "in": "path",
+            "name": "trigger",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "*/*": {
+              "schema": {}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HookResult"
+                }
+              }
+            },
+            "description": "Delivery published."
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Body too large."
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "security": [],
+        "summary": "Deliver a webhook to a Trigger",
+        "tags": [
+          "hooks"
+        ]
+      }
+    },
+    "/v1/knights": {
+      "get": {
+        "parameters": [
+          {
+            "description": "Namespace to list; omit for the gateway's default.",
+            "in": "query",
+            "name": "namespace",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Set to true to include each knight's queue (queued and in-flight task counts).",
+            "in": "query",
+            "name": "load",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "knights": {
+                      "items": {
+                        "$ref": "#/components/schemas/KnightInfo"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "knights"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "summary": "List knights",
+        "tags": [
+          "knights"
+        ]
+      }
+    },
+    "/v1/knights/{name}": {
+      "get": {
+        "description": "The knight's list fields plus its agent card from the cards KV bucket (card is null when there is none). Read-only: a suspended knight is not woken.",
+        "parameters": [
+          {
+            "description": "Knight name.",
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Knight namespace; omit for the gateway's default.",
+            "in": "query",
+            "name": "namespace",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KnightDetail"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "summary": "Get a knight with its agent card",
+        "tags": [
+          "knights"
+        ]
+      }
+    },
+    "/v1/knights/{name}/invoke": {
+      "post": {
+        "parameters": [
+          {
+            "description": "Knight name.",
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Makes a retry return the original result instead of starting a new one. The reply to a repeated key carries the Idempotent-Replay: true header.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InvokeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Task"
+                }
+              }
+            },
+            "description": "The task finished."
+          },
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Task"
+                }
+              }
+            },
+            "description": "Still running; poll Location (GET /v1/tasks/{taskId}).",
+            "headers": {
+              "Location": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "summary": "Invoke a knight and wait for the answer",
+        "tags": [
+          "tasks"
+        ]
+      }
+    },
+    "/v1/knights/{name}/snapshot": {
+      "post": {
+        "description": "Sets the ai.roundtable.io/snapshot annotation to a fresh value; the operator takes a VolumeSnapshot named <knight>-ws-<unix seconds>. 409 for a second request within the same second, 422 for an ephemeral workspace. A suspended knight answers 202 with a note: the snapshot runs on resume. With waitSeconds the call waits (capped) until the snapshot is readyToUse. 403 when the gateway was installed without gateway.knightSnapshots.enabled=true.",
+        "parameters": [
+          {
+            "description": "Knight name.",
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Knight namespace; omit for the gateway's default.",
+            "in": "query",
+            "name": "namespace",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Seconds to wait for the snapshot to be readyToUse (default 0).",
+            "in": "query",
+            "name": "waitSeconds",
+            "schema": {
+              "minimum": 0,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SnapshotRequest"
+                }
+              }
+            },
+            "description": "Snapshot requested."
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "summary": "Take a workspace snapshot of a knight",
+        "tags": [
+          "knights"
+        ]
+      }
+    },
+    "/v1/knights/{name}/snapshots": {
+      "get": {
+        "description": "status.workspace.snapshots (oldest first), the WorkspaceSnapshots condition and the last handled snapshot request.",
+        "parameters": [
+          {
+            "description": "Knight name.",
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Knight namespace; omit for the gateway's default.",
+            "in": "query",
+            "name": "namespace",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KnightSnapshots"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "summary": "List a knight's workspace snapshots",
+        "tags": [
+          "knights"
+        ]
+      }
+    },
+    "/v1/missions": {
+      "get": {
+        "parameters": [
+          {
+            "description": "Namespace to list; omit for the default.",
+            "in": "query",
+            "name": "namespace",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only missions in this phase.",
+            "in": "query",
+            "name": "phase",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Maximum number of missions (default 20, max 200).",
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "minimum": 0,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "missions": {
+                      "items": {
+                        "$ref": "#/components/schemas/Mission"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "missions"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "summary": "List missions",
+        "tags": [
+          "missions"
+        ]
+      },
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartMissionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Mission"
+                }
+              }
+            },
+            "description": "Mission created (or finished within waitSeconds).",
+            "headers": {
+              "Location": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Mission"
+                }
+              }
+            },
+            "description": "Created and still running after waitSeconds.",
+            "headers": {
+              "Location": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "summary": "Start a mission",
+        "tags": [
+          "missions"
+        ]
+      }
+    },
+    "/v1/missions/{namespace}/{name}": {
+      "delete": {
+        "parameters": [
+          {
+            "description": "Mission namespace.",
+            "in": "path",
+            "name": "namespace",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Mission name.",
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "deleted": {
+                      "description": "namespace/name of the deleted mission",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "deleted"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Deleted."
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "summary": "Delete a gateway-created mission",
+        "tags": [
+          "missions"
+        ]
+      },
+      "get": {
+        "parameters": [
+          {
+            "description": "Mission namespace.",
+            "in": "path",
+            "name": "namespace",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Mission name.",
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Long-poll up to this many seconds for the result to be final (capped by the gateway).",
+            "in": "query",
+            "name": "waitSeconds",
+            "schema": {
+              "minimum": 0,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Mission"
+                }
+              }
+            },
+            "description": "The mission."
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "summary": "Get a mission",
+        "tags": [
+          "missions"
+        ]
+      }
+    },
+    "/v1/runs": {
+      "get": {
+        "parameters": [
+          {
+            "description": "Namespace to list; omit for the default.",
+            "in": "query",
+            "name": "namespace",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only runs of this chain.",
+            "in": "query",
+            "name": "chain",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only runs in this phase, e.g. Running, Succeeded or Failed.",
+            "in": "query",
+            "name": "phase",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Which runs: gateway (default), trigger, pickup or all.",
+            "in": "query",
+            "name": "source",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "true: only runs that are Running or Pending.",
+            "in": "query",
+            "name": "active",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only runs of this picked-up issue, as owner/repo#number.",
+            "in": "query",
+            "name": "issue",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only runs created at or after this time (RFC 3339).",
+            "in": "query",
+            "name": "since",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only runs created before this time (RFC 3339).",
+            "in": "query",
+            "name": "until",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Opaque cursor: the nextCursor of the previous page.",
+            "in": "query",
+            "name": "cursor",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Maximum number of runs (default 20, max 200).",
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "minimum": 0,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "nextCursor": {
+                      "description": "Present when more rows follow; pass it as cursor to get the next page.",
+                      "type": "string"
+                    },
+                    "runs": {
+                      "items": {
+                        "$ref": "#/components/schemas/Run"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "runs"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "summary": "List chain runs",
+        "tags": [
+          "runs"
+        ]
+      }
+    },
+    "/v1/runs/{namespace}/{run}": {
+      "get": {
+        "parameters": [
+          {
+            "description": "Run namespace.",
+            "in": "path",
+            "name": "namespace",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Run name.",
+            "in": "path",
+            "name": "run",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Long-poll up to this many seconds for the result to be final (capped by the gateway).",
+            "in": "query",
+            "name": "waitSeconds",
+            "schema": {
+              "minimum": 0,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Run"
+                }
+              }
+            },
+            "description": "The run finished."
+          },
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Run"
+                }
+              }
+            },
+            "description": "Still running.",
+            "headers": {
+              "Location": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "summary": "Get a chain run",
+        "tags": [
+          "runs"
+        ]
+      }
+    },
+    "/v1/runs/{namespace}/{run}/cancel": {
+      "post": {
+        "description": "Unfinished steps fail and the run ends; tasks already published to a knight are not recalled. A finished run is a conflict.",
+        "parameters": [
+          {
+            "description": "Run namespace.",
+            "in": "path",
+            "name": "namespace",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Run name.",
+            "in": "path",
+            "name": "run",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelRunRequest"
+              }
+            }
+          },
+          "required": false
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Run"
+                }
+              }
+            },
+            "description": "The run ended."
+          },
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Run"
+                }
+              }
+            },
+            "description": "Cancellation requested; the run is still ending.",
+            "headers": {
+              "Location": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "summary": "Cancel an unfinished gateway-started chain run",
+        "tags": [
+          "runs"
+        ]
+      }
+    },
+    "/v1/runs/{namespace}/{run}/events": {
+      "get": {
+        "parameters": [
+          {
+            "description": "Run namespace.",
+            "in": "path",
+            "name": "namespace",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Run name.",
+            "in": "path",
+            "name": "run",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Set by EventSource on reconnect; 204 means the client already has the result.",
+            "in": "header",
+            "name": "Last-Event-ID",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Server-sent event stream; ends with a result event."
+          },
+          "204": {
+            "description": "The client already has the result."
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "summary": "Stream a chain run's progress as server-sent events",
+        "tags": [
+          "runs"
+        ]
+      }
+    },
+    "/v1/runs/{namespace}/{run}/rerun": {
+      "post": {
+        "description": "Starts a new run of the same invokable chain with the finished run's input unless the body gives one. The whole chain runs again; failed steps are not resumed. A run that is not finished is a conflict. The new run's `rerunOf` names the original.",
+        "parameters": [
+          {
+            "description": "Run namespace.",
+            "in": "path",
+            "name": "namespace",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Run name.",
+            "in": "path",
+            "name": "run",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Makes a retry return the original result instead of starting a new one. The reply to a repeated key carries the Idempotent-Replay: true header.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RerunRunRequest"
+              }
+            }
+          },
+          "required": false
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Run"
+                }
+              }
+            },
+            "description": "The new run finished."
+          },
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Run"
+                }
+              }
+            },
+            "description": "Still running; poll Location (GET /v1/runs/{namespace}/{run}).",
+            "headers": {
+              "Location": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "summary": "Re-run a finished gateway-started chain run",
+        "tags": [
+          "runs"
+        ]
+      }
+    },
+    "/v1/schedules": {
+      "get": {
+        "description": "The schedules (cron Triggers) of a namespace, by name.",
+        "parameters": [
+          {
+            "description": "Namespace; default the gateway's.",
+            "in": "query",
+            "name": "namespace",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only the schedules of this table (RoundTable).",
+            "in": "query",
+            "name": "table",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "schedules": {
+                      "items": {
+                        "$ref": "#/components/schemas/ScheduleView"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "schedules"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "summary": "List schedules",
+        "tags": [
+          "schedules"
+        ]
+      },
+      "post": {
+        "description": "Creates a schedule Trigger labelled as the gateway's own. spec.source.schedule is required.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScheduleRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScheduleRecord"
+                }
+              }
+            },
+            "description": "Created.",
+            "headers": {
+              "Location": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "summary": "Create a schedule",
+        "tags": [
+          "schedules"
+        ]
+      }
+    },
+    "/v1/schedules/preview": {
+      "get": {
+        "description": "The next `count` ticks of an expression that does not exist as a schedule yet. An invalid cron or time zone is a 422 with the parser's message. Lists cron ticks only.",
+        "parameters": [
+          {
+            "description": "Five-field cron expression or @ descriptor.",
+            "in": "query",
+            "name": "cron",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "IANA time zone; default UTC.",
+            "in": "query",
+            "name": "timeZone",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "How many fire times (default 5, max 50).",
+            "in": "query",
+            "name": "count",
+            "schema": {
+              "maximum": 50,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScheduleNextRuns"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "summary": "Preview the fire times of a cron expression",
+        "tags": [
+          "schedules"
+        ]
+      }
+    },
+    "/v1/schedules/resume": {
+      "post": {
+        "description": "Removes the suspended annotation from each schedule of the table. A schedule suspended in its spec stays suspended (its state carries a message).",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TableSchedulesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TableSchedulesResult"
+                }
+              }
+            },
+            "description": "Per-schedule outcome."
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "summary": "Resume every schedule of a table",
+        "tags": [
+          "schedules"
+        ]
+      }
+    },
+    "/v1/schedules/suspend": {
+      "post": {
+        "description": "Sets the suspended annotation on each schedule of the table; spec.suspend and Git are untouched. One failing schedule does not stop the rest.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TableSchedulesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TableSchedulesResult"
+                }
+              }
+            },
+            "description": "Per-schedule outcome."
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "summary": "Suspend every schedule of a table",
+        "tags": [
+          "schedules"
+        ]
+      }
+    },
+    "/v1/schedules/{namespace}/{name}": {
+      "delete": {
+        "description": "Deletes a schedule the gateway manages; a schedule applied from Git is a 409.",
+        "parameters": [
+          {
+            "description": "Schedule namespace.",
+            "in": "path",
+            "name": "namespace",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Schedule name.",
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "deleted": {
+                      "description": "namespace/name",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "deleted"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Deleted."
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "summary": "Delete a schedule",
+        "tags": [
+          "schedules"
+        ]
+      },
+      "get": {
+        "parameters": [
+          {
+            "description": "Schedule namespace.",
+            "in": "path",
+            "name": "namespace",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Schedule name.",
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScheduleView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "summary": "Get a schedule",
+        "tags": [
+          "schedules"
+        ]
+      },
+      "put": {
+        "description": "Replaces the spec of a schedule the gateway manages; a schedule applied from Git is a 409.",
+        "parameters": [
+          {
+            "description": "Schedule namespace.",
+            "in": "path",
+            "name": "namespace",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Schedule name.",
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScheduleRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScheduleRecord"
+                }
+              }
+            },
+            "description": "Replaced."
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "summary": "Replace a schedule's spec",
+        "tags": [
+          "schedules"
+        ]
+      }
+    },
+    "/v1/schedules/{namespace}/{name}/manifest": {
+      "get": {
+        "description": "The Trigger without status or server-set metadata, ready to commit to Git.",
+        "parameters": [
+          {
+            "description": "Schedule namespace.",
+            "in": "path",
+            "name": "namespace",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Schedule name.",
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/yaml": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "The manifest."
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "summary": "A schedule's Trigger as YAML",
+        "tags": [
+          "schedules"
+        ]
+      }
+    },
+    "/v1/schedules/{namespace}/{name}/next": {
+      "get": {
+        "description": "The next `count` cron ticks of the stored cron in the schedule's time zone. A suspended schedule still answers, with `suspended: true`. Lists cron ticks only: skip rules (concurrency policy, deadlines) are not applied.",
+        "parameters": [
+          {
+            "description": "Schedule namespace.",
+            "in": "path",
+            "name": "namespace",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Schedule name.",
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "How many fire times (default 5, max 50).",
+            "in": "query",
+            "name": "count",
+            "schema": {
+              "maximum": 50,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScheduleNextRuns"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "summary": "Next fire times of a schedule",
+        "tags": [
+          "schedules"
+        ]
+      }
+    },
+    "/v1/schedules/{namespace}/{name}/resume": {
+      "post": {
+        "description": "Removes the suspended annotation. A schedule suspended in its spec stays suspended (the state carries a message).",
+        "parameters": [
+          {
+            "description": "Schedule namespace.",
+            "in": "path",
+            "name": "namespace",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Schedule name.",
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScheduleState"
+                }
+              }
+            },
+            "description": "The schedule's state after the change."
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "summary": "Resume a schedule",
+        "tags": [
+          "schedules"
+        ]
+      }
+    },
+    "/v1/schedules/{namespace}/{name}/run": {
+      "post": {
+        "description": "Asks the trigger controller to fire the schedule once, even while suspended, and waits briefly for it. 201 when the run started, 202 while still pending, 409 when the firing was skipped.",
+        "parameters": [
+          {
+            "description": "Schedule namespace.",
+            "in": "path",
+            "name": "namespace",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Schedule name.",
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScheduleRunNow"
+                }
+              }
+            },
+            "description": "The run started.",
+            "headers": {
+              "Location": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScheduleRunNow"
+                }
+              }
+            },
+            "description": "The controller has not handled the request yet.",
+            "headers": {
+              "Location": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "summary": "Run a schedule now",
+        "tags": [
+          "schedules"
+        ]
+      }
+    },
+    "/v1/schedules/{namespace}/{name}/runs": {
+      "get": {
+        "description": "Firings with their time, outcome (skips with their reason), duration and cost when known, and the run to fetch the result with. History goes back as far as results are retained (gateway.scheduleRuns.resultRetention).",
+        "parameters": [
+          {
+            "description": "Schedule namespace.",
+            "in": "path",
+            "name": "namespace",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Schedule name.",
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Maximum number of runs (default 20, max 200).",
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "minimum": 0,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "runs": {
+                      "items": {
+                        "$ref": "#/components/schemas/ScheduleRun"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "runs"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "summary": "List a schedule's runs, newest first",
+        "tags": [
+          "schedules"
+        ]
+      }
+    },
+    "/v1/schedules/{namespace}/{name}/runs/{run}": {
+      "get": {
+        "description": "For a chain target, the run's steps and final output; for a knight target, the task's result (`task`), readable while its task record is kept; for a mission target, the Mission (`mission`) with its phase and result, readable while it exists. A run that does not belong to the schedule, or whose record or Mission is gone, is a 404.",
+        "parameters": [
+          {
+            "description": "Schedule namespace.",
+            "in": "path",
+            "name": "namespace",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Schedule name.",
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Run from the run history.",
+            "in": "path",
+            "name": "run",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScheduleRunResult"
+                }
+              }
+            },
+            "description": "The run's result."
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "summary": "Get the result of one run of a schedule",
+        "tags": [
+          "schedules"
+        ]
+      }
+    },
+    "/v1/schedules/{namespace}/{name}/suspend": {
+      "post": {
+        "description": "Sets the suspended annotation (its value is the caller); spec.suspend and Git are untouched.",
+        "parameters": [
+          {
+            "description": "Schedule namespace.",
+            "in": "path",
+            "name": "namespace",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Schedule name.",
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScheduleState"
+                }
+              }
+            },
+            "description": "The schedule's state after the change."
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "summary": "Suspend a schedule",
+        "tags": [
+          "schedules"
+        ]
+      }
+    },
+    "/v1/tasks": {
+      "get": {
+        "parameters": [
+          {
+            "description": "Only tasks of this knight.",
+            "in": "query",
+            "name": "knight",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only tasks of this runId.",
+            "in": "query",
+            "name": "runId",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only tasks in this status.",
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "enum": [
+                "pending",
+                "succeeded",
+                "failed"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only tasks created at or after this time (RFC 3339).",
+            "in": "query",
+            "name": "since",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only tasks created before this time (RFC 3339).",
+            "in": "query",
+            "name": "until",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Opaque cursor: the nextCursor of the previous page.",
+            "in": "query",
+            "name": "cursor",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Maximum number of tasks to return (default 20, max 200).",
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "minimum": 0,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "nextCursor": {
+                      "description": "Present when more rows follow; pass it as cursor to get the next page.",
+                      "type": "string"
+                    },
+                    "tasks": {
+                      "items": {
+                        "$ref": "#/components/schemas/Task"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "tasks"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "summary": "List tasks started through the gateway",
+        "tags": [
+          "tasks"
+        ]
+      }
+    },
+    "/v1/tasks/{taskId}": {
+      "get": {
+        "parameters": [
+          {
+            "description": "Task ID.",
+            "in": "path",
+            "name": "taskId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Task"
+                }
+              }
+            },
+            "description": "The task."
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "summary": "Get a task",
+        "tags": [
+          "tasks"
+        ]
+      }
+    },
+    "/v1/tasks/{taskId}/events": {
+      "get": {
+        "parameters": [
+          {
+            "description": "Task ID.",
+            "in": "path",
+            "name": "taskId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Set by EventSource on reconnect; 204 means the client already has the result.",
+            "in": "header",
+            "name": "Last-Event-ID",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Server-sent event stream; ends with a result event."
+          },
+          "204": {
+            "description": "The client already has the result."
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "summary": "Stream a task's progress as server-sent events",
+        "tags": [
+          "tasks"
+        ]
+      }
+    },
+    "/v1/triggers/{namespace}/{name}/fire": {
+      "post": {
+        "description": "Called by the Trigger's CronJob. Allowed for the Trigger's own ServiceAccount (<namespace>/trigger-<name>) and static tokens. Publishes a schedule event keyed by the scheduled time (truncated to the minute) to the Trigger's events subject; the trigger controller dedupes and records the firing.",
+        "parameters": [
+          {
+            "description": "Trigger namespace.",
+            "in": "path",
+            "name": "namespace",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Trigger name.",
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FireRequest"
+              }
+            }
+          },
+          "required": false
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FireResult"
+                }
+              }
+            },
+            "description": "Firing published."
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "summary": "Fire a schedule Trigger",
+        "tags": [
+          "triggers"
+        ]
+      }
+    },
+    "/v1/usage": {
+      "get": {
+        "description": "Cost, tokens, task count, duration, turns and tool calls of finished tasks and chain steps, by bucket and group. Records are placed by completion time and kept for the usage TTL (30 days by default). A run that crosses a bucket boundary counts in each bucket it has records in.",
+        "parameters": [
+          {
+            "description": "Only work completed at or after this time (RFC 3339). Default: 7 days before until.",
+            "in": "query",
+            "name": "since",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only work completed before this time (RFC 3339). Default: now.",
+            "in": "query",
+            "name": "until",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only usage of this RoundTable.",
+            "in": "query",
+            "name": "table",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only usage in this namespace.",
+            "in": "query",
+            "name": "namespace",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only usage of this knight.",
+            "in": "query",
+            "name": "knight",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only usage of this chain (template chain name).",
+            "in": "query",
+            "name": "chain",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "task or step; default both.",
+            "in": "query",
+            "name": "kind",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "hour or day (default day).",
+            "in": "query",
+            "name": "bucket",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "IANA time zone where a bucket starts (default UTC).",
+            "in": "query",
+            "name": "tz",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Comma-separated: knight, model, kind, billing, status, chain.",
+            "in": "query",
+            "name": "groupBy",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UsageSummary"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "summary": "Usage summary",
+        "tags": [
+          "usage"
+        ]
+      }
+    }
+  },
+  "security": [
+    {
+      "bearerAuth": []
+    }
+  ]
+}
