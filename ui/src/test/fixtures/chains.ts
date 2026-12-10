@@ -74,3 +74,8 @@ export function prPipelineChain(): Chain {
     ],
   }
 }
+
+/** A chain as `GET /api/chains` lists it (api slimChain): steps keep only name and phase, and `slim` is set. */
+export function slimChain(c: Chain): Chain {
+  return { ...c, steps: (c.steps ?? []).map(s => ({ name: s.name, phase: s.phase })) as Chain['steps'], slim: true }
+}

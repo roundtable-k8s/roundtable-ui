@@ -1,6 +1,7 @@
 {
   "name": "fanout-scan",
   "namespace": "roundtable",
+  "table": "none",
   "phase": "Running",
   "currentStep": "scan",
   "startTime": "2026-11-24T11:50:00Z",

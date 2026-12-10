@@ -4,7 +4,8 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { ChainsPage, CHAINS_LIST_URL, CHAIN_GROUPS_URL, FALLBACK_POLL_MS, GROUP_PAGE_SIZE, GROUP_REFRESH_MS } from './Chains'
 import { apiGet, apiGetWithTotal, apiPost, apiFetch } from '../lib/api'
-import { fanOutChain, prPipelineChain } from '../test/fixtures/chains'
+import { fanOutChain, prPipelineChain, slimChain } from '../test/fixtures/chains'
+import { chainDetailUrl } from './chains/urls'
 import type { Chain } from '../lib/types'
 import apiFanout from '../test/fixtures/api/fanout.json'
 import apiLoop from '../test/fixtures/api/pr-pipeline-loop.json'
@@ -43,6 +44,15 @@ function emitChain(chain: Partial<Chain>, op = 'upsert') {
   act(() => listeners.get('chain')?.forEach(fn => fn(chain, { type: 'chain', op, data: chain })))
 }
 
+/** Serves chains as the API does: the list has slim items, GET /api/chains/{name} the full chain. */
+function serveChains(chains: Chain[]) {
+  mockApiGet.mockImplementation((url: string) => {
+    if (url === CHAINS_LIST_URL) return Promise.resolve(chains.map(slimChain))
+    const full = chains.find(c => url === chainDetailUrl(c.name))
+    return full ? Promise.resolve(full) : Promise.reject(new Error('no KV'))
+  })
+}
+
 function renderPage(url: string) {
   return render(
     <MemoryRouter initialEntries={[url]}>
@@ -55,11 +65,26 @@ beforeEach(() => {
   connected = true
   listeners.clear()
   mockApiGet.mockReset()
-  mockApiGet.mockImplementation((url: string) =>
-    url === CHAINS_LIST_URL ? Promise.resolve([fanOutChain(), prPipelineChain()]) : Promise.reject(new Error('no KV')))
+  serveChains([fanOutChain(), prPipelineChain()])
 })
 
 afterEach(() => { vi.useRealTimers() })
+
+describe('ChainsPage list then detail', () => {
+  it('opens a chain from a slim list by requesting its detail, then shows step output', async () => {
+    const chain = fanOutChain()
+    chain.steps![0].result = 'discovered 12 documents'
+    serveChains([chain, prPipelineChain()])
+    // The list items carry no result: only the detail request can supply it.
+    expect(slimChain(chain).steps![0]).not.toHaveProperty('result')
+    renderPage('/chains?chain=doc-sweep')
+    await screen.findByRole('region', { name: 'step review-each' })
+    expect(mockApiGet).toHaveBeenCalledWith(chainDetailUrl('doc-sweep'), expect.anything())
+    const chips = screen.getAllByRole('button').filter(b => b.getAttribute('aria-pressed') !== null && b.textContent?.trim().endsWith('list'))
+    await userEvent.click(chips[0])
+    expect(await screen.findByText('discovered 12 documents')).toBeInTheDocument()
+  })
+})
 
 describe('ChainsPage fan-out', () => {
   it('shows a progress bar with done/running/failed/omitted and the running items with pod and activity link', async () => {
@@ -122,6 +147,9 @@ describe('ChainsPage loop', () => {
 
 describe('ChainsPage live updates', () => {
   it('applies chain WS messages without refetching', async () => {
+    // A WS push carries full chains; serve the list unslimmed so the page never asks for detail.
+    mockApiGet.mockImplementation((url: string) =>
+      url === CHAINS_LIST_URL ? Promise.resolve([fanOutChain(), prPipelineChain()]) : Promise.reject(new Error('no KV')))
     renderPage('/chains?chain=pr-pipeline')
     const step = await screen.findByRole('region', { name: 'step review-fix' })
     expect(step).toHaveTextContent('round 2/5')

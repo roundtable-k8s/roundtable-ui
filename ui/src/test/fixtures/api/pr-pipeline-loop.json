@@ -1,6 +1,7 @@
 {
   "name": "pr-pipeline-roundtable-ui-187",
   "namespace": "roundtable",
+  "table": "roundtable-dev",
   "phase": "Running",
   "currentStep": "fixloop",
   "startTime": "2026-11-24T11:00:00Z",

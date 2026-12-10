@@ -12,14 +12,14 @@ import type { Mission } from '../../hooks/useMissions'
 import type { DeadLetter } from '../../lib/deadLetters'
 import type { RunningTask } from '../../lib/running'
 import type { Schedule } from '../../lib/schedules'
-import type { Chain, ChainRunGroup, RoundTable } from '../../lib/types'
+import type { Chain, ChainRunGroup, ChainStep, RoundTable } from '../../lib/types'
 import type { ScheduleRun } from '../../lib/schedules'
 import type { Trigger } from '../../lib/triggers'
 import type { KnightQueueHistory } from '../../lib/queues'
 import type { GatewayRun } from '../../lib/runs'
 import type { StubReply, StubRoutes } from '../storyFetch'
 import { galahadCard, patsyCard } from './cards'
-import { fanOutChain, prPipelineChain } from './chains'
+import { fanOutChain, prPipelineChain, slimChain } from './chains'
 export { LONG_NAME } from './knightDrawer'
 import { baseKnight, fullKnight, LONG_NAME, runtimeStats, sessionStats } from './knightDrawer'
 
@@ -58,7 +58,7 @@ export const pageKnights: Knight[] = [
 
 export const pageCards = [galahadCard, patsyCard]
 
-const step = (name: string, knight: string, phase: string, start: number | null, end: number | null, extra: Record<string, unknown> = {}) => ({
+const step = (name: string, knight: string, phase: string, start: number | null, end: number | null, extra: Partial<ChainStep> = {}): ChainStep => ({
   name, knight, domain: 'dev', phase, startTime: start === null ? null : ago(start), completionTime: end === null ? null : ago(end),
   result: null, dependsOn: null, retryCount: 0, ...extra,
 })
@@ -88,6 +88,11 @@ export function pageChains(): Chain[] {
       startTime: null, completionTime: null, steps: [step('digest', LONG_NAME, 'Pending', null, null)],
     },
   ]
+}
+
+/** `GET /api/chains` as the API answers it: slim items and the matching-chain count in X-Total-Count. */
+export function chainListReply(chains: Chain[], total = chains.length): StubReply {
+  return { json: chains.map(slimChain), headers: { 'X-Total-Count': String(total) } }
 }
 
 export function pageRunning(): RunningTask[] {
@@ -295,6 +300,7 @@ function listAndDetailRoutes(): StubRoutes {
     '/api/history': { status: 503, body: '{"error":"history is not configured"}' },
     '/api/gateway/runs': () => ({ json: { runs: pageGatewayRuns() } }),
   }
+  // Detail routes answer the full chain; the list below answers slim items, as the API does.
   for (const c of pageChains()) routes[`/api/chains/${c.name}`] = () => ({ json: c })
   for (const m of pageMissions()) {
     routes[`/api/missions/${encodeURIComponent(m.name)}`] = () => ({ json: { ...m, createdAt: ago(7300) } })
@@ -323,7 +329,7 @@ export function loadedRoutes(): StubRoutes {
     '/api/fleet': () => ({ json: pageKnights }),
     '/api/cards': () => ({ json: { cards: pageCards } }),
     '/api/roundtables': () => ({ json: pageRoundTables }),
-    '/api/chains': () => ({ json: pageChains() }),
+    '/api/chains': () => chainListReply(pageChains()),
     '/api/running': () => ({ json: { tasks: pageRunning() } }),
     '/api/dead-letters': () => ({ json: { deadLetters: pageDeadLetters(), total: 1 } }),
     '/api/schedules': () => ({ json: { schedules: pageSchedules() } }),
