@@ -3,6 +3,7 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { MissionsPage } from './Missions'
+import { statValue } from '../test/stat'
 import type { Mission } from '../hooks/useMissions'
 
 let state: { missions: Mission[]; loading: boolean; error: string | null }
@@ -83,6 +84,23 @@ describe('MissionsPage', () => {
     expect(screen.getByText('3 missions')).toBeInTheDocument()
     expect(screen.getByText('Total Missions').closest('div.rounded-xl')).toHaveTextContent('3')
     expect(screen.getByText('$3.50')).toBeInTheDocument()
+  })
+
+  it('counts Active, Succeeded and Failed separately and ignores other phases', () => {
+    state = {
+      loading: false, error: null,
+      missions: [
+        mission('a1', 'Active'), mission('a2', 'Active'),
+        mission('s1', 'Succeeded'), mission('s2', 'Succeeded'), mission('s3', 'Succeeded'),
+        mission('f1', 'Failed'),
+        mission('p1', 'Pending'), mission('p2', 'Pending'), mission('p3', 'Pending'), mission('p4', 'Pending'),
+      ],
+    }
+    renderPage()
+    expect(statValue('Total Missions')).toBe('10')
+    expect(statValue('Active')).toBe('2')
+    expect(statValue('Succeeded')).toBe('3')
+    expect(statValue('Failed')).toBe('1')
   })
 
   it('filters by phase and clears the filter', async () => {

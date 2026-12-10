@@ -53,6 +53,16 @@ describe('QueuesPage', () => {
     expect(screen.queryByText(/0 pending/)).toBeNull()
   })
 
+  it('leaves knights with no consumer out of the pending and in-flight totals', async () => {
+    mockApi([
+      queue({ knight: 'a', pending: 3, ackPending: 1 }),
+      queue({ knight: 'b', pending: 4, ackPending: 2 }),
+      queue({ knight: 'c', pending: 100, ackPending: 50, consumerFound: false }),
+    ], [])
+    render(<MemoryRouter><QueuesPage /></MemoryRouter>)
+    expect(await screen.findByText(/per knight · 7 pending · 3 in flight/)).toBeInTheDocument()
+  })
+
   it('shows an empty state when there are no knights', async () => {
     mockApi([], [])
     render(<MemoryRouter><QueuesPage /></MemoryRouter>)

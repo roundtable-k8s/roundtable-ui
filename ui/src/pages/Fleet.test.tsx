@@ -7,6 +7,7 @@ import type { Knight } from '../hooks/useFleet'
 import { cardKey, type CardMap } from '../lib/cards'
 import { galahadCard, patsyCard } from '../test/fixtures/cards'
 import { isolated, notEnforced, optedOut } from '../test/fixtures/isolation'
+import { statValue } from '../test/stat'
 import type { KnightLoadMap } from '../hooks/useKnightLoad'
 
 const k = (name: string, domain: string): Knight => ({
@@ -46,6 +47,26 @@ beforeEach(() => {
     [cardKey('personal', 'galahad'), galahadCard],
     [cardKey('personal', 'patsy'), patsyCard],
   ])
+})
+
+describe('Fleet stat cards', () => {
+  const withStatus = (name: string, status: string) => ({ ...k(name, 'd-' + name), status })
+  it('counts online and offline knights separately, and lists at most 5 failures', () => {
+    knights = [
+      withStatus('a', 'online'), withStatus('b', 'online'), withStatus('c', 'online'),
+      withStatus('d', 'offline'), withStatus('e', 'offline'),
+      withStatus('f', 'starting'),
+    ]
+    wsEvents = Array.from({ length: 7 }, (_, i) => ({
+      type: 'result', subject: `a.results.t${i}`, timestamp: `2026-11-24T10:0${i}:00Z`,
+      data: { knight: 'galahad', success: false, result: `reason-${i}` },
+    }))
+    render(<MemoryRouter><FleetPage /></MemoryRouter>)
+    expect(statValue('Online')).toBe('3/6')
+    expect(statValue('Offline')).toBe('2/6')
+    expect(screen.getByText('⚠️ Recent Failures (5)')).toBeInTheDocument()
+    expect(screen.getAllByText(/^reason-\d$/)).toHaveLength(5)
+  })
 })
 
 describe('Fleet skill filter', () => {
