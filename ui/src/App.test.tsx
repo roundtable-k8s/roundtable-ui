@@ -1,6 +1,6 @@
 import React from 'react'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen, fireEvent, waitFor, act, within } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor, act, within, cleanup } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import App from './App'
 import type { NatsEvent } from './hooks/useWebSocket'
@@ -97,12 +97,12 @@ describe('App shell accessibility', { timeout: 15000 }, () => {
     expect(screen.queryByTitle('dead-letter count unavailable')).not.toBeInTheDocument()
   })
 
-  it('groups the sidebar under four headings holding all 19 destinations', () => {
+  it('groups the sidebar under four headings holding all 17 destinations', () => {
     renderAt('/')
     const nav = screen.getByRole('navigation', { name: 'Main' })
     const headings = within(nav).getAllByRole('heading', { level: 2 }).map(h => h.textContent)
     expect(headings).toEqual(['Overview', 'Knights', 'Activity', 'Automation'])
-    expect(within(nav).getAllByRole('link')).toHaveLength(19)
+    expect(within(nav).getAllByRole('link')).toHaveLength(17)
     expect(within(within(nav).getByRole('group', { name: 'Knights' })).getByRole('link', { name: /Queues/ })).toBeTruthy()
   })
 
@@ -126,6 +126,22 @@ describe('App shell accessibility', { timeout: 15000 }, () => {
     expect(document.querySelector('a')).toBe(skip)
     fireEvent.click(skip)
     expect(document.activeElement).toBe(document.getElementById('main'))
+  })
+
+  it('keeps Runs and Overnight off the sidebar and titles their History tabs', () => {
+    renderAt('/history?tab=overnight')
+    const nav = screen.getByRole('navigation', { name: 'Main' })
+    expect(within(nav).queryByRole('link', { name: /Overnight/ })).toBeNull()
+    expect(within(nav).queryByRole('link', { name: /^Runs/ })).toBeNull()
+    expect(document.title).toBe('History: Overnight - Round Table')
+  })
+
+  it('redirects /runs and /overnight to their History tab, keeping the query', async () => {
+    renderAt('/runs?source=trigger&active=true')
+    await waitFor(() => expect(document.title).toBe('History: Runs - Round Table'))
+    cleanup()
+    renderAt('/overnight?since=24h&table=ops')
+    await waitFor(() => expect(document.title).toBe('History: Overnight - Round Table'))
   })
 
   it('sets the document title from the route and focuses main on navigation', async () => {

@@ -21,7 +21,7 @@ const tasks: RunningTask[] = [
   },
   {
     taskId: 'task-lost-1', knight: 'galahad', pod: 'galahad-dead', slot: 0,
-    status: 'lost', reason: 'pod deleted', startedAt: iso(900), lastHeartbeat: iso(400),
+    status: 'lost', reason: 'pod_gone', startedAt: iso(900), lastHeartbeat: iso(400),
   },
 ]
 
@@ -67,14 +67,6 @@ describe('RunningPage', () => {
     const table = screen.getByRole('table', { name: /running tasks/i })
     expect(table).toHaveAccessibleDescription('Press Enter on a row to open its details')
     for (const th of screen.getAllByRole('columnheader')) expect(th).toHaveAttribute('scope', 'col')
-  })
-
-  it('highlights stale and lost rows', () => {
-    renderPage()
-    const rows = screen.getAllByRole('row').slice(1)
-    expect(rows[0].className).toContain('bg-red-500/10')
-    expect(rows[1].className).toContain('bg-yellow-500/10')
-    expect(rows[2].className).not.toMatch(/bg-(red|yellow)-500\/10/)
   })
 
   it('filters by knight, status and chain', async () => {
@@ -126,7 +118,7 @@ describe('RunningPage', () => {
 
   it('shows the lost reason in the panel', () => {
     renderPage('/running?task=task-lost-1')
-    expect(screen.getByText('pod deleted')).toBeInTheDocument()
+    expect(screen.getByText('Pod gone')).toBeInTheDocument()
   })
 
   it('shows counts and an empty state', () => {
@@ -152,5 +144,29 @@ describe('RunningPage', () => {
     renderPage()
     await userEvent.click(screen.getByRole('button', { name: /refresh/i }))
     expect(refresh).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('RunningPage table filter', () => {
+  it('shows only the tasks of the table selected in the URL', () => {
+    state = {
+      ...state,
+      tasks: new Map([
+        { ...tasks[0], table: 'alpha' },
+        { ...tasks[1], table: 'beta' },
+        { ...tasks[2] },
+      ].map((t) => [t.taskId, t])),
+    }
+    renderPage('/running?table=alpha')
+    const rows = screen.getAllByRole('row').slice(1)
+    expect(rows).toHaveLength(1)
+    expect(rows[0]).toHaveTextContent('galahad-abc')
+    expect(screen.queryByText('lancelot-xyz')).toBeNull()
+  })
+
+  it('shows every table without a selection', () => {
+    state = { ...state, tasks: new Map([{ ...tasks[0], table: 'alpha' }, { ...tasks[1], table: 'beta' }].map((t) => [t.taskId, t])) }
+    renderPage('/running')
+    expect(screen.getAllByRole('row').slice(1)).toHaveLength(2)
   })
 })

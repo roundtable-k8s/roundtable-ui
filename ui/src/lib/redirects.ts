@@ -4,6 +4,8 @@
  */
 export const REDIRECTS: Record<string, string> = {
   '/triggers': '/schedules?tab=triggers',
+  '/runs': '/history?tab=runs',
+  '/overnight': '/history?tab=overnight',
 }
 
 /** Target URL for a moved route, or null when `pathname` has not moved. `to` may carry its own query (e.g. `?tab=`); the old query is appended to it. */

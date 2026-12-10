@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import { Field, SelectInput, TextArea, TextInput, inputClass } from './Form'
 
+// inputClass is a pure mapping from options to Tailwind classes; the class string is its output.
 describe('inputClass', () => {
   it('uses the red border when invalid and the indigo one for the indigo tone', () => {
     expect(inputClass()).toContain('border-roundtable-steel')

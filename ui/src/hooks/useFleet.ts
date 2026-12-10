@@ -112,7 +112,8 @@ export interface Knight {
   image: string
   skillsList?: string[]    // actual skill names from CRD
   generatedSkills?: GeneratedSkill[]
-  labels: Record<string, string>
+  /** null for a knight with no pod. */
+  labels: Record<string, string> | null
   // fields from Knight CRD:
   phase?: string           // Pending | Provisioning | Ready | Degraded | Suspended
   model?: string           // e.g. claude-sonnet-4-20250514

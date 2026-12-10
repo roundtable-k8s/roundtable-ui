@@ -32,7 +32,7 @@ func usageRouter(t *testing.T, h http.HandlerFunc) (*mux.Router, *[]string) {
 }
 
 func TestUsageNormal(t *testing.T) {
-	body := `{"oldestRecordAt":"2026-12-01T00:00:00Z","rows":[{"bucket":"2026-12-08T00:00:00Z","knight":"k1","tasks":2,"costUSD":1.5}]}`
+	body := `{"oldestRecordAt":"2026-12-01T00:00:00Z","rows":[{"bucket":"2026-12-08T00:00:00Z","group":{"knight":"k1"},"tasks":2,"costUSD":1.5}]}`
 	r, qs := usageRouter(t, func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		_, _ = w.Write([]byte(body))

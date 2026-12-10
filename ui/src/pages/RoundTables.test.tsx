@@ -11,16 +11,22 @@ const tables: RoundTable[] = [
 ]
 
 let fetchState: { data: RoundTable[]; error: string | null; updatedAt?: number | null } = { data: tables, error: null }
+const polled: string[] = []
 vi.mock('../hooks/usePolledFetch', () => ({
-  usePolledFetch: () => ({ ...fetchState, loading: false, refresh: vi.fn() }),
+  usePolledFetch: (url: string) => (polled.push(url), { ...fetchState, loading: false, refresh: vi.fn() }),
 }))
 
-afterEach(() => { fetchState = { data: tables, error: null } })
+afterEach(() => { fetchState = { data: tables, error: null }; polled.length = 0 })
 
 const renderPage = (url = '/roundtables') =>
   render(<MemoryRouter initialEntries={[url]}><RoundTablesPage /></MemoryRouter>)
 
 describe('RoundTablesPage planner and breakdown', () => {
+  it('requests the round tables endpoint', () => {
+    renderPage()
+    expect(polled.length).toBeGreaterThan(0)
+    for (const u of polled) expect(u).toBe('/api/roundtables')
+  })
   it('shows the last refresh time next to Refresh', () => {
     fetchState = { data: tables, error: null, updatedAt: new Date(2026, 0, 2, 14, 3, 21).getTime() }
     renderPage()

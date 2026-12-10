@@ -28,7 +28,7 @@ globalThis.ResizeObserver ??= class {
 } as unknown as typeof ResizeObserver
 
 // The story smoke test checks the first render; this one waits for the stubbed
-// replies and checks each page shows the fixture fleet (Loaded) or its 502 (Error).
+// replies and checks each page shows the fixture fleet (Loaded) or its 502 JSON error (Error).
 
 setProjectAnnotations(previewModule.default as never)
 afterEach(() => cleanup())
@@ -73,11 +73,11 @@ describe.each(pages)('Pages/%s stories', (_name, mod, text) => {
     expect(errors).toEqual([])
   })
 
-  it('Error shows the 502', async () => {
+  it('Error shows the JSON error body of the 502', async () => {
     takeUnstubbedRequests()
     const { Error: ErrorStory } = stories
     render(<ErrorStory />)
-    expect((await screen.findAllByText(NO_502.has(_name) ? text : /502|bad gateway/i, {}, { timeout: 3000 })).length).toBeGreaterThan(0)
+    expect((await screen.findAllByText(NO_502.has(_name) ? text : /upstream unavailable/, {}, { timeout: 3000 })).length).toBeGreaterThan(0)
     expect(takeUnstubbedRequests()).toEqual([])
   })
 })

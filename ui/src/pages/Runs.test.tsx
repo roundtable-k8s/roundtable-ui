@@ -28,6 +28,11 @@ describe('RunsPage', () => {
     expect(screen.getByText('running 5m')).toBeTruthy()
     expect(screen.getByText('1m')).toBeTruthy()
   })
+  it('links each chain name to its chain page', () => {
+    renderPage()
+    expect(screen.getByRole('link', { name: 'nightly' }).getAttribute('href')).toBe('/chains?chain=nightly')
+    expect(screen.getByRole('link', { name: 'pickup-chain' }).getAttribute('href')).toBe('/chains?chain=pickup-chain')
+  })
   it('links pickup issue safely and not invalid repos', () => {
     renderPage()
     const a = screen.getByRole('link', { name: /acme\/app#12/ })

@@ -1,10 +1,10 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { History as HistoryIcon } from 'lucide-react'
 import { apiGet } from '../lib/api'
 import { useUrlParams } from '../hooks/useUrlParams'
 import { useTableFilter } from '../hooks/useTableFilter'
-import { PageHeader, RefreshButton, ListState, Badge, PhaseBadge, DataTable, Button, ErrorBanner, Field, TextInput, SelectInput } from '../components/ui'
+import { Tabs, PageHeader, RefreshButton, ListState, Badge, PhaseBadge, DataTable, Button, ErrorBanner, Field, TextInput, SelectInput } from '../components/ui'
 import { RangePicker } from '../components/RangePicker'
 import { TraceLink } from '../components/TraceLink'
 import { UntrustedText } from '../components/UntrustedText'
@@ -100,7 +100,7 @@ export function RetentionNotice({ since, oldest, kinds, skipped, errors }: {
   )
 }
 
-export function HistoryPage() {
+export function HistoryEvents() {
   const [p, setParams] = useUrlParams(DEFAULTS, ALLOWED)
   const { table } = useTableFilter()
   const kinds = useMemo(() => parseKinds(p.kinds), [p.kinds])
@@ -253,5 +253,25 @@ export function HistoryPage() {
         <p className="mt-4 text-center text-xs text-gray-400">End of the range.</p>
       )}
     </div>
+  )
+}
+
+const HistoryRuns = lazy(() => import('./Runs').then(m => ({ default: m.RunsPage })))
+const HistoryOvernight = lazy(() => import('./Overnight').then(m => ({ default: m.OvernightPage })))
+
+export const HISTORY_TABS = [
+  { id: 'events', label: 'Events' },
+  { id: 'runs', label: 'Runs' },
+  { id: 'overnight', label: 'Overnight' },
+]
+
+/** History with its tabs; only the selected tab is mounted, so only it fetches or polls. */
+export function HistoryPage() {
+  return (
+    <Tabs tabs={HISTORY_TABS} label="History views">
+      {tab => tab === 'runs' ? <Suspense fallback={null}><HistoryRuns /></Suspense>
+        : tab === 'overnight' ? <Suspense fallback={null}><HistoryOvernight /></Suspense>
+        : <HistoryEvents />}
+    </Tabs>
   )
 }

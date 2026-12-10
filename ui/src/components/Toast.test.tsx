@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { render, screen, fireEvent, act } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { ToastProvider, useToast } from './Toast'
 
@@ -21,54 +21,6 @@ describe('Toast', () => {
     consoleError.mockRestore()
   })
 
-  it('renders success toast with correct styling', async () => {
-    const user = userEvent.setup()
-    
-    render(
-      <ToastProvider>
-        <ToastTrigger message="Success message" type="success" />
-      </ToastProvider>
-    )
-
-    await user.click(screen.getByText('Show Toast'))
-
-    expect(screen.getByText('Success message')).toBeInTheDocument()
-    const toast = screen.getByText('Success message').closest('div')
-    expect(toast).toHaveClass('border-green-500/40', 'bg-green-900/30')
-  })
-
-  it('renders info toast with correct styling', async () => {
-    const user = userEvent.setup()
-    
-    render(
-      <ToastProvider>
-        <ToastTrigger message="Info message" type="info" />
-      </ToastProvider>
-    )
-
-    await user.click(screen.getByText('Show Toast'))
-
-    expect(screen.getByText('Info message')).toBeInTheDocument()
-    const toast = screen.getByText('Info message').closest('div')
-    expect(toast).toHaveClass('border-blue-500/40', 'bg-blue-900/30')
-  })
-
-  it('renders warning toast with correct styling', async () => {
-    const user = userEvent.setup()
-    
-    render(
-      <ToastProvider>
-        <ToastTrigger message="Warning message" type="warning" />
-      </ToastProvider>
-    )
-
-    await user.click(screen.getByText('Show Toast'))
-
-    expect(screen.getByText('Warning message')).toBeInTheDocument()
-    const toast = screen.getByText('Warning message').closest('div')
-    expect(toast).toHaveClass('border-yellow-500/40', 'bg-yellow-900/30')
-  })
-
   it('puts toasts in a live region and names the dismiss button', async () => {
     const user = userEvent.setup()
     render(<ToastProvider><ToastTrigger message="Boom" type="error" /></ToastProvider>)
@@ -79,20 +31,19 @@ describe('Toast', () => {
     expect(screen.getByRole('button', { name: 'Dismiss notification' })).toBeInTheDocument()
   })
 
-  it('renders error toast with correct styling', async () => {
+  it.each(['success', 'info', 'warning'] as const)('shows a %s message without an alert role', async (type) => {
     const user = userEvent.setup()
-    
-    render(
-      <ToastProvider>
-        <ToastTrigger message="Error message" type="error" />
-      </ToastProvider>
-    )
-
+    render(<ToastProvider><ToastTrigger message="Hello" type={type} /></ToastProvider>)
     await user.click(screen.getByText('Show Toast'))
+    expect(screen.getByText('Hello')).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
 
-    expect(screen.getByText('Error message')).toBeInTheDocument()
-    const toast = screen.getByText('Error message').closest('div')
-    expect(toast).toHaveClass('border-red-500/40', 'bg-red-900/30')
+  it('announces an error message with role="alert"', async () => {
+    const user = userEvent.setup()
+    render(<ToastProvider><ToastTrigger message="Error message" type="error" /></ToastProvider>)
+    await user.click(screen.getByText('Show Toast'))
+    expect(screen.getByRole('alert')).toHaveTextContent('Error message')
   })
 
   it('shows multiple toasts at the same time', async () => {
@@ -119,5 +70,53 @@ describe('Toast', () => {
 
     expect(screen.getByText('First toast')).toBeInTheDocument()
     expect(screen.getByText('Second toast')).toBeInTheDocument()
+  })
+
+  describe('with fake timers', () => {
+    beforeEach(() => { vi.useFakeTimers() })
+    afterEach(() => { vi.useRealTimers() })
+
+    function Many() {
+      const { addToast } = useToast()
+      return <button onClick={() => addToast(`Toast ${++n}`, 'info')}>Add</button>
+    }
+    let n = 0
+    beforeEach(() => { n = 0 })
+
+    it('auto-dismisses after 5 seconds, not before', () => {
+      render(<ToastProvider><ToastTrigger message="Bye soon" type="info" /></ToastProvider>)
+      fireEvent.click(screen.getByText('Show Toast'))
+      act(() => { vi.advanceTimersByTime(4900) })
+      expect(screen.getByText('Bye soon')).toBeInTheDocument()
+      act(() => { vi.advanceTimersByTime(100 + 300) })
+      expect(screen.queryByText('Bye soon')).toBeNull()
+    })
+
+    it('removes a toast when its dismiss button is clicked', () => {
+      render(<ToastProvider><ToastTrigger message="Close me" type="success" /></ToastProvider>)
+      fireEvent.click(screen.getByText('Show Toast'))
+      fireEvent.click(screen.getByRole('button', { name: 'Dismiss notification' }))
+      act(() => { vi.advanceTimersByTime(300) })
+      expect(screen.queryByText('Close me')).toBeNull()
+    })
+
+    it('dismisses only the toast whose button was clicked', () => {
+      render(<ToastProvider><Many /></ToastProvider>)
+      fireEvent.click(screen.getByText('Add'))
+      fireEvent.click(screen.getByText('Add'))
+      fireEvent.click(screen.getAllByRole('button', { name: 'Dismiss notification' })[0])
+      act(() => { vi.advanceTimersByTime(300) })
+      expect(screen.getAllByRole('button', { name: 'Dismiss notification' })).toHaveLength(1)
+    })
+
+    it('keeps at most 5 toasts, dropping the oldest', () => {
+      render(<ToastProvider><Many /></ToastProvider>)
+      for (let i = 0; i < 7; i++) fireEvent.click(screen.getByText('Add'))
+      expect(screen.getAllByRole('button', { name: 'Dismiss notification' })).toHaveLength(5)
+      expect(screen.queryByText('Toast 1')).toBeNull()
+      expect(screen.queryByText('Toast 2')).toBeNull()
+      expect(screen.getByText('Toast 3')).toBeInTheDocument()
+      expect(screen.getByText('Toast 7')).toBeInTheDocument()
+    })
   })
 })

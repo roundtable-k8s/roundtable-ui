@@ -17,6 +17,7 @@ import {
   countByStatus,
   filterRunning,
   formatRunningAge,
+  reasonLabel,
   type RunningStatus,
   type RunningTask,
 } from '../lib/running'
@@ -64,7 +65,7 @@ function RunningExtra({ task, now }: { task: RunningTask; now: number }) {
       ? `${formatNumber(task.inputTokens ?? 0)} in / ${formatNumber(task.outputTokens ?? 0)} out`
       : '—'],
   ]
-  if (task.reason) rows.splice(1, 0, ['Reason', sanitizeText(task.reason)])
+  if (task.reason) rows.splice(1, 0, ['Reason', sanitizeText(reasonLabel(task.reason))])
   return (
     <dl className="mt-1.5 grid grid-cols-3 gap-x-3 gap-y-1.5 text-sm" aria-label="Running status">
       {rows.map(([k, v]) => (
@@ -191,7 +192,7 @@ export function RunningPage() {
                   tabIndex={0}
                   onClick={() => setParam('task', t.taskId)}
                   onKeyDown={(e) => onRowKey(e, t.taskId)}
-                  title={t.reason ? sanitizeText(t.reason) : undefined}
+                  title={t.reason ? sanitizeText(reasonLabel(t.reason)) : undefined}
                   className={`border-b border-roundtable-steel/50 last:border-0 cursor-pointer hover:bg-roundtable-steel/30 focus:outline-none focus:bg-roundtable-steel/40 ${STATUS_STYLES[t.status].row}`}
                 >
                   <td className="px-3 py-2"><StatusBadge status={t.status} /></td>

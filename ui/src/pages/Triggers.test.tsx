@@ -139,3 +139,19 @@ describe('TriggerDetailPage back link', () => {
     expect(await screen.findByRole('link', { name: /All triggers/ })).toHaveAttribute('href', '/schedules?tab=triggers')
   })
 })
+
+describe('TriggersPage table filter', () => {
+  it('requests only the selected table and re-requests without it', async () => {
+    mockApiGet.mockResolvedValue([])
+    render(<MemoryRouter initialEntries={['/triggers?table=alpha']}><TriggersPage /></MemoryRouter>)
+    await screen.findByTestId('list-empty')
+    expect(mockApiGet.mock.calls[0][0]).toBe('/api/triggers?table=alpha')
+  })
+
+  it('requests all tables when none is selected', async () => {
+    mockApiGet.mockResolvedValue([])
+    render(<MemoryRouter><TriggersPage /></MemoryRouter>)
+    await screen.findByTestId('list-empty')
+    expect(mockApiGet.mock.calls[0][0]).toBe('/api/triggers')
+  })
+})

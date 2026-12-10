@@ -7,6 +7,8 @@
  * The chart components take plain series (TrendSeries), so other endpoints can feed them.
  */
 
+import type { UsageResponse, UsageRow } from './usage'
+
 export interface HistoryIndexEntry {
   name: string
   description: string
@@ -261,18 +263,6 @@ export function chainSuccessRates(resp: HistoryResponse | null | undefined, noop
 /** The longest range GET /api/usage accepts, in seconds. */
 export const USAGE_MAX_RANGE = 30 * DAY
 
-export interface UsageRow {
-  /** Start of the bucket (RFC 3339). */
-  bucket: string
-  chain?: string
-  costUSD?: number
-  runs?: number
-}
-
-export interface UsageResponse {
-  rows?: UsageRow[]
-}
-
 /** GET /api/usage for one chain by day over a history window (at most the last 30 days of it). */
 export function chainUsageUrl(w: Pick<HistoryWindow, 'from' | 'to'>, chain: string, table?: string, tz?: string): string {
   const start = Math.max(w.from, w.to - USAGE_MAX_RANGE)
@@ -290,7 +280,7 @@ export function chainUsageUrl(w: Pick<HistoryWindow, 'from' | 'to'>, chain: stri
 
 /** Cost per day and cost per run from usage rows of one chain. Cost per run skips days without runs. */
 export function chainCostSeries(resp: UsageResponse | null | undefined, chain: string): { cost: TrendSeries[]; perRun: TrendSeries[] } {
-  const rows = (resp?.rows ?? []).filter((r) => (!r.chain || r.chain === chain) && Number.isFinite(Date.parse(r.bucket)))
+  const rows = (resp?.rows ?? []).filter((r) => r.group?.chain === chain && Number.isFinite(Date.parse(r.bucket)))
   const t = (r: UsageRow) => Math.floor(Date.parse(r.bucket) / 1000)
   const cost = rows.filter((r) => Number.isFinite(r.costUSD)).map((r) => ({ t: t(r), v: r.costUSD as number }))
   const perRun = rows.filter((r) => Number.isFinite(r.costUSD) && (r.runs ?? 0) > 0).map((r) => ({ t: t(r), v: (r.costUSD as number) / (r.runs as number) }))
