@@ -15,7 +15,8 @@ import * as FailedTasks from './FailedTasks.stories'
 import * as Runs from './Runs.stories'
 import * as MissionWizard from './MissionWizard.stories'
 import * as ScheduleForm from './ScheduleForm.stories'
-import * as Tasks from './Tasks.stories'
+import * as Dispatch from './Dispatch.stories'
+import * as Talk from './Talk.stories'
 import * as Sessions from './Sessions.stories'
 import * as Chat from './Chat.stories'
 import * as Live from './Live.stories'
@@ -48,9 +49,10 @@ const pages: [string, Mod, string | RegExp][] = [
   ['Runs', Runs as Mod, 'pickup-roundtable-ui-731'],
   ['MissionWizard', MissionWizard as Mod, 'Create Mission'],
   ['ScheduleForm', ScheduleForm as Mod, 'New schedule'],
-  ['Tasks', Tasks as Mod, /lancelot \(review\)/],
+  ['Dispatch', Dispatch as Mod, /lancelot \(review\)/],
   ['Sessions', Sessions as Mod, /lancelot/],
   ['Chat', Chat as Mod, 'lancelot'],
+  ['Talk', Talk as Mod, 'lancelot'],
   ['Live', Live as Mod, /lancelot/],
 ]
 

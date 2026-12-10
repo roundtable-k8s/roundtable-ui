@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo, useRef } from 'react'
 import { Scroll, Clock } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import { apiPost } from '../lib/api'
 import { usePolledFetch } from '../hooks/usePolledFetch'
 import { SubmissionKey } from '../lib/submissionKey'
@@ -9,7 +10,7 @@ import { useWebSocket } from '../hooks/useWebSocket'
 import { useTableFilter } from '../hooks/useTableFilter'
 import { useTaskPoller } from '../hooks/useTaskPoller'
 import { isFinalStatus, type GatewayTask, type PullRequestRef } from '../lib/gatewayTask'
-import { taskRows, type TableInfo } from '../lib/tables'
+import { taskRows, withTable, type TableInfo } from '../lib/tables'
 import { useToast } from '../components/Toast'
 import { TraceLink } from '../components/TraceLink'
 import { PageHeader, EmptyState, ErrorBanner, TableBadge, Badge, Button } from '../components/ui'
@@ -149,7 +150,7 @@ function PullRequests({ prs }: { prs?: PullRequestRef[] }) {
   )
 }
 
-export function TasksPage() {
+export function DispatchPage() {
   const { knights, error: fleetError } = useFleet(60000)
   const { addToast } = useToast()
   const [knight, setKnight] = useState('')
@@ -326,6 +327,9 @@ export function TasksPage() {
       {/* Task history across every table (#239) */}
       <div className="flex items-center justify-between mb-4">
         <h2 className="text-xl font-bold text-white">Task History</h2>
+        <Link to={withTable('/history?kinds=task', tableFilter)} className="text-sm text-roundtable-gold hover:underline">
+          Stored history
+        </Link>
       </div>
       <div className="space-y-2" data-testid="task-history">
         {rows.length === 0 && <EmptyState title="No tasks seen yet." />}

@@ -1,5 +1,5 @@
 import type { ComponentType } from 'react'
-import { Shield, Scroll, GitGraph, BookOpen, Link2, TreePine, LayoutDashboard, Target, Crown, Network, Activity, Inbox, Skull, MessageSquare, CalendarClock, History } from 'lucide-react'
+import { Shield, GitGraph, BookOpen, Link2, TreePine, LayoutDashboard, Target, Crown, Network, Activity, Inbox, Skull, MessageSquare, CalendarClock, History } from 'lucide-react'
 
 export type SidebarGroup = 'Overview' | 'Knights' | 'Activity' | 'Automation'
 
@@ -32,8 +32,7 @@ export const PAGES: PageDef[] = [
   { path: '/architecture', icon: Network, label: 'Architecture', group: 'Overview' },
   { path: '/fleet', icon: Shield, label: 'Fleet', group: 'Knights' },
   { path: '/queues', icon: Inbox, label: 'Queues', group: 'Knights' },
-  { path: '/chat', icon: MessageSquare, label: 'Chat', group: 'Knights' },
-  { path: '/quests', icon: Scroll, label: 'Dispatch', group: 'Knights' },
+  { path: '/talk', icon: MessageSquare, label: 'Talk', group: 'Knights', tabs: [{ id: 'chat', label: 'Chat' }, { id: 'dispatch', label: 'Dispatch' }] },
   { path: '/sessions', icon: TreePine, label: 'Sessions', group: 'Knights' },
   { path: '/running', icon: Activity, label: 'Running', group: 'Activity' },
   { path: '/flow', icon: GitGraph, label: 'Message Flow', group: 'Activity' },

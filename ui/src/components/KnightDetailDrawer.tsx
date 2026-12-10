@@ -83,7 +83,7 @@ export function KnightDetailDrawer({ knight, onClose, card }: Props) {
           </div>
           <div className="flex items-center gap-2">
             <Link
-              to={`/chat?knight=${encodeURIComponent(knight.name)}${knight.namespace ? `&ns=${encodeURIComponent(knight.namespace)}` : ''}`}
+              to={`/talk?tab=chat&knight=${encodeURIComponent(knight.name)}${knight.namespace ? `&ns=${encodeURIComponent(knight.namespace)}` : ''}`}
               className="inline-flex items-center gap-1 text-xs text-gray-400 hover:text-roundtable-gold px-1 transition-colors"
             >
               <MessageSquare className="w-4 h-4" /> Chat

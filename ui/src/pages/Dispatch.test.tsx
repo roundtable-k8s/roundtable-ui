@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
-import { TasksPage } from './Tasks'
+import { DispatchPage } from './Dispatch'
 import type { NatsEvent } from '../hooks/useWebSocket'
 import { resetPolledStore } from '../lib/polledStore'
 
@@ -53,7 +53,12 @@ afterEach(() => {
   delete (document as unknown as { hidden?: boolean }).hidden
 })
 
-describe('TasksPage trace link', () => {
+it('links Task History to the stored task history, keeping the table', () => {
+  render(<MemoryRouter initialEntries={['/quests?table=fleet-a']}><DispatchPage /></MemoryRouter>)
+  expect(screen.getByRole('link', { name: 'Stored history' }).getAttribute('href')).toBe('/history?kinds=task&table=fleet-a')
+})
+
+describe('DispatchPage trace link', () => {
   const TRACE = '0af7651916cd43dd8448eb211c80319c'
   const configure = (cfg: Record<string, unknown>) => {
     resetPolledStore()
@@ -64,7 +69,7 @@ describe('TasksPage trace link', () => {
     apiPost.mockResolvedValueOnce({ taskId: 'invoke-rt-ui-1', runId: 'r1', status: 'pending', traceId: TRACE })
   }
   const dispatch = async () => {
-    render(<MemoryRouter><TasksPage /></MemoryRouter>)
+    render(<MemoryRouter><DispatchPage /></MemoryRouter>)
     await userEvent.selectOptions(screen.getByLabelText('Knight'), 'rt-ui')
     await userEvent.type(screen.getByLabelText('Quest'), 'fix it{Enter}')
     await waitFor(() => expect(apiPost).toHaveBeenCalled())
@@ -87,12 +92,12 @@ describe('TasksPage trace link', () => {
   }, 15000)
 })
 
-describe('TasksPage dispatch form and persistence', () => {
+describe('DispatchPage dispatch form and persistence', () => {
   it('follows the fleet when the chosen knight disappears', async () => {
-    const { rerender } = render(<MemoryRouter><TasksPage /></MemoryRouter>)
+    const { rerender } = render(<MemoryRouter><DispatchPage /></MemoryRouter>)
     await userEvent.selectOptions(screen.getByLabelText('Knight'), 'rt-ui')
     fleet = [knights[0]]
-    rerender(<MemoryRouter><TasksPage /></MemoryRouter>)
+    rerender(<MemoryRouter><DispatchPage /></MemoryRouter>)
     expect((screen.getByLabelText('Knight') as HTMLSelectElement).value).toBe('galahad')
     await userEvent.type(screen.getByLabelText('Quest'), 'scan')
     const button = screen.getByRole('button', { name: 'Dispatch' })
@@ -103,7 +108,7 @@ describe('TasksPage dispatch form and persistence', () => {
   })
 
   it('does not dispatch on Enter while an IME composition is active', () => {
-    render(<MemoryRouter><TasksPage /></MemoryRouter>)
+    render(<MemoryRouter><DispatchPage /></MemoryRouter>)
     const input = screen.getByLabelText('Quest')
     fireEvent.change(input, { target: { value: 'にほん' } })
     fireEvent.keyDown(input, { key: 'Enter', isComposing: true })
@@ -111,7 +116,7 @@ describe('TasksPage dispatch form and persistence', () => {
   })
 
   it('restores dispatched tasks after a remount and polls the pending one', async () => {
-    const first = render(<MemoryRouter><TasksPage /></MemoryRouter>)
+    const first = render(<MemoryRouter><DispatchPage /></MemoryRouter>)
     await userEvent.type(screen.getByLabelText('Quest'), 'fix it{Enter}')
     await waitFor(() => expect(screen.getByText('fix it')).toBeInTheDocument())
     first.unmount()
@@ -119,16 +124,16 @@ describe('TasksPage dispatch form and persistence', () => {
     apiGet.mockImplementation((url: string) =>
       Promise.resolve(url === '/api/tables' ? { tables }
         : { taskId: 'invoke-rt-ui-1', status: 'succeeded', output: 'all done' }))
-    render(<MemoryRouter><TasksPage /></MemoryRouter>)
+    render(<MemoryRouter><DispatchPage /></MemoryRouter>)
     expect(screen.getByText('fix it')).toBeInTheDocument()
     await waitFor(() => expect(screen.getByTestId('dispatch-output').textContent).toBe('all done'), { timeout: 5000 })
     expect(apiGet).toHaveBeenCalledWith('/api/tasks/dispatch/invoke-rt-ui-1', expect.anything())
   }, 15000)
 })
 
-describe('TasksPage', () => {
+describe('DispatchPage', () => {
   it('shows tasks from every table, each labelled with its table', async () => {
-    render(<MemoryRouter><TasksPage /></MemoryRouter>)
+    render(<MemoryRouter><DispatchPage /></MemoryRouter>)
     const history = screen.getByTestId('task-history')
     await waitFor(() => expect(within(history).getAllByTestId('task-row')).toHaveLength(2))
     const labels = within(history).getAllByTestId('table-badge').map((b) => b.textContent)
@@ -136,7 +141,7 @@ describe('TasksPage', () => {
   })
 
   it('filters history by the shared ?table= parameter', async () => {
-    render(<MemoryRouter initialEntries={['/quests?table=fleet-a']}><TasksPage /></MemoryRouter>)
+    render(<MemoryRouter initialEntries={['/quests?table=fleet-a']}><DispatchPage /></MemoryRouter>)
     await waitFor(() => expect(within(screen.getByTestId('task-history')).getAllByTestId('task-row')).toHaveLength(1))
     const rows = within(screen.getByTestId('task-history')).getAllByTestId('task-row')
     expect(rows).toHaveLength(1)
@@ -144,7 +149,7 @@ describe('TasksPage', () => {
   })
 
   it('dispatches to the picked knight through the gateway proxy, without a domain or table', async () => {
-    render(<MemoryRouter><TasksPage /></MemoryRouter>)
+    render(<MemoryRouter><DispatchPage /></MemoryRouter>)
     expect(screen.queryByLabelText('Table', { selector: '#dispatch-table' })).toBeNull()
 
     await userEvent.selectOptions(screen.getByLabelText('Knight'), 'rt-ui')
@@ -157,7 +162,7 @@ describe('TasksPage', () => {
 
   it('keeps the key for a retry after a 5xx and ignores a click while in flight', async () => {
     apiPost.mockRejectedValueOnce(Object.assign(new Error('bad gateway'), { status: 502 }))
-    render(<MemoryRouter><TasksPage /></MemoryRouter>)
+    render(<MemoryRouter><DispatchPage /></MemoryRouter>)
     await userEvent.selectOptions(screen.getByLabelText('Knight'), 'rt-ui')
     await userEvent.type(screen.getByLabelText('Quest'), 'fix it')
     const btn = screen.getByRole('button', { name: /dispatch/i })
@@ -173,7 +178,7 @@ describe('TasksPage', () => {
     apiGet.mockImplementation((url: string) =>
       url === '/api/tables' ? Promise.resolve({ tables }) : Promise.reject(new Error('404')))
     vi.useFakeTimers({ shouldAdvanceTime: true })
-    render(<MemoryRouter><TasksPage /></MemoryRouter>)
+    render(<MemoryRouter><DispatchPage /></MemoryRouter>)
     await userEvent.type(await screen.findByRole('textbox'), 'fix it{Enter}')
     const polls = () => apiGet.mock.calls.filter((c) => String(c[0]).startsWith('/api/tasks/dispatch/')).length
     await act(async () => { await vi.advanceTimersByTimeAsync(10_500) })
@@ -188,7 +193,7 @@ describe('TasksPage', () => {
       if (url === '/api/tables') return Promise.resolve({ tables })
       return Promise.resolve({ taskId: 'invoke-rt-ui-1', status: 'succeeded', output: 'page fixed' })
     })
-    render(<MemoryRouter><TasksPage /></MemoryRouter>)
+    render(<MemoryRouter><DispatchPage /></MemoryRouter>)
     await userEvent.type(await screen.findByRole('textbox'), 'fix it{Enter}')
     await waitFor(() => expect(screen.getByTestId('dispatch-status').textContent).toBe('succeeded'), { timeout: 5000 })
     expect(apiGet).toHaveBeenCalledWith('/api/tasks/dispatch/invoke-rt-ui-1', expect.anything())
@@ -197,7 +202,7 @@ describe('TasksPage', () => {
 
   it('pauses polling a dispatched task in a hidden tab and resumes when visible', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true })
-    render(<MemoryRouter><TasksPage /></MemoryRouter>)
+    render(<MemoryRouter><DispatchPage /></MemoryRouter>)
     await userEvent.type(await screen.findByRole('textbox'), 'fix it{Enter}')
     expect(await screen.findByText('invoke-rt-ui-1')).toBeTruthy()
     const polls = () => apiGet.mock.calls.filter((c) => String(c[0]).startsWith('/api/tasks/dispatch/')).length
@@ -213,11 +218,11 @@ describe('TasksPage', () => {
   })
 })
 
-describe('TasksPage gateway record', () => {
+describe('DispatchPage gateway record', () => {
   const dispatchWith = async (record: Record<string, unknown>) => {
     apiGet.mockImplementation((url: string) =>
       Promise.resolve(url === '/api/tables' ? { tables } : { taskId: 'invoke-rt-ui-1', ...record }))
-    render(<MemoryRouter><TasksPage /></MemoryRouter>)
+    render(<MemoryRouter><DispatchPage /></MemoryRouter>)
     await userEvent.selectOptions(screen.getByLabelText('Knight'), 'rt-ui')
     await userEvent.type(screen.getByLabelText('Quest'), 'fix it{Enter}')
     await waitFor(() => expect(apiPost).toHaveBeenCalled())
