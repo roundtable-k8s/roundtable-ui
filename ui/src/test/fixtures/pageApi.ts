@@ -38,20 +38,22 @@ export const pageRoundTables: RoundTable[] = [
   {
     name: 'personal', namespace: 'roundtable', phase: 'Ready', knightsReady: 2, knightsTotal: 3, natsPrefix: 'fleet-a',
     costBudgetUSD: '50.00', totalCost: '12.34', activeMissions: 1, totalTasksCompleted: 312,
+    plannerKnight: 'galahad', plannerEnabled: true, suspend: false, ephemeral: false, knightsScaledToZero: 1, knightsSuspended: 1, knightsNotReady: 1,
     policies: { costBudgetUSD: '50.00', maxConcurrentPlanTasks: 2, maxMissions: 3 },
   },
   {
     name: 'work', namespace: 'roundtable-work', phase: 'Degraded', knightsReady: 1, knightsTotal: 2, natsPrefix: 'fleet-b',
     costBudgetUSD: '100.00', totalCost: '87.10', activeMissions: 0, totalTasksCompleted: 1045,
+    plannerKnight: 'lancelot', plannerEnabled: false, suspend: false, ephemeral: false, knightsScaledToZero: 0, knightsSuspended: 0, knightsNotReady: 1,
   },
 ]
 
 export const pageKnights: Knight[] = [
-  { ...fullKnight, table: 'personal', natsPrefix: 'fleet-a', createdAt: ago(3 * 86400), startedAt: ago(3 * 86400) },
-  { ...baseKnight, name: 'patsy', domain: 'vault', table: 'personal', status: 'scaled-to-zero', ready: false, phase: 'Suspended', suspend: true, model: 'claude-haiku-4', natsPrefix: 'fleet-a' },
-  { ...baseKnight, name: LONG_NAME, domain: 'research', table: 'personal', status: 'starting', ready: false, phase: 'Provisioning', restarts: 4, natsPrefix: 'fleet-a' },
-  { ...fullKnight, name: 'lancelot', domain: 'review', table: 'work', tasksCompleted: 980, tasksFailed: 21, totalCost: '61.02', natsPrefix: 'fleet-b' },
-  { ...baseKnight, name: 'tristan', domain: 'infra', table: 'work', status: 'offline', ready: false, phase: 'Degraded', restarts: 12, natsPrefix: 'fleet-b' },
+  { ...fullKnight, age: '84h0m0s', table: 'personal', natsPrefix: 'fleet-a', createdAt: ago(3 * 86400), startedAt: ago(3 * 86400) },
+  { ...baseKnight, name: 'patsy', domain: 'vault', table: 'personal', status: 'scaled-to-zero', labels: null, image: '', ready: false, phase: 'Suspended', suspend: true, model: 'claude-haiku-4', natsPrefix: 'fleet-a' },
+  { ...baseKnight, name: LONG_NAME, domain: 'research', table: 'personal', status: 'starting', labels: null, image: '', ready: false, phase: 'Provisioning', restarts: 4, natsPrefix: 'fleet-a' },
+  { ...fullKnight, age: '1200h0m0s', name: 'lancelot', domain: 'review', table: 'work', tasksCompleted: 980, tasksFailed: 21, totalCost: '61.02', natsPrefix: 'fleet-b' },
+  { ...baseKnight, name: 'tristan', domain: 'infra', table: 'work', status: 'offline', labels: null, image: '', ready: false, phase: 'Degraded', restarts: 12, natsPrefix: 'fleet-b' },
 ]
 
 export const pageCards = [galahadCard, patsyCard]
@@ -92,7 +94,8 @@ export function pageRunning(): RunningTask[] {
   return [
     { taskId: 'task-run-1', table: 'personal', knight: 'galahad', pod: 'galahad-7f9c-aaaaa', slot: 1, concurrency: 3, runId: 'run-9', chainName: 'doc-sweep', stepName: 'review-each', model: 'claude-sonnet-4-20250514', status: 'running', startedAt: ago(65), lastHeartbeat: ago(4), turns: 7 },
     { taskId: 'task-run-2', table: 'work', knight: 'lancelot', pod: 'lancelot-2b1d-bbbbb', slot: 2, concurrency: 5, chainName: 'pr-pipeline', stepName: 'implement', model: 'claude-opus-4', status: 'stale', startedAt: ago(1500), lastHeartbeat: ago(240), turns: 31 },
-    { taskId: 'task-run-3', table: 'work', knight: 'tristan', pod: 'tristan-0a1b-ccccc', status: 'lost', reason: 'pod deleted', startedAt: ago(3600), lastHeartbeat: ago(1800) },
+    { taskId: 'task-run-4', table: 'work', knight: 'lancelot', pod: 'lancelot-2b1d-bbbbb', status: 'lost', reason: 'max_deliveries', startedAt: ago(5400), lastHeartbeat: ago(5000) },
+    { taskId: 'task-run-3', table: 'work', knight: 'tristan', pod: 'tristan-0a1b-ccccc', status: 'lost', reason: 'pod_gone', startedAt: ago(3600), lastHeartbeat: ago(1800) },
   ]
 }
 
@@ -104,9 +107,11 @@ export function pageDeadLetters(): DeadLetter[] {
 
 export function pageSchedules(): Schedule[] {
   return [
-    { name: 'nightly-security-brief', namespace: 'roundtable', table: 'personal', cron: '0 4 * * *', timeZone: 'UTC', description: 'At 04:00 every day', target: { kind: 'chain', summary: 'chain nightly-security-brief', chain: 'nightly-security-brief' }, suspended: false, nextRunAt: ago(-19 * 3600), lastRunAt: ago(5 * 3600), lastResult: { time: ago(5 * 3600), outcome: 'Succeeded', run: 'nightly-security-brief-x7k2' }, managedBy: 'git' },
-    { name: 'deploy-roundtable-ui', namespace: 'roundtable-work', table: 'work', cron: '0 7 * * *', timeZone: 'Europe/London', description: 'At 07:00 every day', target: { kind: 'chain', summary: 'chain deploy-roundtable-ui', chain: 'deploy-roundtable-ui' }, suspended: false, nextRunAt: ago(-22 * 3600), lastRunAt: ago(2 * 3600), lastResult: { time: ago(2 * 3600), outcome: 'Failed', run: 'deploy-roundtable-ui-p9q1' }, managedBy: 'api' },
+    { name: 'nightly-security-brief', namespace: 'roundtable', table: 'personal', cron: '0 4 * * *', timeZone: 'UTC', description: 'At 04:00 every day', target: { kind: 'chain', summary: 'chain nightly-security-brief', chain: 'nightly-security-brief' }, suspended: false, nextRunAt: ago(-19 * 3600), lastRunAt: ago(5 * 3600), lastResult: { time: ago(5 * 3600), outcome: 'succeeded', run: 'nightly-security-brief-x7k2' }, managedBy: 'git' },
+    { name: 'deploy-roundtable-ui', namespace: 'roundtable-work', table: 'work', cron: '0 7 * * *', timeZone: 'Europe/London', description: 'At 07:00 every day', target: { kind: 'chain', summary: 'chain deploy-roundtable-ui', chain: 'deploy-roundtable-ui' }, suspended: false, nextRunAt: ago(-22 * 3600), lastRunAt: ago(2 * 3600), lastResult: { time: ago(2 * 3600), outcome: 'failed', run: 'deploy-roundtable-ui-p9q1' }, managedBy: 'api' },
     { name: 'research-digest', namespace: 'roundtable', table: 'personal', cron: '30 8 * * 1-5', timeZone: 'UTC', target: { kind: 'knight', summary: `knight ${LONG_NAME}`, knight: LONG_NAME }, suspended: true, suspendedBy: 'spec', managedBy: 'other' },
+    { name: 'weekly-dependency-audit', namespace: 'roundtable', table: 'personal', cron: '0 6 * * 1', timeZone: 'UTC', description: 'At 06:00 on Monday', target: { kind: 'chain', summary: 'chain weekly-dependency-audit', chain: 'weekly-dependency-audit' }, suspended: false, nextRunAt: ago(-3 * 86400), lastRunAt: ago(4 * 86400), lastResult: { time: ago(4 * 86400), outcome: 'lost' }, managedBy: 'git' },
+    { name: 'stale-branch-sweep', namespace: 'roundtable', table: 'personal', cron: '0 3 * * *', timeZone: 'UTC', description: 'At 03:00 every day', target: { kind: 'knight', summary: 'knight galahad', knight: 'galahad' }, suspended: false, nextRunAt: ago(-18 * 3600), lastRunAt: ago(6 * 3600), lastResult: { time: ago(6 * 3600), outcome: 'skipped', skipReason: 'Forbid: a run was still active' }, managedBy: 'git' },
   ]
 }
 
@@ -115,12 +120,17 @@ export function pageMissions(): Mission[] {
     {
       name: 'harden-ingress', namespace: 'roundtable', table: 'personal', phase: 'Active', objective: 'Audit and tighten the ingress rules of every public service.',
       startedAt: ago(7200), expiresAt: ago(-79200), knights: ['galahad', 'patsy'], chains: ['doc-sweep'], costBudgetUSD: '10.00', totalCost: '2.31',
-      ttlSeconds: 86400, timeoutSeconds: 3600, roundTableRef: 'personal',
+      ttlSeconds: 86400, timeoutSeconds: 3600, roundTableRef: 'personal', metaMission: false, recruitExisting: true, retainResults: false,
+    },
+    {
+      name: 'plan-the-quarter', namespace: 'roundtable', table: 'personal', phase: 'Planning', objective: 'Plan next quarter; the planner picks the knights and chains.',
+      startedAt: null, expiresAt: null, knights: null, chains: null, costBudgetUSD: '5.00', totalCost: '0.00',
+      ttlSeconds: 86400, timeoutSeconds: 3600, roundTableRef: 'personal', metaMission: true, recruitExisting: false, retainResults: true,
     },
     {
       name: 'migrate-ci', namespace: 'roundtable-work', table: 'work', phase: 'Failed', objective: 'Move CI from the old runners to the work cluster.',
       startedAt: ago(86400), expiresAt: ago(3600), knights: ['lancelot', 'tristan'], chains: ['deploy-roundtable-ui'], costBudgetUSD: '20.00', totalCost: '19.70',
-      ttlSeconds: 86400, timeoutSeconds: 7200, roundTableRef: 'work',
+      ttlSeconds: 86400, timeoutSeconds: 7200, roundTableRef: 'work', metaMission: false, recruitExisting: false, retainResults: false,
     },
   ]
 }
@@ -144,12 +154,12 @@ export const pageBriefingText = `# Morning briefing, 27 November 2026
 | work | $87.10 | $100.00 |
 `
 
-/** Task history that seeds the event feed (`/api/tasks`). */
+/** Task history that seeds the event feed (`/api/tasks`): Go emits only `result` events, oldest first, with `data` as an embedded object. */
 export function pageTaskHistory() {
   return {
     results: [
-      { type: 'task', subject: 'fleet-a.tasks.security.galahad', table: 'personal', data: JSON.stringify({ task_id: 'task-run-1', from: 'doc-sweep' }), timestamp: ago(65) },
-      { type: 'result', subject: 'fleet-b.results.infra.tristan', table: 'work', data: JSON.stringify({ task_id: 'task-failed-1', knight: 'tristan', success: false, error: 'rollout timed out after 600s' }), timestamp: ago(6300) },
+      { type: 'result', subject: 'fleet-b.results.infra.tristan', table: 'work', data: { task_id: 'task-failed-1', knight: 'tristan', success: false, error: 'rollout timed out after 600s' }, timestamp: ago(6300) },
+      { type: 'result', subject: 'fleet-a.results.security.galahad', table: 'personal', data: { task_id: 'task-done-1', knight: 'galahad', success: true }, timestamp: ago(65) },
     ],
   }
 }
@@ -171,10 +181,12 @@ export function pageQueues() {
 /** Session stats of one knight (`/api/fleet/<name>/session?type=stats`); offline knights have no session. */
 export function pageSessionStats(k: Knight) {
   const online = k.status === 'online'
+  // The API answers {} for a knight that is not ready.
+  if (!online) return {}
   return {
-    knight: k.name, supported: online,
-    session: online ? { ...sessionStats, cost: Number(k.totalCost ?? 0) / 10 } : null,
-    runtime: { ...runtimeStats, activeTasks: online ? 1 : 0, model: k.model ?? runtimeStats.model },
+    knight: k.name, supported: true,
+    session: { ...sessionStats, cost: Number(k.totalCost ?? 0) / 10 },
+    runtime: { ...runtimeStats, activeTasks: 1, model: k.model ?? runtimeStats.model },
   }
 }
 
@@ -231,7 +243,7 @@ export function pageTriggers(): Trigger[] {
   return [
     {
       name: 'nightly-security-brief', namespace: 'roundtable', table: 'personal',
-      source: { type: 'schedule', detail: '0 4 * * * UTC', cron: '0 4 * * *', timeZone: 'UTC' },
+      source: { type: 'schedule', detail: '0 4 * * * (UTC)', cron: '0 4 * * *', timeZone: 'UTC' },
       targetChain: 'nightly-security-brief', targetKind: 'chain', concurrencyPolicy: 'Forbid', suspended: false,
       lastFiredAt: ago(5 * 3600), lastScheduledAt: ago(5 * 3600), nextScheduledAt: ago(-19 * 3600),
       recentFirings: [{ time: ago(5 * 3600), run: 'nightly-security-brief-x7k2' }], activeRuns: [],
@@ -239,7 +251,7 @@ export function pageTriggers(): Trigger[] {
     },
     {
       name: 'pr-opened', namespace: 'roundtable-work', table: 'work',
-      source: { type: 'github', detail: 'pull_request opened', eventType: 'pull_request', auth: 'hmac' },
+      source: { type: 'github', detail: 'github (reserved)' },
       targetChain: 'pr-pipeline', targetKind: 'chain', concurrencyPolicy: 'Allow', maxActive: 3, suspended: false,
       lastFiredAt: ago(1800), recentFirings: [{ time: ago(1800), run: 'pr-pipeline' }], activeRuns: ['pr-pipeline'],
       conditions: [{ type: 'Ready', status: 'True' }], ready: 'true',
@@ -309,7 +321,7 @@ export function loadedRoutes(): StubRoutes {
   return {
     ...formAndLiveRoutes(),
     '/api/fleet': () => ({ json: pageKnights }),
-    '/api/cards': () => ({ json: pageCards }),
+    '/api/cards': () => ({ json: { cards: pageCards } }),
     '/api/roundtables': () => ({ json: pageRoundTables }),
     '/api/chains': () => ({ json: pageChains() }),
     '/api/running': () => ({ json: { tasks: pageRunning() } }),
@@ -321,7 +333,7 @@ export function loadedRoutes(): StubRoutes {
     ...Object.fromEntries(pageKnights.map((k) => [`/api/fleet/${encodeURIComponent(k.name)}/session`, (url: string) => url.includes('type=stats')
       ? { json: pageSessionStats(k) }
       : { json: { entries: [] } }])),
-    '/api/health': { json: { status: 'ok', kubernetes: 'ok', nats: 'ok' } },
+    '/api/health': { json: { status: 'ok', kubernetes: 'connected', nats: 'connected' } },
     '/api/queues': () => ({ json: pageQueues() }),
     '/api/chat/knights': () => ({
       json: { knights: pageKnights.map((k) => ({ name: k.name, namespace: k.namespace, domain: k.domain, model: k.model, roundTable: k.table, phase: k.phase, ready: k.ready, suspended: k.suspend, queue: { pending: 0, inFlight: k.status === 'online' ? 1 : 0 } })) },
@@ -336,7 +348,7 @@ export function loadedRoutes(): StubRoutes {
 export function emptyRoutes(): StubRoutes {
   const empty: Record<string, StubReply> = {
     '/api/fleet': { json: [] },
-    '/api/cards': { json: [] },
+    '/api/cards': { json: { cards: [] } },
     '/api/roundtables': { json: [] },
     '/api/chains': { json: [] },
     '/api/running': { json: { tasks: [] } },
@@ -361,13 +373,13 @@ function mapRoutes(routes: StubRoutes, reply: (path: string) => StubReply): Stub
   return Object.fromEntries(Object.keys(routes).map((path) => [path, reply(path)]))
 }
 
-/** The stubbed routes for one page state: `loading` never answers, `error` answers 502 (as on 2026-11-27). */
+/** The stubbed routes for one page state: `loading` never answers, `error` answers 502 with the API's JSON error body. */
 export function pageRoutes(state: PageState, overrides: StubRoutes = {}): StubRoutes {
   const base =
     state === 'loaded' ? loadedRoutes()
       : state === 'empty' ? emptyRoutes()
         : state === 'loading' ? mapRoutes(loadedRoutes(), () => 'pending')
-          : mapRoutes(loadedRoutes(), () => ({ status: 502, body: 'Bad Gateway' }))
+          : mapRoutes(loadedRoutes(), () => ({ status: 502, body: '{"error":"upstream unavailable"}' }))
   // History is optional: pages hide their trend charts when it is not configured.
   // Usage is optional too: pages hide their usage charts when the API says it is not available (#765).
   return {

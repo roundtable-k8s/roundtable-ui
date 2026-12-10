@@ -29,9 +29,10 @@ export const baseKnight: Knight = {
   status: 'online',
   ready: true,
   restarts: 0,
-  age: '3d 12h',
+  age: '84h0m0s',
   image: 'ghcr.io/roundtable/knight:latest',
   labels: {},
+  pods: [],
 }
 
 export const fullKnight: Knight = {
