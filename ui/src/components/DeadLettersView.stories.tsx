@@ -36,7 +36,7 @@ export const OpenLostEntry: Story = {
 const rowRules = {
   rules: {
     skip: ['axe', 'no-nested-interactive'],
-    reason: 'Rows are role="button" (open the entry) and contain the select checkbox and Retry/Skip buttons; needs a row redesign (open via a link cell). axe is skipped only for its nested-interactive check.',
+    reason: 'Rows are role="button" (open the entry) and contain the select checkbox and Retry/Skip buttons; needs a row redesign (open via a link cell). axe is skipped entirely here (the per-rule 'axe:nested-interactive' skip arrives with the story smoke test); narrow it to that rule then.',
   },
 }
 const chainEntry: DeadLetter = { ...base, taskId: 'c-build-1', reason: 'failed', error: 'tests failed\nexit 1', chainName: 'pr-pipeline', stepName: 'build' }
