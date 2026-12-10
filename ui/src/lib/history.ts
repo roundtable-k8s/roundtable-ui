@@ -98,12 +98,12 @@ export function localMidnight(nowMs: number, daysBack = 0): number {
  * step is included). The query then runs from `from + step` to `to`.
  *
  * Ranges of a day or less step by 15 minutes. Longer ranges start at local midnight (browser time zone)
- * and step by an hour (up to 7 days) or a day, so each day is a whole number of steps (#645). `to` is the end of
+ * and step by an hour (up to 7 days; a day when `daily`) or a day, so each day is a whole number of steps (#645). `to` is the end of
  * the step bucket that contains now (buckets are fixed-length, so after a DST change they drift off local midnight). The step is raised if the limits would otherwise be exceeded, and the
  * start is clamped to the server's maximum range (a DST change can make 90 calendar days longer than 90 * 24h).
  */
-export function historyWindow(range: RangeOption, nowMs: number, limits?: HistoryLimits | null): HistoryWindow {
-  let step = range.seconds <= DAY ? 900 : range.seconds <= 7 * DAY ? 3600 : DAY
+export function historyWindow(range: RangeOption, nowMs: number, limits?: HistoryLimits | null, daily = false): HistoryWindow {
+  let step = range.seconds <= DAY ? 900 : !daily && range.seconds <= 7 * DAY ? 3600 : DAY
   if (limits) step = Math.min(Math.max(step, limits.minStepSeconds), limits.maxStepSeconds)
   const nowSec = Math.floor(nowMs / 1000)
   const days = Math.round(range.seconds / DAY)
@@ -130,10 +130,20 @@ export function historyWindow(range: RangeOption, nowMs: number, limits?: Histor
   }
 }
 
-export function historyUrl(query: string, w: Pick<HistoryWindow, 'start' | 'end' | 'step'>, opts: { table?: string; knight?: string } = {}): string {
+/** Optional label filters; trigger and chain are exact names. */
+export interface HistoryOpts {
+  table?: string
+  knight?: string
+  trigger?: string
+  chain?: string
+}
+
+export function historyUrl(query: string, w: Pick<HistoryWindow, 'start' | 'end' | 'step'>, opts: HistoryOpts = {}): string {
   const p = new URLSearchParams({ start: String(w.start), end: String(w.end), step: String(w.step) })
   if (opts.table && opts.table !== 'none') p.set('table', opts.table)
   if (opts.knight) p.set('knight', opts.knight)
+  if (opts.trigger) p.set('trigger', opts.trigger)
+  if (opts.chain) p.set('chain', opts.chain)
   return `/api/history/${encodeURIComponent(query)}?${p}`
 }
 
@@ -172,4 +182,22 @@ export function segments(points: HistoryPoint[], step: number): HistoryPoint[][]
     else out.push([p])
   }
   return out
+}
+
+/**
+ * One series per value of a label (an outcome, a reason, a knight), sorted by label. Each point is moved to the
+ * start of its bucket. A value of the label that is empty is shown as "none".
+ */
+export function labelSeries(resp: HistoryResponse | null | undefined, label: string): TrendSeries[] {
+  if (!resp?.series) return []
+  const by = new Map<string, HistoryPoint[]>()
+  for (const s of resp.series) {
+    if (!s.points?.length) continue
+    const key = s.labels?.[label] || 'none'
+    const pts = s.points.map((p) => ({ t: p.t - (resp.step || 0), v: p.v }))
+    by.set(key, [...(by.get(key) ?? []), ...pts])
+  }
+  return [...by.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([key, points]) => ({ key, label: key, points: points.sort((a, b) => a.t - b.t) }))
 }

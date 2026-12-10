@@ -1,3 +1,4 @@
+import { DeadLetterTrends } from '../components/HistoryTrends'
 import { GlanceStrip } from '../components/GlanceStrip'
 import { CHAIN_LIST_LIMIT, truncationNote } from '../lib/chainTotal'
 import { useState, useEffect, useMemo, useRef } from 'react'
@@ -350,6 +351,8 @@ export function DashboardPage({ defaultCostExpanded = false }: { defaultCostExpa
           </div>
         </div>
       </div>
+
+      <div className="mb-8"><DeadLetterTrends table={table || undefined} /></div>
 
       {/* Cost Details — collapsible */}
       <CostDetailsPanel
