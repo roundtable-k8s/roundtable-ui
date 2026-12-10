@@ -24,13 +24,22 @@ export const Default: Story = {}
 export const Small: Story = { args: { size: 'xs' } }
 
 /** No trace ID: renders nothing. */
-export const NoTraceId: Story = { args: { traceId: undefined } }
+export const NoTraceId: Story = {
+  args: { traceId: undefined },
+  parameters: { rules: { skip: ['visible-content'], reason: 'No trace id: the link renders nothing.' } },
+}
 
 /** No viewer configured: renders nothing. */
-export const NotConfigured: Story = { args: { traceUrlTemplate: '' } }
+export const NotConfigured: Story = {
+  args: { traceUrlTemplate: '' },
+  parameters: { rules: { skip: ['visible-content'], reason: 'No trace URL template: the link renders nothing.' } },
+}
 
 /** A malformed trace ID (not 32 hex characters): renders nothing. */
-export const InvalidTraceId: Story = { args: { traceId: 'not-a-trace' } }
+export const InvalidTraceId: Story = {
+  args: { traceId: 'not-a-trace' },
+  parameters: { rules: { skip: ['visible-content'], reason: 'An invalid trace id renders no link.' } },
+}
 
 /** Stress: in a narrow, truncating row next to a long label. */
 export const NarrowRow: Story = {

@@ -1,7 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/react'
 import { Spinner } from './index'
 
-const meta: Meta<typeof Spinner> = { title: 'Primitives/Spinner', component: Spinner, tags: ['autodocs'] }
+const meta: Meta<typeof Spinner> = { title: 'Primitives/Spinner', component: Spinner, tags: ['autodocs'],
+  parameters: { rules: { skip: ['visible-content'], reason: 'A spinner is drawn with CSS only: no text or image (its name is in aria-label).' } } }
 export default meta
 type Story = StoryObj<typeof Spinner>
 

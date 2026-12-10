@@ -15,7 +15,7 @@ function Controlled({ tables, initial = '' }: { tables: string[]; initial?: stri
   return <TableSelect tables={tables} value={value} onChange={setValue} />
 }
 
-export const AllTables: Story = { render: () => <Controlled tables={['personal', 'roundtable-dev']} /> }
-export const OneSelected: Story = { render: () => <Controlled tables={['personal', 'roundtable-dev']} initial="personal" /> }
+export const AllTables: Story = { parameters: { expect: ['All tables', 'personal'] }, render: () => <Controlled tables={['personal', 'roundtable-dev']} /> }
+export const OneSelected: Story = { parameters: { expect: ['personal', 'roundtable-dev'] }, render: () => <Controlled tables={['personal', 'roundtable-dev']} initial="personal" /> }
 /** A single table renders nothing. */
-export const SingleTable: Story = { render: () => <Controlled tables={['personal']} /> }
+export const SingleTable: Story = { parameters: { rules: { skip: ['visible-content'], reason: 'With one table there is nothing to choose, so the select renders nothing.' } }, render: () => <Controlled tables={['personal']} /> }

@@ -5,7 +5,7 @@ const meta: Meta<typeof RefreshButton> = { title: 'Primitives/RefreshButton', co
 export default meta
 type Story = StoryObj<typeof RefreshButton>
 
-export const Idle: Story = {}
-export const Loading: Story = { args: { loading: true } }
-export const Disabled: Story = { args: { disabled: true } }
-export const WithUpdatedAt: Story = { args: { updatedAt: 1700000000000 } }
+export const Idle: Story = { parameters: { expect: ['Refresh'] } }
+export const Loading: Story = { parameters: { expect: ['Refresh'] }, args: { loading: true } }
+export const Disabled: Story = { parameters: { expect: ['Refresh'] }, args: { disabled: true } }
+export const WithUpdatedAt: Story = { parameters: { expect: [/Updated/] }, args: { updatedAt: 1700000000000 } }

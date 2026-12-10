@@ -28,5 +28,6 @@ export const Empty: Story = {
 
 /** The gateway has no usage route: the section renders nothing. */
 export const NotAvailable: Story = {
+  parameters: { rules: { skip: ['visible-content'], reason: 'Usage not available: the section renders nothing by design.' } },
   decorators: [stubFetch({ '/api/usage': { status: 503, body: '{"error":"usage not available"}' } })],
 }

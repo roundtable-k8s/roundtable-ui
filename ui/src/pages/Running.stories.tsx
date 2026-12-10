@@ -9,7 +9,7 @@ const meta: Meta<typeof RunningPage> = {
 export default meta
 type Story = StoryObj<typeof RunningPage>
 
-export const Loaded: Story = pageStory({ state: 'loaded', url: '/running' })
+export const Loaded: Story = pageStory({ state: 'loaded', url: '/running', expect: ['task-run-4', 'lancelot-2b1d-bbbbb'] })
 export const Empty: Story = pageStory({ state: 'empty', url: '/running' })
 export const Loading: Story = pageStory({ state: 'loading', url: '/running' })
-export const Error: Story = pageStory({ state: 'error', url: '/running' })
+export const Error: Story = pageStory({ state: 'error', url: '/running', expect: ['Failed to load running tasks: upstream unavailable'] })

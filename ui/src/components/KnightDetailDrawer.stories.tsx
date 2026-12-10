@@ -63,6 +63,7 @@ export const OfflineKnight: Story = {
 }
 
 export const Closed: Story = {
+  parameters: { rules: { skip: ['visible-content'], reason: 'A closed drawer renders nothing.' } },
   args: {
     knight: null,
     onClose: () => {},

@@ -9,7 +9,7 @@ const meta: Meta<typeof FleetPage> = {
 export default meta
 type Story = StoryObj<typeof FleetPage>
 
-export const Loaded: Story = pageStory({ state: 'loaded', url: '/fleet' })
+export const Loaded: Story = pageStory({ state: 'loaded', url: '/fleet', expect: ['2/5 knights seated', 'galahad', 'Security analyst: CVE triage'] })
 export const Empty: Story = pageStory({ state: 'empty', url: '/fleet' })
 export const Loading: Story = pageStory({ state: 'loading', url: '/fleet' })
-export const Error: Story = pageStory({ state: 'error', url: '/fleet' })
+export const Error: Story = pageStory({ state: 'error', url: '/fleet', expect: ['upstream unavailable'] })

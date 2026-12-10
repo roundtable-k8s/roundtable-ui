@@ -41,7 +41,7 @@ export const Knights: Story = {
     ]} />
   ),
 }
-export const KnightsEmpty: Story = { render: () => <KnightStatusList statuses={[]} /> }
+export const KnightsEmpty: Story = { parameters: { rules: { skip: ['visible-content'], reason: 'The knight list renders nothing when there are no statuses.' } }, render: () => <KnightStatusList statuses={[]} /> }
 
 export const Chains: Story = {
   render: () => (
@@ -59,4 +59,4 @@ export const ChainsPlainNamesLong: Story = {
     ]} />
   ),
 }
-export const ChainsEmpty: Story = { render: () => <ChainStatusList statuses={[]} /> }
+export const ChainsEmpty: Story = { parameters: { rules: { skip: ['visible-content'], reason: 'The chain list renders nothing when there are no statuses.' } }, render: () => <ChainStatusList statuses={[]} /> }

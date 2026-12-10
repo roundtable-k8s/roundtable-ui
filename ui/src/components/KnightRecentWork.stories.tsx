@@ -24,7 +24,7 @@ const schedules = [
   { name: 'weekly-audit', namespace: 'roundtable', cron: '0 6 * * 1', timeZone: 'UTC', target: { kind: 'knight', knight: 'galahad' }, suspended: true, managedBy: 'user' },
 ]
 
-export const Default: Story = { decorators: [stubFetch({ [TASKS]: { json: { tasks } }, [SCHEDULES]: { json: { schedules } } })] }
+export const Default: Story = { decorators: [stubFetch({ [TASKS]: { json: { tasks } }, [SCHEDULES]: { json: { schedules } }, '/api/config': { json: {} } })] }
 export const Empty: Story = { decorators: [stubFetch({ [TASKS]: { json: { tasks: [] } }, [SCHEDULES]: { json: { schedules: [] } } })] }
 export const Loading: Story = { decorators: [stubFetch({ [TASKS]: 'pending', [SCHEDULES]: 'pending' })] }
 export const GatewayNotConfigured: Story = {
@@ -34,5 +34,6 @@ export const LongIdsAndManyTasks: Story = {
   decorators: [stubFetch({
     [TASKS]: { json: { tasks: Array.from({ length: 10 }, (_, i) => ({ taskId: `task-${'0123456789abcdef'.repeat(4)}-${i}`, status: 'completed', createdAt: '2026-11-20T10:00:00Z', durationMs: 1000 * (i + 1), cost: 100 + i })) } },
     [SCHEDULES]: { json: { schedules: [{ ...schedules[0], name: 'a-schedule-with-a-really-long-name-that-needs-to-wrap-somewhere', cron: '*/5 0-6,18-23 1,15 * 1-5' }] } },
+    '/api/config': { json: {} },
   })],
 }

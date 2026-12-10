@@ -52,6 +52,7 @@ export const NoScaling: Story = {
 
 /** No pods and no scaling data: renders nothing. */
 export const Empty: Story = {
+  parameters: { rules: { skip: ['visible-content'], reason: 'ReplicaDots renders nothing when there are no replicas.' } },
   args: { knight: base },
 }
 

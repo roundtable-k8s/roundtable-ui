@@ -7,9 +7,10 @@ const meta: Meta<typeof Badge> = { title: 'Primitives/Badge', component: Badge, 
 export default meta
 type Story = StoryObj<typeof Badge>
 
-export const Single: Story = {}
+export const Single: Story = { parameters: { expect: ['Active'] } }
 
 export const AllTones: Story = {
+  parameters: { expect: ['gray', 'emerald'] },
   render: () => (
     <div className="flex flex-wrap gap-2 max-w-xl">
       {TONES.map(t => <Badge key={t} tone={t}>{t}</Badge>)}
@@ -18,6 +19,7 @@ export const AllTones: Story = {
 }
 
 export const Strengths: Story = {
+  parameters: { expect: ['soft', 'strong', 'muted'] },
   render: () => (
     <div className="flex flex-wrap gap-2">
       <Badge tone="blue" strength="soft">soft</Badge>
@@ -28,6 +30,7 @@ export const Strengths: Story = {
 }
 
 export const Sizes: Story = {
+  parameters: { expect: ['xs', 'sm'] },
   render: () => (
     <div className="flex items-center gap-2">
       <Badge tone="sky" size="xs">xs</Badge>
@@ -37,5 +40,6 @@ export const Sizes: Story = {
 }
 
 export const WithIcon: Story = {
+  parameters: { expect: ['managed in Git'] },
   render: () => <Badge tone="sky" icon={<GitBranch className="w-3 h-3" aria-hidden />} title="Change it in Git">managed in Git</Badge>,
 }

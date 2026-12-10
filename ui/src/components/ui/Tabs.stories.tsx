@@ -13,11 +13,12 @@ const meta: Meta<typeof Tabs> = {
 export default meta
 type Story = StoryObj<typeof Tabs>
 
-export const Default: Story = {}
-export const FromUrl: Story = { parameters: { router: { initialEntries: ['/?tab=yaml&table=a'] } } }
+export const Default: Story = { parameters: { expect: ['Run history', 'Panel runs'] } }
+export const FromUrl: Story = { parameters: { expect: ['Panel yaml'], router: { initialEntries: ['/?tab=yaml&table=a'] } } }
 
 /** Click and arrow keys change the selected tab; roles and tabindex follow. */
 export const Keyboard: Story = {
+  parameters: { expect: ['Run history'] },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const runs = canvas.getByRole('tab', { name: 'Run history' })

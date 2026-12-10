@@ -26,7 +26,7 @@ const FULL: HistoryEventsResponse = {
 
 const reply = (body: HistoryEventsResponse) => ({ '/api/history/events': { json: body } })
 
-export const Full: Story = pageStory({ state: 'loaded', url: '/history', routes: reply(FULL) })
+export const Full: Story = pageStory({ state: 'loaded', url: '/history', routes: reply(FULL), expect: ['Review the ingress change', 'lancelot'] })
 export const Empty: Story = pageStory({ state: 'empty', url: '/history', routes: reply({ events: [], oldest: OLDEST }) })
 export const PartialOneKindUnavailable: Story = pageStory({
   state: 'loaded', url: '/history',
@@ -37,6 +37,6 @@ export const RangeBeforeRetention: Story = pageStory({
   routes: reply({ ...FULL, nextCursor: undefined }),
 })
 export const Loading: Story = pageStory({ state: 'loading', url: '/history', routes: { '/api/history/events': 'pending' } })
-export const Error: Story = pageStory({ state: 'error', url: '/history', routes: { '/api/history/events': { status: 502, body: 'Bad Gateway' } } })
-export const RunsTab: Story = pageStory({ state: 'loaded', url: '/history?tab=runs' })
-export const OvernightTab: Story = pageStory({ state: 'loaded', url: '/history?tab=overnight' })
+export const Error: Story = pageStory({ state: 'error', url: '/history', routes: { '/api/history/events': { status: 502, body: 'Bad Gateway' } }, expect: ['Failed to load history: Bad Gateway'] })
+export const RunsTab: Story = pageStory({ state: 'loaded', url: '/history?tab=runs', expect: ['nightly-security-brief-x7k2', 'roundtable-k8s/roundtable-ui#742'] })
+export const OvernightTab: Story = pageStory({ state: 'loaded', url: '/history?tab=overnight', expect: ['Runs finished2', 'rollout timed out after 600s'] })

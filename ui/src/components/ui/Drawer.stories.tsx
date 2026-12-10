@@ -13,8 +13,8 @@ const meta: Meta<typeof Drawer> = {
 export default meta
 type Story = StoryObj<typeof Drawer>
 
-export const Open: Story = {}
-export const Narrow: Story = { args: { widthClass: 'w-80' } }
+export const Open: Story = { parameters: { expect: ['Drawer body'] } }
+export const Narrow: Story = { parameters: { expect: ['Drawer body'] }, args: { widthClass: 'w-80' } }
 
 function WithTrigger(args: Parameters<typeof Drawer>[0]) {
   const [open, setOpen] = useState(false)
@@ -28,6 +28,7 @@ function WithTrigger(args: Parameters<typeof Drawer>[0]) {
 
 /** Opened from a button: focus moves into the drawer, Escape closes it and focus returns to the button. */
 export const FocusAndEscape: Story = {
+  parameters: { expect: ['Open drawer'] },
   args: { onClose: fn() },
   render: (args) => <WithTrigger {...args} />,
   play: async ({ canvasElement, args }) => {

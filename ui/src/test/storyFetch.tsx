@@ -1,3 +1,4 @@
+import { useState, type ReactNode } from 'react'
 import type { Decorator } from '@storybook/react'
 import { resetPolledStore } from '../lib/polledStore'
 
@@ -43,6 +44,25 @@ function respond(reply: StubReply, signal?: AbortSignal | null): Promise<Respons
   if ('json' in reply) return Promise.resolve(new Response(JSON.stringify(reply.json), { status: 200, headers: { 'Content-Type': 'application/json', ...reply.headers } }))
   if ('text' in reply) return Promise.resolve(new Response(reply.text, { status: 200, headers: { 'Content-Type': 'text/plain', ...reply.headers } }))
   return Promise.resolve(new Response(reply.body ?? '', { status: reply.status }))
+}
+
+/** Stubbed requests that will answer (not 'pending') and have not yet. */
+const inFlight = new Set<Promise<unknown>>()
+
+/**
+ * Resolves once every stubbed request has answered and the macrotasks queued by its handlers
+ * (reading the body, setting state) have run; requests those handlers start are awaited too.
+ * The story smoke test calls it (inside act) to check the loaded state. Gives up after `rounds`.
+ */
+export async function settleStubbedRequests(rounds = 20): Promise<void> {
+  for (let i = 0; i < rounds; i++) {
+    await Promise.allSettled([...inFlight])
+    await new Promise((r) => setTimeout(r, 0))
+    if (inFlight.size === 0) {
+      await new Promise((r) => setTimeout(r, 0))
+      if (inFlight.size === 0) return
+    }
+  }
 }
 
 /** Requests no stub answered since the last `takeUnstubbedRequests()`; the story smoke test fails on any. */
@@ -134,18 +154,25 @@ export const noNetwork: Decorator = (Story, context) => {
 let installedFor: string | undefined
 
 /**
+ * Installs the stubbed fetch once per mount. Installing on every render would clear the
+ * polled-fetch cache and abort the first load whenever the decorator re-renders, so a
+ * component that polls would never leave "Loading".
+ */
+export function StubbedFetch({ routes, children }: { routes: StubRoutes; children: ReactNode }) {
+  useState(() => installStubFetch(routes))
+  return <>{children}</>
+}
+
+/**
  * Story decorator for components that fetch their own data: replaces window.fetch with a stub
  * answering `routes` (no network), and clears the shared polled-fetch cache so each story
  * starts from its own responses. Unlisted URLs fail loudly (see `unstubbedFetch`).
  */
 export function stubFetch(routes: StubRoutes): Decorator {
-  return (Story) => {
-    installStubFetch(routes)
-    return <Story />
-  }
+  return (Story) => <StubbedFetch routes={routes}><Story /></StubbedFetch>
 }
 
-/** What stubFetch does on each render: clear the polled-fetch cache and answer fetch from `routes`. */
+/** What stubFetch does once per mount: clear the polled-fetch cache and answer fetch from `routes`. */
 export function installStubFetch(routes: StubRoutes) {
   resetPolledStore()
   window.fetch = ((input: RequestInfo | URL, init?: RequestInit) => {
@@ -153,6 +180,12 @@ export function installStubFetch(routes: StubRoutes) {
     record(req)
     const match = matchRoute(routes, req)
     if (!('reply' in match)) return reject(req, match.miss)
-    return respond(typeof match.reply === 'function' ? match.reply(req.url) : match.reply, init?.signal)
+    const reply = typeof match.reply === 'function' ? match.reply(req.url) : match.reply
+    const res = respond(reply, init?.signal)
+    if (reply !== 'pending') {
+      const done = res.finally(() => inFlight.delete(done)).catch(() => {})
+      inFlight.add(done)
+    }
+    return res
   }) as typeof fetch
 }

@@ -14,10 +14,10 @@ const meta: Meta<typeof Modal> = {
 export default meta
 type Story = StoryObj<typeof Modal>
 
-export const Open: Story = {}
-export const WithIcon: Story = { args: { icon: <Rocket className="w-5 h-5 text-roundtable-gold" /> } }
+export const Open: Story = { parameters: { expect: ['Create mission', 'Modal body'] } }
+export const WithIcon: Story = { parameters: { expect: ['Create mission'] }, args: { icon: <Rocket className="w-5 h-5 text-roundtable-gold" /> } }
 /** Escape does nothing, e.g. while a form has unsaved state. */
-export const EscapeDisabled: Story = { args: { closeOnEscape: false } }
+export const EscapeDisabled: Story = { parameters: { expect: ['Modal body'] }, args: { closeOnEscape: false } }
 
 function WithTrigger(args: Parameters<typeof Modal>[0]) {
   const [open, setOpen] = useState(false)
@@ -31,6 +31,7 @@ function WithTrigger(args: Parameters<typeof Modal>[0]) {
 
 /** Opened from a button: focus moves into the dialog, Escape closes it and focus returns to the button. */
 export const FocusAndEscape: Story = {
+  parameters: { expect: ['Open modal'] },
   args: { onClose: fn() },
   render: (args) => <WithTrigger {...args} />,
   play: async ({ canvasElement, args }) => {
@@ -48,6 +49,7 @@ export const FocusAndEscape: Story = {
 
 /** With closeOnEscape false, Escape leaves the dialog open. */
 export const EscapeIgnored: Story = {
+  parameters: { expect: ['Modal body'] },
   args: { closeOnEscape: false, onClose: fn() },
   play: async ({ canvasElement, args }) => {
     await userEvent.keyboard('{Escape}')

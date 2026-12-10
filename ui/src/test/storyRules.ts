@@ -1,4 +1,4 @@
-// Behaviour rules checked on every story by src/stories.smoke.test.tsx.
+// Behaviour rules checked on every story by the stories.smoke*.test.tsx files (src/test/storySmoke.tsx).
 // Each rule is one exported function: it receives the rendered DOM and the
 // console output captured during render, and returns a list of violations
 // (empty when the rule passes). To add a rule, write the function and add it
@@ -13,7 +13,17 @@ export interface RuleContext {
   consoleMessages: string[]
   /** Reads (and clears) the requests no stub answered; see storyFetch.tsx. Called after the other rules ran, so requests started on mount are in. */
   unstubbedRequests?: () => string[]
+  /** Which pass this is: the first render, the loaded state (stubbed requests settled) or after `play`. Content rules (visible-content, expect) run on the loaded state only; undefined runs them too. */
+  phase?: StoryPhase
+  /** Text the story must show, from `parameters.expect`: strings (substring) or patterns. */
+  expect?: (string | RegExp)[]
+  /** axe-core rule ids this story disables, from `parameters.rules.skip` entries `axe:<id>`. */
+  axeSkip?: string[]
 }
+
+export type StoryPhase = 'render' | 'loaded' | 'play'
+
+const contentPhase = (phase?: StoryPhase) => phase === undefined || phase === 'loaded'
 
 export type Rule = (ctx: RuleContext) => string[] | Promise<string[]>
 
@@ -68,8 +78,9 @@ const AXE_DISABLED: Record<string, { enabled: false }> = {
 }
 
 /** axe: no axe-core violations, layout-dependent rules disabled (see AXE_DISABLED). */
-export const axeRule: Rule = async ({ root }) => {
-  const result = await axe.run(root, { rules: AXE_DISABLED, resultTypes: ['violations'] })
+export const axeRule: Rule = async ({ root, axeSkip = [] }) => {
+  const rules = { ...AXE_DISABLED, ...Object.fromEntries(axeSkip.map((id) => [id, { enabled: false }])) }
+  const result = await axe.run(root, { rules, resultTypes: ['violations'] })
   return result.violations.map(
     (v) => `${v.id}: ${v.help} (${v.nodes.map((n) => n.html.slice(0, 120)).join(' | ')})`,
   )
@@ -111,6 +122,46 @@ export const noPlaceholderText: Rule = ({ root }) => {
 export const imgAlt: Rule = ({ root }) =>
   Array.from(root.querySelectorAll('img:not([alt])')).map((el) => `img without alt: ${describeEl(el)}`)
 
+function isVisibleNode(n: Node): boolean {
+  const el = n.nodeType === Node.ELEMENT_NODE ? (n as Element) : n.parentElement
+  return !!el && el.closest('script,style,template,noscript,[hidden]') === null
+}
+
+/** Text a user sees: text nodes outside script/style/[hidden], concatenated like textContent, whitespace collapsed. */
+export function visibleText(root: HTMLElement): string {
+  const parts: string[] = []
+  const walker = root.ownerDocument.createTreeWalker(root, NodeFilter.SHOW_TEXT)
+  for (let n = walker.nextNode(); n; n = walker.nextNode()) if (isVisibleNode(n)) parts.push(n.textContent ?? '')
+  return parts.join('').replace(/\s+/g, ' ').trim()
+}
+
+const IMAGE_SELECTOR = 'img,svg,canvas,video,picture,input:not([type="hidden"]),select,textarea,[role="img"]'
+
+/** visible-content: the loaded story shows some text or an image (a story that renders `null` fails). */
+export const visibleContent: Rule = ({ root, phase }) => {
+  if (!contentPhase(phase)) return []
+  if (visibleText(root) !== '') return []
+  if (Array.from(root.querySelectorAll(IMAGE_SELECTOR)).some(isVisibleNode)) return []
+  return ['the story renders no visible text and no image; render content or opt out with a reason']
+}
+
+/** expect: every entry of `parameters.expect` (a string or a pattern) is in the loaded story's visible text. */
+export const expectText: Rule = ({ root, phase, expect }) => {
+  if (!contentPhase(phase) || !expect?.length) return []
+  const text = visibleText(root)
+  return expect
+    .filter((e) => (typeof e === 'string' ? !text.includes(e) : !e.test(text)))
+    .map((e) => `expected text ${typeof e === 'string' ? JSON.stringify(e) : String(e)} not shown; visible text: ${JSON.stringify(text.slice(0, 200))}`)
+}
+
+/** Validates `parameters.expect`: a list of strings or RegExps. Returns an error message or the list. */
+export function parseExpect(param: unknown): { expect: (string | RegExp)[]; error?: string } {
+  if (param === undefined) return { expect: [] }
+  if (!Array.isArray(param) || !param.every((e) => (typeof e === 'string' && e.trim() !== '') || e instanceof RegExp))
+    return { expect: [], error: 'parameters.expect must be a list of non-empty strings or RegExps' }
+  return { expect: param }
+}
+
 export const storyRules = {
   'no-console': noConsole,
   'no-network': noNetwork,
@@ -119,6 +170,8 @@ export const storyRules = {
   'no-nested-interactive': noNestedInteractive,
   'no-placeholder-text': noPlaceholderText,
   'img-alt': imgAlt,
+  'visible-content': visibleContent,
+  expect: expectText,
 } satisfies Record<string, Rule>
 
 export type RuleName = keyof typeof storyRules
@@ -127,23 +180,32 @@ export const ruleNames = Object.keys(storyRules) as RuleName[]
 
 const layoutRuleNames: string[] = ['renders', 'console-error', 'no-overlap', 'no-horizontal-overflow', 'no-clipped-text', 'contrast']
 
-/** Story parameter: `parameters: { rules: { skip: ['axe'], reason: '...' } }`. */
+/**
+ * Story parameter: `parameters: { rules: { skip: ['axe'], reason: '...' } }`. An entry
+ * `axe:<axe-rule-id>` disables that one axe-core rule instead of the whole `axe` rule.
+ */
 export interface RulesParameter {
   skip?: (RuleName | string)[]
   reason?: string
 }
 
 /** Validates a story's opt-out; returns an error message or the rules to skip. */
-export function parseOptOut(param: unknown): { skip: RuleName[]; reason?: string; error?: string } {
-  if (param === undefined) return { skip: [] }
+export function parseOptOut(param: unknown): { skip: RuleName[]; axeSkip: string[]; reason?: string; error?: string } {
+  if (param === undefined) return { skip: [], axeSkip: [] }
   const p = param as RulesParameter
   const skip = p.skip ?? []
+  const axeIds = new Set(axe.getRules().map((r) => r.ruleId))
+  const isAxe = (s: string) => s.startsWith('axe:') && axeIds.has(s.slice(4))
   // Names of the browser layout rules (scripts/story-layout) are read by that check, not here.
-  const unknown = skip.filter((s) => !(s in storyRules) && !layoutRuleNames.includes(s))
-  if (unknown.length) return { skip: [], error: `unknown rule(s) in parameters.rules.skip: ${unknown.join(', ')}` }
+  const unknown = skip.filter((s) => !(s in storyRules) && !layoutRuleNames.includes(s) && !isAxe(s))
+  if (unknown.length) return { skip: [], axeSkip: [], error: `unknown rule(s) in parameters.rules.skip: ${unknown.join(', ')}` }
   if (skip.length && !(typeof p.reason === 'string' && p.reason.trim()))
-    return { skip: [], error: 'parameters.rules.skip needs a non-empty parameters.rules.reason' }
-  return { skip: skip.filter((s): s is RuleName => s in storyRules), reason: p.reason }
+    return { skip: [], axeSkip: [], error: 'parameters.rules.skip needs a non-empty parameters.rules.reason' }
+  return {
+    skip: skip.filter((s): s is RuleName => s in storyRules),
+    axeSkip: skip.filter(isAxe).map((s) => s.slice(4)),
+    reason: p.reason,
+  }
 }
 
 /**
