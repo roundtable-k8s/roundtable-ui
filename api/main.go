@@ -499,6 +499,9 @@ func buildRouter(d routerDeps) *mux.Router {
 	api.HandleFunc("/gateway/tasks", gatewayTasksHandler(d.gateway)).Methods("GET")
 	api.HandleFunc("/gateway/runs", gatewayRunsHandler(d.gateway)).Methods("GET")
 
+	// Usage summary from the gateway (#764)
+	api.HandleFunc("/usage", usageHandler(d.gateway)).Methods("GET")
+
 	// Dead letters: failed and lost tasks, retried through the gateway
 	api.HandleFunc("/dead-letters", deadLettersHandler(d.gateway)).Methods("GET")
 	api.HandleFunc("/dead-letters/{taskId}", deadLetterDetailHandler(d.gateway)).Methods("GET")
