@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { DollarSign, Link2, TrendingUp, Calendar, ChevronDown, ChevronRight, Download } from 'lucide-react'
-import { EmptyState, ProgressBar, Button } from './ui'
+import { EmptyState, ProgressBar, Button, DataTable } from './ui'
 import { CostTag } from './CostTag'
 import { formatCost, formatTimestamp } from '../lib/format'
 import { getKnightConfig } from '../lib/knights'
@@ -159,27 +159,22 @@ export function CostDetailsPanel({
             {chainCostRows.length === 0 ? (
               <EmptyState title="No chain runs in this range" />
             ) : (
-              <div className="overflow-x-auto">
-                <table aria-label="Cost by chain" className="w-full">
-                  <thead>
-                    <tr className="border-b border-roundtable-steel">
-                      <th scope="col" className="text-left text-gray-400 text-xs font-medium pb-2">Chain</th>
-                      <th scope="col" className="text-right text-gray-400 text-xs font-medium pb-2">Runs</th>
-                      <th scope="col" className="text-left text-gray-400 text-xs font-medium pb-2">Latest run</th>
-                      <th scope="col" className="text-right text-gray-400 text-xs font-medium pb-2">Cost</th>
-                    </tr>
-                  </thead>
-                  <tbody>
+              <DataTable label="Cost by chain" density="compact" framed={false} columns={[
+                { key: 'chain', header: 'Chain' },
+                { key: 'runs', header: 'Runs', align: 'right' },
+                { key: 'latest', header: 'Latest run' },
+                { key: 'cost', header: 'Cost', align: 'right' },
+              ]}>
                     {chainCostRows.map(row => (
                       <tr key={row.key} className="border-b border-roundtable-steel/30 last:border-0">
-                        <td className="py-2">
+                        <td className="px-3 py-2">
                           <Link to={`/chains?chain=${encodeURIComponent(row.key)}`} className="text-gray-300 text-sm hover:underline">{row.key}</Link>
                         </td>
-                        <td className="py-2 text-right text-gray-400 text-xs">{row.runs}</td>
-                        <td className="py-2">
+                        <td className="px-3 py-2 text-right text-gray-400 text-xs">{row.runs}</td>
+                        <td className="px-3 py-2">
                           <span className="text-gray-400 text-xs">{row.latest ? formatTimestamp(row.latest) : '—'}</span>
                         </td>
-                        <td className="py-2 text-right text-roundtable-gold font-medium text-sm">
+                        <td className="px-3 py-2 text-right text-roundtable-gold font-medium text-sm">
                           <CostTag
                             costUSD={row.costUSD === null ? null : String(row.costUSD)}
                             notionalUSD={String(row.notionalUSD)}
@@ -188,9 +183,7 @@ export function CostDetailsPanel({
                         </td>
                       </tr>
                     ))}
-                  </tbody>
-                </table>
-              </div>
+              </DataTable>
             )}
           </div>
 
@@ -202,38 +195,33 @@ export function CostDetailsPanel({
             {costPanelData.topTasks.length === 0 ? (
               <EmptyState title="No task data available" />
             ) : (
-              <div className="overflow-x-auto">
-                <table aria-label="Most expensive tasks" className="w-full">
-                  <thead>
-                    <tr className="border-b border-roundtable-steel">
-                      <th scope="col" className="text-left text-gray-400 text-xs font-medium pb-2">Knight</th>
-                      <th scope="col" className="text-left text-gray-400 text-xs font-medium pb-2">Task ID</th>
-                      <th scope="col" className="text-left text-gray-400 text-xs font-medium pb-2">Time</th>
-                      <th scope="col" className="text-right text-gray-400 text-xs font-medium pb-2">Cost</th>
-                      <th scope="col" className="text-center text-gray-400 text-xs font-medium pb-2">Status</th>
-                    </tr>
-                  </thead>
-                  <tbody>
+              <DataTable label="Most expensive tasks" density="compact" framed={false} columns={[
+                { key: 'knight', header: 'Knight' },
+                { key: 'task', header: 'Task ID' },
+                { key: 'time', header: 'Time' },
+                { key: 'cost', header: 'Cost', align: 'right' },
+                { key: 'status', header: 'Status', align: 'center' },
+              ]}>
                     {(() => { const taskKeys = uniqueKeys(costPanelData.topTasks.map(t => `${t.knight}:${t.taskId}`)); return costPanelData.topTasks.map((task, i) => {
                       const cfg = getKnightConfig(task.knight)
                       return (
                         <tr key={taskKeys[i]} className="border-b border-roundtable-steel/30 last:border-0">
-                          <td className="py-2">
+                          <td className="px-3 py-2">
                             <div className="flex items-center gap-2">
                               <span className={cfg.color}>{cfg.emoji}</span>
                               <span className="text-gray-300 text-sm capitalize">{task.knight}</span>
                             </div>
                           </td>
-                          <td className="py-2">
+                          <td className="px-3 py-2">
                             <span className="text-gray-400 text-xs font-mono truncate max-w-[200px] block">{task.taskId}</span>
                           </td>
-                          <td className="py-2">
+                          <td className="px-3 py-2">
                             <span className="text-gray-400 text-xs">{formatTimestamp(task.timestamp)}</span>
                           </td>
-                          <td className="py-2 text-right">
+                          <td className="px-3 py-2 text-right">
                             <span className="text-roundtable-gold font-medium text-sm">{formatCost(task.cost)}</span>
                           </td>
-                          <td className="py-2 text-center">
+                          <td className="px-3 py-2 text-center">
                             <span className={`text-xs px-2 py-0.5 rounded-full ${task.success ? 'bg-green-500/20 text-green-400' : 'bg-red-500/20 text-red-300'}`}>
                               {task.success ? 'Success' : 'Failed'}
                             </span>
@@ -241,9 +229,7 @@ export function CostDetailsPanel({
                         </tr>
                       )
                     }) })()}
-                  </tbody>
-                </table>
-              </div>
+              </DataTable>
             )}
           </div>
         </div>

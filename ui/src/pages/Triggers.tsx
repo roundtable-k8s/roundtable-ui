@@ -139,21 +139,16 @@ export function TriggerDetail({ trigger: t }: { trigger: Trigger }) {
       <section aria-label="recent firings">
         <h2 className="text-lg font-semibold text-white mb-2">Recent firings</h2>
         {t.recentFirings.length === 0 ? <p className="text-sm text-gray-400">This trigger has not fired yet.</p> : (
-          <div className="overflow-x-auto bg-roundtable-slate border border-roundtable-steel rounded-xl">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="text-left text-xs uppercase tracking-wide text-gray-400 border-b border-roundtable-steel">
-                  <th className="px-4 py-2 font-medium">Time</th>
-                  <th className="px-4 py-2 font-medium">Key</th>
-                  <th className="px-4 py-2 font-medium">Outcome</th>
-                </tr>
-              </thead>
-              <tbody>
+          <DataTable label="Recent firings" density="compact" columns={[
+            { key: 'time', header: 'Time' },
+            { key: 'key', header: 'Key' },
+            { key: 'outcome', header: 'Outcome' },
+          ]}>
                 {t.recentFirings.map((f, i) => (
                   <tr key={`${f.time}-${i}`} className="border-b border-roundtable-steel/50 last:border-0">
-                    <td className="px-4 py-2 text-gray-300" title={f.time}>{formatRelativeTime(f.time)}</td>
-                    <td className="px-4 py-2 font-mono text-xs text-gray-400">{f.key || '—'}</td>
-                    <td className="px-4 py-2">
+                    <td className="px-3 py-2 text-gray-300" title={f.time}>{formatRelativeTime(f.time)}</td>
+                    <td className="px-3 py-2 font-mono text-xs text-gray-400">{f.key || '—'}</td>
+                    <td className="px-3 py-2">
                       {f.skipReason
                         ? <span className="text-amber-300">Skipped: {f.skipReason}</span>
                         : f.run
@@ -162,9 +157,7 @@ export function TriggerDetail({ trigger: t }: { trigger: Trigger }) {
                     </td>
                   </tr>
                 ))}
-              </tbody>
-            </table>
-          </div>
+          </DataTable>
         )}
       </section>
 

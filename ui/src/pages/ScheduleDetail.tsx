@@ -8,7 +8,7 @@ import { formatDateTime, formatRelativeTime, until } from '../lib/format'
 import { sanitizeText, safeUrl } from '../lib/untrusted'
 import { SafeMarkdown } from '../components/SafeMarkdown'
 import { TraceLink } from '../components/TraceLink'
-import { PageHeader, RefreshButton, ErrorBanner, Spinner, EmptyState, TableBadge, Badge, Button, LinkButton, ConfirmDialog, CopyButton, Tabs } from '../components/ui'
+import { PageHeader, RefreshButton, ErrorBanner, Spinner, EmptyState, TableBadge, Badge, Button, LinkButton, ConfirmDialog, CopyButton, Tabs, DataTable } from '../components/ui'
 import {
   RUN_HISTORY_LIMIT, describePolicy, describeDeadline, describeSuspension, scheduleApi, scheduleEditPath, scheduleNextUrl, type ScheduleNextRuns, sortRunsNewestFirst, formatSeconds, formatCostUSD, outcomeLabel, outcomeTone,
   runResultText, runResultOutcome, prLabel, describeTurns, type Schedule, type ScheduleRun, type ScheduleRunResult, type ScheduleRunNow, type ScheduleSuspendState,
@@ -229,22 +229,18 @@ export function RunHistory({ namespace, name, selected, onSelect }: {
   if (runs.length === 0) return <EmptyState icon={CalendarClock} title="No runs yet" sub="Runs appear here once the schedule fires or is run now." />
 
   return (
-    <section aria-label="run history" className="overflow-x-auto rounded-xl border border-roundtable-steel">
-      <table aria-label="Run history" className="w-full text-sm">
-        <thead className="bg-black/20 text-left text-gray-400">
-          <tr>
-            <th scope="col" className="px-3 py-2">Time</th>
-            <th scope="col" className="px-3 py-2">Outcome</th>
-            <th scope="col" className="px-3 py-2">Duration</th>
-            <th scope="col" className="px-3 py-2">Cost</th>
-            <th scope="col" className="px-3 py-2">Turns / tool calls</th>
-            <th scope="col" className="px-3 py-2">Result</th>
-          </tr>
-        </thead>
-        <tbody>
+    <section aria-label="run history">
+      <DataTable label="Run history" density="compact" columns={[
+        { key: 'time', header: 'Time' },
+        { key: 'outcome', header: 'Outcome' },
+        { key: 'duration', header: 'Duration' },
+        { key: 'cost', header: 'Cost' },
+        { key: 'turns', header: 'Turns / tool calls' },
+        { key: 'result', header: 'Result' },
+      ]}>
           {runs.map((r, i) => (
             <tr key={`${r.time}-${r.run ?? r.key ?? i}`}
-              className={`border-t border-roundtable-steel/50 ${r.run && r.run === selected ? 'bg-roundtable-gold/5' : ''}`}>
+              className={`border-b border-roundtable-steel/50 last:border-0 ${r.run && r.run === selected ? 'bg-roundtable-gold/5' : ''}`}>
               <td className="px-3 py-2 text-white" title={r.time ? formatDateTime(r.time) : ''}>{r.time ? formatDateTime(r.time) : ''} <span className="text-gray-400">({formatRelativeTime(r.time)})</span></td>
               <td className="px-3 py-2">
                 <OutcomeBadge outcome={r.outcome} />
@@ -265,8 +261,7 @@ export function RunHistory({ namespace, name, selected, onSelect }: {
               </td>
             </tr>
           ))}
-        </tbody>
-      </table>
+      </DataTable>
     </section>
   )
 }

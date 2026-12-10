@@ -2,7 +2,7 @@ import { FOCUS_RING } from '../lib/activatable'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Skull, RotateCcw } from 'lucide-react'
-import { Drawer, Modal, EmptyState, ErrorBanner, Spinner, Button } from './ui'
+import { Drawer, Modal, EmptyState, ErrorBanner, Spinner, Button, DataTable } from './ui'
 import { UntrustedText } from './UntrustedText'
 import { TraceLink } from './TraceLink'
 import { formatTimestampOrDate } from '../lib/format'
@@ -243,54 +243,52 @@ export function DeadLettersView({ entries, loading, error, onRetry, onLoadDetail
       ) : rows.length === 0 && error && entries.length === 0 ? null : rows.length === 0 ? (
         <EmptyState icon={Skull} title="No failed or lost tasks" sub="Tasks that fail or go missing show up here." />
       ) : (
-        <div className="relative bg-roundtable-slate border border-roundtable-steel rounded-xl overflow-x-auto">
-          <table className="w-full text-sm" data-testid="dead-letters">
-            <thead>
-              <tr className="text-left text-gray-400 border-b border-roundtable-steel">
-                <th className="p-3 w-8">
-                  <input type="checkbox" aria-label="Select all shown" checked={allPicked} disabled={selectableRows.length === 0 || bulkRunning}
-                    onChange={toggleAll} />
-                </th>
-                <th className="p-3">Time</th><th className="p-3">Knight</th><th className="p-3">Reason</th>
-                <th className="p-3">Error</th><th className="p-3">Attempt</th><th className="p-3">Chain / step</th>
-                <th className="p-3">State</th><th className="p-3"><span className="sr-only">Actions</span></th>
-              </tr>
-            </thead>
-            <tbody>
+        <DataTable label="Dead letters" testId="dead-letters" density="compact" columns={[
+          { key: 'select', className: 'w-8', header: (
+            <input type="checkbox" aria-label="Select all shown" checked={allPicked} disabled={selectableRows.length === 0 || bulkRunning}
+              onChange={toggleAll} />
+          ) },
+          { key: 'time', header: 'Time' },
+          { key: 'knight', header: 'Knight' },
+          { key: 'reason', header: 'Reason' },
+          { key: 'error', header: 'Error' },
+          { key: 'attempt', header: 'Attempt' },
+          { key: 'chain', header: 'Chain / step' },
+          { key: 'state', header: 'State' },
+          { key: 'actions', header: <span className="sr-only">Actions</span> },
+        ]}>
               {rows.map((e) => (
                 <tr key={entryKey(e)} data-testid="dead-letter-row" onClick={() => open(e)}
-                  className={`border-b border-roundtable-steel/50 cursor-pointer hover:bg-roundtable-steel/30`}>
-                  <td className="p-3" onClick={(ev) => ev.stopPropagation()}>
+                  className={`border-b border-roundtable-steel/50 last:border-0 cursor-pointer hover:bg-roundtable-steel/30`}>
+                  <td className="px-3 py-2" onClick={(ev) => ev.stopPropagation()}>
                     {selectable(e) && (
                       <input type="checkbox" aria-label={`Select ${e.taskId}`} checked={checked.has(entryKey(e))} disabled={bulkRunning}
                         onChange={() => toggle(e)} />
                     )}
                   </td>
-                  <td className="p-3 whitespace-nowrap text-gray-300">
+                  <td className="px-3 py-2 whitespace-nowrap text-gray-300">
                     {/* The row opens on click for the mouse; this button is its keyboard and screen-reader entry (a row that is itself a button cannot hold the checkbox and Retry). */}
                     {/* eslint-disable-next-line no-restricted-syntax -- a text-sized row entry, not a styled Button */}
                     <button type="button" aria-label={`Open dead letter ${e.taskId}`} className={`${FOCUS_RING} rounded text-left`}>
                       {formatTimestampOrDate(deadLetterTime(e))}
                     </button>
                   </td>
-                  <td className="p-3 text-white">{e.knight}</td>
-                  <td className="p-3 text-gray-300">{e.reason}</td>
-                  <td className="p-3 text-gray-400 max-w-xs truncate">{sanitizeText(errorExcerpt(e.error))}</td>
-                  <td className="p-3 text-gray-300">{e.attempt}</td>
-                  <td className="p-3 text-gray-300">{e.chainName ? `${e.chainName}${e.stepName ? ` / ${e.stepName}` : ''}` : '—'}</td>
-                  <td className="p-3">
+                  <td className="px-3 py-2 text-white">{e.knight}</td>
+                  <td className="px-3 py-2 text-gray-300">{e.reason}</td>
+                  <td className="px-3 py-2 text-gray-400 max-w-xs truncate">{sanitizeText(errorExcerpt(e.error))}</td>
+                  <td className="px-3 py-2 text-gray-300">{e.attempt}</td>
+                  <td className="px-3 py-2 text-gray-300">{e.chainName ? `${e.chainName}${e.stepName ? ` / ${e.stepName}` : ''}` : '—'}</td>
+                  <td className="px-3 py-2">
                     <span className={`px-2 py-0.5 rounded text-xs ${stateStyle[e.state] ?? stateStyle.resolved}`}>{e.state}</span>
                     {e.state === 'resolved' && <div className="text-xs text-gray-400 mt-1">A later success arrived</div>}
                   </td>
-                  <td className="p-3 text-right">
+                  <td className="px-3 py-2 text-right">
                     {retryButton(e)}
                     {rowErrors[entryKey(e)] && <div className="text-xs text-red-400 mt-1" role="alert">Retry failed: {sanitizeText(rowErrors[entryKey(e)])}</div>}
                   </td>
                 </tr>
               ))}
-            </tbody>
-          </table>
-        </div>
+        </DataTable>
       )}
 
       {selected && (

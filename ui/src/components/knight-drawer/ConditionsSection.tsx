@@ -1,4 +1,5 @@
 import { Activity } from 'lucide-react'
+import { DataTable } from '../ui'
 import type { KnightCondition } from '../../hooks/useFleet'
 
 export function ConditionsSection({ conditions }: { conditions: KnightCondition[] }) {
@@ -8,16 +9,11 @@ export function ConditionsSection({ conditions }: { conditions: KnightCondition[
         <Activity className="w-4 h-4" />
         Conditions
       </h3>
-      <div className="bg-roundtable-slate border border-roundtable-steel/50 rounded-lg overflow-hidden">
-        <table className="w-full text-xs">
-          <thead>
-            <tr className="border-b border-roundtable-steel/50">
-              <th className="text-left text-gray-400 font-medium px-3 py-2">Type</th>
-              <th className="text-left text-gray-400 font-medium px-3 py-2">Status</th>
-              <th className="text-left text-gray-400 font-medium px-3 py-2 hidden sm:table-cell">Reason</th>
-            </tr>
-          </thead>
-          <tbody>
+      <DataTable label="Conditions" size="xs" density="compact" columns={[
+        { key: 'type', header: 'Type' },
+        { key: 'status', header: 'Status' },
+        { key: 'reason', header: 'Reason', className: 'hidden sm:table-cell' },
+      ]}>
             {conditions.map((cond: KnightCondition, i: number) => {
               const statusColor =
                 cond.status === 'True' ? 'text-green-400 bg-green-500/10 border-green-500/20' :
@@ -33,9 +29,7 @@ export function ConditionsSection({ conditions }: { conditions: KnightCondition[
                 </tr>
               )
             })}
-          </tbody>
-        </table>
-      </div>
+      </DataTable>
     </div>
   )
 }

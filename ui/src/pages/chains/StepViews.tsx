@@ -3,7 +3,7 @@ import { ChevronDown, ChevronRight, Repeat, ExternalLink } from 'lucide-react'
 import { UntrustedText } from '../../components/UntrustedText'
 import { Link as RouterLink } from 'react-router-dom'
 import { getKnightConfig } from '../../lib/knights'
-import { PhaseBadge } from '../../components/ui'
+import { PhaseBadge, DataTable } from '../../components/ui'
 import type { ChainFanOut, ChainItem, ChainLoop, ChainLoopStep, ChainStep } from '../../lib/types'
 import { sanitizeText } from '../../lib/untrusted'
 import { elapsedLabel, fanOutCounts, formatBytes, heartbeatLabel, loopLabel, loopRounds, roundFailed, runningHref, skipReasonText, sortedItems } from '../../lib/chains'
@@ -97,20 +97,16 @@ export function FanOutProgress({ step }: { step: ChainStep & { fanOut: ChainFanO
         </div>
       </button>
       {open && (
-        <table aria-label={`${step.name} items`} className="w-full text-xs mt-2">
-          <thead>
-            <tr className="text-gray-400 text-left">
-              <th scope="col" className="px-2 py-1 font-normal">#</th>
-              <th scope="col" className="px-2 py-1 font-normal">Phase</th>
-              <th scope="col" className="px-2 py-1 font-normal">Pod</th>
-              <th scope="col" className="px-2 py-1 font-normal">Elapsed</th>
-              <th scope="col" className="px-2 py-1 font-normal">Heartbeat</th>
-              <th scope="col" className="px-2 py-1 font-normal"><span className="sr-only">Activity</span></th>
-              <th scope="col" className="px-2 py-1 font-normal">Output</th>
-              <th scope="col" className="px-2 py-1 font-normal">Error</th>
-            </tr>
-          </thead>
-          <tbody>
+        <DataTable label={`${step.name} items`} size="xs" density="tight" framed={false} className="mt-2" columns={[
+          { key: 'index', header: '#' },
+          { key: 'phase', header: 'Phase' },
+          { key: 'pod', header: 'Pod' },
+          { key: 'elapsed', header: 'Elapsed' },
+          { key: 'heartbeat', header: 'Heartbeat' },
+          { key: 'activity', header: <span className="sr-only">Activity</span> },
+          { key: 'output', header: 'Output' },
+          { key: 'error', header: 'Error' },
+        ]}>
             {items.map(item => (
               <tr key={item.index} className="border-t border-roundtable-steel/30">
                 <td className="px-2 py-1 text-gray-300">{item.index}</td>
@@ -129,17 +125,24 @@ export function FanOutProgress({ step }: { step: ChainStep & { fanOut: ChainFanO
                 </td>
               </tr>
             )}
-          </tbody>
-        </table>
+        </DataTable>
       )}
     </div>
   )
 }
 
+const LOOP_BODY_COLUMNS = [
+  { key: 'step', header: 'Step' },
+  { key: 'phase', header: 'Phase' },
+  { key: 'pod', header: 'Pod' },
+  { key: 'elapsed', header: 'Elapsed' },
+  { key: 'heartbeat', header: 'Heartbeat' },
+  { key: 'activity', header: 'Activity' },
+]
+
 function LoopBodySteps({ steps }: { steps: ChainLoopStep[] }) {
   return (
-    <table aria-label="Loop body steps" className="w-full text-xs">
-      <tbody>
+    <DataTable label="Loop body steps" size="xs" density="tight" framed={false} hideHeader columns={LOOP_BODY_COLUMNS}>
         {steps.map(s => (
           <Fragment key={`${s.name}-${s.taskId ?? ''}`}>
             <tr className="border-t border-roundtable-steel/30">
@@ -157,8 +160,7 @@ function LoopBodySteps({ steps }: { steps: ChainLoopStep[] }) {
             )}
           </Fragment>
         ))}
-      </tbody>
-    </table>
+    </DataTable>
   )
 }
 

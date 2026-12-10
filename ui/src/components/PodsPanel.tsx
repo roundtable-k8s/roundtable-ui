@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import type { Knight } from '../hooks/useFleet'
 import { formatCpu, formatMemory, usageFraction, podState } from '../lib/pods'
 import { formatAge, formatRelativeTime } from '../lib/format'
+import { DataTable } from './ui'
 
 function Bar({ usage, limit, request, label }: { usage?: string; limit?: string; request?: string; label: string }) {
   const f = usageFraction(usage, limit, request)
@@ -37,51 +38,44 @@ export function PodsPanel({ knight }: { knight: Knight }) {
           {knight.status === 'scaled-to-zero' ? 'Scaled to zero — no pods running.' : 'No pods.'}
         </p>
       ) : (
-        <div className="bg-roundtable-slate border border-roundtable-steel/50 rounded-lg overflow-x-auto">
-          <table className="w-full text-xs">
-            <thead>
-              <tr className="border-b border-roundtable-steel/50 text-left text-gray-400">
-                <th className="px-2 py-2 font-medium">Pod</th>
-                <th className="px-2 py-2 font-medium">Node</th>
-                <th className="px-2 py-2 font-medium">CPU</th>
-                <th className="px-2 py-2 font-medium">Memory</th>
-                <th className="px-2 py-2 font-medium">Restarts</th>
-                <th className="px-2 py-2 font-medium">Links</th>
-              </tr>
-            </thead>
-            <tbody>
+        <DataTable label="Pods" size="xs" density="tight" columns={[
+          { key: 'pod', header: 'Pod' },
+          { key: 'node', header: 'Node' },
+          { key: 'cpu', header: 'CPU' },
+          { key: 'memory', header: 'Memory' },
+          { key: 'restarts', header: 'Restarts' },
+          { key: 'links', header: 'Links' },
+        ]}>
               {pods.map((p) => (
                 <tr key={p.name} data-state={podState(p)} className="border-b border-roundtable-steel/30 last:border-0 align-top">
-                  <td className="px-2 py-2 font-mono text-gray-300">
+                  <td className="px-2 py-1 font-mono text-gray-300">
                     <div className="truncate max-w-[140px]" title={p.name}>{p.name}</div>
                     <div className="text-gray-400">
                       {p.draining ? <span className="text-orange-400">Draining</span> : p.ready ? 'Ready' : p.phase} · {formatAge(p.createdAt, p.age)}
                     </div>
                   </td>
-                  <td className="px-2 py-2 text-gray-400 font-mono">{p.node || '—'}</td>
-                  <td className="px-2 py-2">
+                  <td className="px-2 py-1 text-gray-400 font-mono">{p.node || '—'}</td>
+                  <td className="px-2 py-1">
                     <div className="text-gray-300 font-mono">{formatCpu(p.cpu)}{p.cpuLimit ? ` / ${formatCpu(p.cpuLimit)}` : ''}</div>
                     <Bar usage={p.cpu} limit={p.cpuLimit} request={p.cpuRequest} label={`${p.name} CPU`} />
                   </td>
-                  <td className="px-2 py-2">
+                  <td className="px-2 py-1">
                     <div className="text-gray-300 font-mono">{formatMemory(p.memory)}{p.memoryLimit ? ` / ${formatMemory(p.memoryLimit)}` : ''}</div>
                     <Bar usage={p.memory} limit={p.memoryLimit} request={p.memoryRequest} label={`${p.name} memory`} />
                   </td>
-                  <td className="px-2 py-2 font-mono text-gray-300">
+                  <td className="px-2 py-1 font-mono text-gray-300">
                     {p.restarts}
                     {p.lastTerminationReason && (
                       <div className={p.lastTerminationReason === 'OOMKilled' ? 'text-red-400' : 'text-gray-400'}>{p.lastTerminationReason}</div>
                     )}
                   </td>
-                  <td className="px-2 py-2 space-y-1">
+                  <td className="px-2 py-1 space-y-1">
                     <Link className="block text-roundtable-gold hover:underline" to={`/sessions?knight=${name}&pod=${encodeURIComponent(p.name)}`}>Session</Link>
                     <Link className="block text-roundtable-gold hover:underline" to={`/running?knight=${name}`}>Tasks</Link>
                   </td>
                 </tr>
               ))}
-            </tbody>
-          </table>
-        </div>
+        </DataTable>
       )}
       {metricsMissing && (
         <p className="text-xs text-gray-400">CPU/memory usage unavailable — metrics-server may not be installed.</p>
