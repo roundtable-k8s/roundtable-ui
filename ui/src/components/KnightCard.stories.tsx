@@ -218,3 +218,13 @@ export const NarrowAllBadges: Story = {
     card: galahadCard,
   },
 }
+
+/** Success rate per day for the last week; days without data break the line. */
+export const WithSuccessTrend: Story = {
+  args: { knight: baseKnight, successTrend: [null, null, 0.75, 1, 0.5, null, 1] },
+}
+
+/** Usage is available but the knight finished no task this week. */
+export const NoFinishedTasks: Story = {
+  args: { knight: baseKnight, successTrend: [null, null, null, null, null, null, null] },
+}

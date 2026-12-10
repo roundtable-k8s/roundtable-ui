@@ -27,6 +27,8 @@ interface KnightCardProps {
   card?: CardEntry
   /** Queued and in-flight task counts (#579); absent → no load line. */
   queue?: { pending: number; inFlight: number }
+  /** Success rate per day (0..1, null = no data or no finished task), oldest first, from the usage records (#765). Absent → no sparkline. */
+  successTrend?: (number | null)[]
 }
 
 /** "2 queued · 1 running"; muted when idle, amber while work waits or runs. */
@@ -60,6 +62,45 @@ function CardStateBadge({ card, fallbackMax }: { card: CardEntry; fallbackMax?: 
   )
 }
 
+/** Success rate per day as a small line; a day without data breaks the line (never a zero). */
+function SuccessSparkline({ rates }: { rates: (number | null)[] }) {
+  const W = 70
+  const H = 14
+  const x = (i: number) => (rates.length > 1 ? (i / (rates.length - 1)) * W : W / 2)
+  const y = (v: number) => H - 1 - v * (H - 2)
+  const paths: string[] = []
+  const dots: { x: number; y: number }[] = []
+  let run: string[] = []
+  const flush = () => {
+    if (run.length > 1) paths.push(run.join(' '))
+    run = []
+  }
+  rates.forEach((v, i) => {
+    if (v == null) return flush()
+    run.push(`${run.length ? 'L' : 'M'}${x(i).toFixed(1)} ${y(v).toFixed(1)}`)
+    const next = rates[i + 1]
+    const prev = rates[i - 1]
+    if (next == null && prev == null) dots.push({ x: x(i), y: y(v) })
+    if (next == null) flush()
+  })
+  flush()
+  const known = rates.filter((v): v is number => v != null)
+  const last = known[known.length - 1]
+  const label = known.length
+    ? `Success rate per day, last 7 days: latest ${Math.round(last * 100)}%`
+    : 'Success rate per day: no finished tasks in the last 7 days'
+  return (
+    <div data-testid="knight-success-trend" className="flex items-center justify-center gap-2 mt-2 text-[10px] text-gray-400">
+      <span>7d success</span>
+      <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} role="img" aria-label={label}>
+        {paths.map((d, i) => <path key={i} d={d} fill="none" className="stroke-green-400" strokeWidth={1.5} />)}
+        {dots.map((d, i) => <circle key={i} cx={d.x} cy={d.y} r={1.5} className="fill-green-400" />)}
+      </svg>
+      <span>{known.length ? `${Math.round(last * 100)}%` : '—'}</span>
+    </div>
+  )
+}
+
 function MiniSparkline({ bars, active }: { bars: number[]; active: boolean }) {
   return (
     <div className="flex items-end gap-0.5 h-4">
@@ -84,7 +125,7 @@ function extractModelShortName(model?: string): string | null {
   return parts[parts.length - 1].split('-').slice(0, 2).join('-')
 }
 
-export function KnightCard({ knight, onClick, activity, card, showTable, queue }: KnightCardProps) {
+export function KnightCard({ knight, onClick, activity, card, showTable, queue, successTrend }: KnightCardProps) {
   const config = getKnightConfig(knight.name)
   const modelShortName = extractModelShortName(knight.model)
   const successRate = knight.tasksCompleted !== undefined && knight.tasksFailed !== undefined && knight.tasksCompleted + knight.tasksFailed > 0
@@ -176,6 +217,7 @@ export function KnightCard({ knight, onClick, activity, card, showTable, queue }
       </div>
 
       {queue && <QueueLine queue={queue} />}
+      {successTrend && <SuccessSparkline rates={successTrend} />}
 
       {/* Activity indicator */}
       {activity && (

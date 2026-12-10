@@ -369,5 +369,11 @@ export function pageRoutes(state: PageState, overrides: StubRoutes = {}): StubRo
         : state === 'loading' ? mapRoutes(loadedRoutes(), () => 'pending')
           : mapRoutes(loadedRoutes(), () => ({ status: 502, body: 'Bad Gateway' }))
   // History is optional: pages hide their trend charts when it is not configured.
-  return { '/api/history': { status: 503, body: '{"error":"history is not configured"}' }, ...base, ...overrides }
+  // Usage is optional too: pages hide their usage charts when the API says it is not available (#765).
+  return {
+    '/api/history': { status: 503, body: '{"error":"history is not configured"}' },
+    '/api/usage': { status: 503, body: '{"error":"usage not available"}' },
+    ...base,
+    ...overrides,
+  }
 }

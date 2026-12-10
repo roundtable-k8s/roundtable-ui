@@ -20,6 +20,8 @@ import { SkillFilter } from '../components/SkillFilter'
 import { isNotIsolated } from '../lib/isolation'
 import { cardForKnight, cardSkillTags, matchesSkillFilter, type SkillFilter as SkillFilterValue } from '../lib/cards'
 import { namespacedKey } from '../lib/keys'
+import { useUsage } from '../hooks/useUsage'
+import { successRates, usageWindow } from '../lib/usage'
 
 /** Busy: pending + inFlight > 0; Idle: both 0. No counts for the knight: neither. */
 function matchesLoad(loads: KnightLoadMap, k: Knight, want: string): boolean {
@@ -66,6 +68,10 @@ export function FleetPage() {
   const events = useMemo(() => allEvents.filter((e) => eventInTable(table, e)), [allEvents, table])
   const { cards } = useCards()
   const loads = useKnightLoad()
+  // Success rate per day per knight from the usage records (#765); no sparkline when usage is not available.
+  const usageDay = Math.floor(Date.now() / 3600000)
+  const usageWin = useMemo(() => usageWindow(7, Date.now()), [usageDay]) // eslint-disable-line react-hooks/exhaustive-deps
+  const usage = useUsage(usageWin, { table: table || undefined, groupBy: ['knight', 'status'] })
   const hasLoad = knights.some((k) => loads.has(namespacedKey(k)))
   const [{ q, status, load: loadParam, sort: sortValue, knight: knightParam }, setParams] = useUrlParams(FLEET_DEFAULTS, FLEET_ALLOWED)
   // Busy: queued or running work (#579); Idle: none. Knights without counts match neither.
@@ -337,6 +343,7 @@ export function FleetPage() {
               activity={knightActivity[knight.name]}
               card={cardForKnight(cards, knight.name, tableOf(knight))}
               queue={loads.get(namespacedKey(knight))}
+              successTrend={usage.data ? successRates(usage.data, usageWin, knight.name) : undefined}
               showTable={!table}
             />
           ))}

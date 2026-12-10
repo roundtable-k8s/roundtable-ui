@@ -19,6 +19,7 @@ const stubDrawerApi: Decorator = (Story, context) => {
     '/api/schedules': { json: { schedules: [] } },
     '/api/config': { json: {} },
     '/api/history': { status: 503, body: '{"error":"history is not configured"}' },
+    '/api/usage': { status: 503, body: '{"error":"usage not available"}' },
   })(Story, context)
 }
 
