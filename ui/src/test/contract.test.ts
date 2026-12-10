@@ -66,6 +66,9 @@ export function shapeOf(values: unknown[], shape: Shape = newShape()): Shape {
   return shape
 }
 
+/** Keys whose value is a map with arbitrary keys (Kubernetes labels): only their type is checked. */
+const FREE_FORM_MAPS = new Set(['labels'])
+
 /** Mismatches of `value` against the golden `shape`, each naming the key and both types. */
 export function contractErrors(value: unknown, shape: Shape, path: string): string[] {
   const t = jsonType(value)
@@ -76,7 +79,7 @@ export function contractErrors(value: unknown, shape: Shape, path: string): stri
   if (t === 'array' && shape.items) {
     (value as unknown[]).forEach((item, i) => errors.push(...contractErrors(item, shape.items!, `${path}[${i}]`)))
   }
-  if (t === 'object' && shape.objects > 0) {
+  if (t === 'object' && shape.objects > 0 && !FREE_FORM_MAPS.has(path.replace(/^.*[.\]]/, ''))) {
     const obj = value as Record<string, unknown>
     for (const [k, v] of Object.entries(obj)) {
       if (v === undefined) continue

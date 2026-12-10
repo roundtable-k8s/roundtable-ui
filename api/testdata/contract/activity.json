@@ -62,6 +62,18 @@
     "taskId": "pr-1795548808-fixloop-fix-2",
     "chainName": "pr-pipeline-roundtable-ui-187",
     "stepName": "fix",
-    "seq": 1
+    "seq": 1,
+    "node": "node-2"
+  },
+  {
+    "v": 1,
+    "type": "task.heartbeat",
+    "ts": "2026-11-27T08:59:50.000Z",
+    "knight": "galahad",
+    "pod": "galahad-abc-3",
+    "node": "node-2",
+    "taskId": "pr-1795548808-fixloop-fix-2",
+    "seq": 2,
+    "turns": 3
   }
 ]

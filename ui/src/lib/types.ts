@@ -130,6 +130,8 @@ export interface ChainFanOut {
   succeeded?: number
   failed?: number
   skipped?: number
+  /** One character per item in list order: P=Pending, R=Running, S=Succeeded, F=Failed, K=Skipped. */
+  itemPhases?: string
   omittedItems?: number
   items?: ChainItem[] | null
 }
@@ -157,6 +159,12 @@ export interface ChainLoop {
   onExhausted?: string
   /** Converged | Exhausted | Failed once the loop ends. */
   outcome?: string
+  /** spec.loop.until: the CEL condition that ends the loop. */
+  until?: string
+  /** spec.loop.from: the first body step. */
+  from?: string
+  /** Body step names in run order. */
+  body?: string[]
   rounds?: ChainLoopRound[] | null
 }
 

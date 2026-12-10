@@ -42,6 +42,12 @@ export interface RunningTask {
   startedAt: string
   /** RFC 3339 time of the last heartbeat (or task.started). */
   lastHeartbeat?: string
+  /** RFC 3339 time of the last event of the task. */
+  lastEventAt?: string
+  /** Sequence number of the last applied event. */
+  seq?: number
+  /** Where the entry came from: `activity` (the live feed) or `introspect` (rebuilt from the knight after an API restart). */
+  source?: string
   turns?: number
   inputTokens?: number
   outputTokens?: number
