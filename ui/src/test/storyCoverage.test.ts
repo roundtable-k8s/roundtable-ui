@@ -2,26 +2,26 @@ import { describe, it, expect } from 'vitest'
 import { readdirSync, existsSync } from 'node:fs'
 import { join, relative, sep } from 'node:path'
 
-// Every component and page has a story, or is shown by another story and is listed below with the reason.
+// Every component and page has a story, or is listed below with the reason (a parent story renders it, or a follow-up issue tracks the missing story).
 
 const SRC = join(__dirname, '..')
 const ROOTS = ['components', 'pages']
 
-/** Files without a sibling story: path (from ui/src, with /) -> why a parent story covers it. Keep it short; a new component gets its own story instead. */
-export const ALLOWLIST: Record<string, string> = {
+/** Files without a sibling story: path (from ui/src, with /) -> why it has none: a parent story that really renders it, or a follow-up issue. Keep it short; a new component gets its own story instead. */
+const ALLOWLIST: Record<string, string> = {
   'components/ui/index.tsx': 'the primitives, shown by components/ui/*.stories.tsx',
-  'pages/chains/CancelRun.tsx': 'rendered by pages/Chains.stories.tsx',
+  'pages/chains/CancelRun.tsx': 'no story renders it yet (needs an expanded run), see #814',
   'pages/chains/ChainCard.tsx': 'rendered by pages/Chains.stories.tsx',
   'pages/chains/RunGroup.tsx': 'rendered by pages/Chains.stories.tsx',
-  'pages/chains/StepDag.tsx': 'rendered by pages/Chains.stories.tsx',
-  'pages/chains/StepDetail.tsx': 'rendered by pages/Chains.stories.tsx',
-  'pages/chains/StepViews.tsx': 'rendered by pages/Chains.stories.tsx',
+  'pages/chains/StepDag.tsx': 'no story renders it yet (needs an expanded run), see #814',
+  'pages/chains/StepDetail.tsx': 'no story renders it yet (needs a clicked step), see #814',
+  'pages/chains/StepViews.tsx': 'no story renders it yet (needs an expanded run), see #814',
   'pages/sessions/EntryViews.tsx': 'rendered by pages/Sessions.stories.tsx',
-  'pages/sessions/FleetPerformance.tsx': 'rendered by pages/Sessions.stories.tsx',
+  'pages/sessions/FleetPerformance.tsx': 'no story renders it yet (shown after clicking fleet comparison), see #814',
   'pages/sessions/KnightPicker.tsx': 'rendered by pages/Sessions.stories.tsx',
   'pages/sessions/KnightStatsBar.tsx': 'rendered by pages/Sessions.stories.tsx',
   'pages/sessions/SessionPicker.tsx': 'rendered by pages/Sessions.stories.tsx',
-  'pages/sessions/ToolStatsBar.tsx': 'rendered by pages/Sessions.stories.tsx',
+  'pages/sessions/ToolStatsBar.tsx': 'no story renders it yet (tools view only), see #814',
 }
 
 function walk(dir: string): string[] {

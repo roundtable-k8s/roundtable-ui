@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react'
 import { ChainTrends, SuccessSparkline } from './ChainTrends'
-import { stubFetch, type StubReply } from '../test/storyFetch'
+import { stubFetch, type StubReply, type StubRoutes } from '../test/storyFetch'
 
 const NOW = Date.UTC(2026, 11, 9, 12)
 const DAY = 86400
@@ -28,13 +28,16 @@ const steps = series([
 const noData = series([])
 const usage = { json: { rows: [0, 1, 2, 3].map((i) => ({ bucket: day(i), chain: 'nightly', costUSD: 1.5 + i * 0.25, runs: 3 + i })) } }
 
-const routes = (reply: { runs: StubReply; noop: StubReply; steps: StubReply; usage: StubReply; index?: StubReply }) => ({
-  '/api/history': reply.index ?? { json: index },
-  '/api/history/chain-runs': reply.runs,
-  '/api/history/chain-noop-runs': reply.noop,
-  '/api/history/chain-step-duration': reply.steps,
-  '/api/usage': reply.usage,
-})
+const routes = (reply: { runs?: StubReply; noop?: StubReply; steps?: StubReply; usage: StubReply; index?: StubReply }): StubRoutes => {
+  const all = {
+    '/api/history': reply.index ?? { json: index },
+    '/api/history/chain-runs': reply.runs,
+    '/api/history/chain-noop-runs': reply.noop,
+    '/api/history/chain-step-duration': reply.steps,
+    '/api/usage': reply.usage,
+  }
+  return Object.fromEntries(Object.entries(all).filter(([, v]) => v !== undefined)) as StubRoutes
+}
 const unavailable: StubReply = { status: 503, body: '{"error":"not available"}' }
 const failing: StubReply = { status: 500, body: '{"error":"boom"}' }
 
@@ -60,7 +63,7 @@ export const NoData: Story = {
 
 /** History is missing: only the cost charts, from the usage summary, remain. */
 export const HistoryUnavailable: Story = {
-  decorators: [stubFetch(routes({ runs, noop, steps, usage, index: unavailable }))],
+  decorators: [stubFetch(routes({ usage, index: unavailable }))],
 }
 
 /** The history charts are waiting for their series; cost is still loading too. */
