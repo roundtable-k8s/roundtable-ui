@@ -122,4 +122,36 @@ describe('HistoryPage', () => {
     expect(await screen.findByText('Nothing in this range')).toBeTruthy()
     expect(screen.queryByText('d1')).toBeNull()
   })
+
+  it('typing into Knight and Chain and applying sends both in the request and the URL', async () => {
+    stubFetch(() => ({ ...page1, nextCursor: undefined }))
+    renderPage()
+    await screen.findByText('t1')
+    fireEvent.change(screen.getByLabelText('Knight'), { target: { value: ' lancelot ' } })
+    fireEvent.change(screen.getByLabelText('Chain'), { target: { value: 'nightly' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Apply' }))
+    await waitFor(() => expect(new URL(urls.at(-1)!, 'http://x').searchParams.get('chain')).toBe('nightly'))
+    expect(new URL(urls.at(-1)!, 'http://x').searchParams.get('knight')).toBe('lancelot')
+    expect(screen.getByTestId('loc').textContent).toContain('knight=lancelot')
+    expect(screen.getByTestId('loc').textContent).toContain('chain=nightly')
+  })
+
+  it('Refresh requests the range again', async () => {
+    stubFetch(() => ({ ...page1, nextCursor: undefined }))
+    renderPage()
+    await screen.findByText('t1')
+    expect(urls).toHaveLength(1)
+    fireEvent.click(screen.getByRole('button', { name: /refresh/i }))
+    await waitFor(() => expect(urls).toHaveLength(2))
+  })
+
+  it('a failing Load more shows the error, keeps the rows and keeps the button', async () => {
+    stubFetch((u) => (u.includes('cursor=c2') ? 502 : page1))
+    renderPage()
+    fireEvent.click(await screen.findByRole('button', { name: 'Load more' }))
+    expect(await screen.findByText(/502|nope|Failed/)).toBeTruthy()
+    expect(screen.getByText('t1')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Load more' })).toBeEnabled()
+    expect(urls).toHaveLength(2)
+  })
 })
