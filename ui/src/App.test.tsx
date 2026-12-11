@@ -270,7 +270,7 @@ describe('App shell accessibility', { timeout: 15000 }, () => {
 
 describe('routes', () => {
   const ROUTES: [string, string][] = [
-    ['/', 'Dashboard stub'], ['/fleet', 'Fleet stub'], ['/running', 'RunningPage stub'],
+    ['/', 'Dashboard stub'], ['/fleet', 'Fleet stub'], ['/live', 'LivePage stub'],
     ['/history', 'HistoryPage stub'], ['/missions', 'MissionsPage stub'],
     ['/roundtables', 'MissionsPage stub'], ['/talk', 'Chat stub'], ['/chat', 'Chat stub'], ['/quests', 'Dispatch stub'],
     ['/queues', 'Fleet stub'], ['/failed', 'FailedTasksPage stub'], ['/flow', 'LivePage stub'],
