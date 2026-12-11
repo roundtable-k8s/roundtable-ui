@@ -1,16 +1,23 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { LivePage } from './Live'
+import { WebSocketProvider } from '../hooks/useWebSocket'
 import type { NatsEvent } from '../hooks/useWebSocket'
 
-// Only the live feed, the fleet and the heavy panels are mocked; the stat
-// numbers come from the page's own counting over parseEventData and
-// resultFailureReason.
-const ws = { events: [] as NatsEvent[], connected: true, subscribeTopic: () => () => {}, error: null as string | null, historyError: null as string | null }
-vi.mock('../hooks/useWebSocket', () => ({ useWebSocket: () => ws }))
-vi.mock('../hooks/useFleet', () => ({ useFleet: () => ({ knights: [], error: null }) }))
+// The page runs on the real useWebSocket/useFleet hooks; their requests are
+// stubbed: /api/tasks serves the event history, /api/fleet an empty fleet and
+// the socket never opens. Only the heavy panels are mocked.
+let history: NatsEvent[] = []
+class FakeWS {
+  onopen: (() => void) | null = null
+  onclose: (() => void) | null = null
+  onerror: (() => void) | null = null
+  onmessage: (() => void) | null = null
+  send() {}
+  close() {}
+}
 vi.mock('../components/FleetGraph', () => ({ FleetGraph: () => <div data-testid="graph" /> }))
 vi.mock('../components/KnightDetailDrawer', () => ({ KnightDetailDrawer: () => null }))
 vi.mock('../components/TaskActivityPanel', () => ({ TaskActivityPanel: () => null }))
@@ -41,25 +48,38 @@ function known(): NatsEvent[] {
 /** The value shown on the stat card with this label. */
 const stat = (label: string) => screen.getByText(label, { selector: 'p' }).parentElement!.nextElementSibling!.textContent
 
-const renderAt = (url = '/live?tab=flow') => render(<MemoryRouter initialEntries={[url]}><LivePage /></MemoryRouter>)
+const renderAt = (url = '/live?tab=flow') => render(<MemoryRouter initialEntries={[url]}><WebSocketProvider><LivePage /></WebSocketProvider></MemoryRouter>)
 
-beforeEach(() => {
-  ws.events = known(); ws.connected = true; ws.error = null; ws.historyError = null
+const json = (body: unknown) => Promise.resolve(new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } }))
+const fetchMock = vi.fn((input: RequestInfo | URL) => {
+  const url = String(input)
+  if (url.startsWith('/api/tasks')) return json({ results: history })
+  return json([])
 })
 
+beforeEach(() => {
+  history = known()
+  fetchMock.mockClear()
+  vi.stubGlobal('fetch', fetchMock)
+  vi.stubGlobal('WebSocket', FakeWS)
+})
+afterEach(() => { vi.unstubAllGlobals() })
+
 describe('LivePage statistics', () => {
-  it('counts tasks, results, failures and result cost over every event, not just the 50 shown', () => {
+  it('counts tasks, results, failures and result cost over every event, not just the 50 shown', async () => {
     renderAt()
+    expect(await screen.findByText('(60 events)')).toBeInTheDocument()
+    expect(fetchMock).toHaveBeenCalledWith('/api/tasks', expect.anything())
     expect(stat('Tasks')).toBe('56')
     expect(stat('Results')).toBe('4')
     expect(stat('Failures')).toBe('2')
     expect(stat('Cost')).toBe('$2.00')
-    expect(screen.getByText('(60 events)')).toBeInTheDocument()
   })
 
-  it('shows zeros and $0.0000 with no events', () => {
-    ws.events = []
+  it('shows zeros and $0.0000 with no events', async () => {
+    history = []
     renderAt()
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledWith('/api/tasks', expect.anything()))
     expect(stat('Tasks')).toBe('0')
     expect(stat('Results')).toBe('0')
     expect(stat('Failures')).toBe('0')
@@ -68,6 +88,7 @@ describe('LivePage statistics', () => {
 
   it('follows the type filter', async () => {
     renderAt()
+    await screen.findByText('(60 events)')
     await userEvent.selectOptions(screen.getByLabelText('Filter by type'), 'result')
     expect(stat('Tasks')).toBe('0')
     expect(stat('Results')).toBe('4')
@@ -80,8 +101,9 @@ describe('LivePage statistics', () => {
     expect(stat('Cost')).toBe('$0.0000')
   })
 
-  it('leaves out events of another table', () => {
+  it('leaves out events of another table', async () => {
     renderAt('/live?tab=flow&table=alpha')
+    await waitFor(() => expect(stat('Results')).toBe('3'))
     expect(stat('Tasks')).toBe('56')
     expect(stat('Results')).toBe('3')
     expect(stat('Failures')).toBe('2')
