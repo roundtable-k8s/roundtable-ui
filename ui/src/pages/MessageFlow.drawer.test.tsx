@@ -6,7 +6,7 @@ import { MessageFlowPage } from './MessageFlow'
 import type { Knight } from '../hooks/useFleet'
 
 let knights: Knight[] = []
-vi.mock('../hooks/useWebSocket', () => ({ useWebSocket: () => ({ events: [], connected: true }) }))
+vi.mock('../hooks/useWebSocket', () => ({ useWebSocket: () => ({ events: [], connected: true, subscribeTopic: () => () => {} }) }))
 vi.mock('../hooks/useFleet', () => ({ useFleet: () => ({ knights, error: null }) }))
 vi.mock('../components/FleetGraph', () => ({
   FleetGraph: ({ onKnightClick }: { onKnightClick: (n: string) => void }) => (

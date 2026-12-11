@@ -8,7 +8,7 @@ import type { NatsEvent } from '../hooks/useWebSocket'
 // Only the live feed, the fleet and the heavy panels are mocked; the stat
 // numbers come from the page's own counting over parseEventData and
 // resultFailureReason.
-const ws = { events: [] as NatsEvent[], connected: true, error: null as string | null, historyError: null as string | null }
+const ws = { events: [] as NatsEvent[], connected: true, subscribeTopic: () => () => {}, error: null as string | null, historyError: null as string | null }
 vi.mock('../hooks/useWebSocket', () => ({ useWebSocket: () => ws }))
 vi.mock('../hooks/useFleet', () => ({ useFleet: () => ({ knights: [], error: null }) }))
 vi.mock('../components/FleetGraph', () => ({ FleetGraph: () => <div data-testid="graph" /> }))
@@ -41,7 +41,7 @@ function known(): NatsEvent[] {
 /** The value shown on the stat card with this label. */
 const stat = (label: string) => screen.getByText(label, { selector: 'p' }).parentElement!.nextElementSibling!.textContent
 
-const renderAt = (url = '/live') => render(<MemoryRouter initialEntries={[url]}><LivePage /></MemoryRouter>)
+const renderAt = (url = '/live?tab=flow') => render(<MemoryRouter initialEntries={[url]}><LivePage /></MemoryRouter>)
 
 beforeEach(() => {
   ws.events = known(); ws.connected = true; ws.error = null; ws.historyError = null
@@ -81,7 +81,7 @@ describe('LivePage statistics', () => {
   })
 
   it('leaves out events of another table', () => {
-    renderAt('/live?table=alpha')
+    renderAt('/live?tab=flow&table=alpha')
     expect(stat('Tasks')).toBe('56')
     expect(stat('Results')).toBe('3')
     expect(stat('Failures')).toBe('2')

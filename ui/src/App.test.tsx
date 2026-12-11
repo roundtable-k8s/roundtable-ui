@@ -9,7 +9,7 @@ import type { OpenDeadLetters } from './hooks/useOpenDeadLetters'
 let wsEvents: NatsEvent[] = []
 vi.mock('./hooks/useWebSocket', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./hooks/useWebSocket')>()),
-  useWebSocket: () => ({ events: wsEvents, connected: true }),
+  useWebSocket: () => ({ events: wsEvents, connected: true, subscribeTopic: () => () => {} }),
   WebSocketProvider: ({ children }: { children: React.ReactNode }) => <>{children}</>,
 }))
 vi.mock('./hooks/useTables', () => ({ useTables: () => [] }))
