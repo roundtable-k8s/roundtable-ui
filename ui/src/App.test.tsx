@@ -111,12 +111,12 @@ describe('App shell accessibility', { timeout: 15000 }, () => {
     expect(screen.queryByTitle('dead-letter count unavailable')).not.toBeInTheDocument()
   })
 
-  it('groups the sidebar under four headings holding all 14 destinations', () => {
+  it('groups the sidebar under four headings holding all 13 destinations', () => {
     renderAt('/')
     const nav = screen.getByRole('navigation', { name: 'Main' })
     const headings = within(nav).getAllByRole('heading', { level: 2 }).map(h => h.textContent)
     expect(headings).toEqual(['Overview', 'Knights', 'Activity', 'Automation'])
-    expect(within(nav).getAllByRole('link')).toHaveLength(14)
+    expect(within(nav).getAllByRole('link')).toHaveLength(13)
     expect(within(nav).queryByRole('link', { name: /Queues/ })).toBeNull()
   })
 
