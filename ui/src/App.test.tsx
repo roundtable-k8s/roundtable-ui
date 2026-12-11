@@ -47,7 +47,6 @@ vi.mock('./pages/Missions', () => ({ MissionsPage: () => <h2>MissionsPage stub</
 vi.mock('./pages/Architecture', () => ({ ArchitecturePage: () => <h2>ArchitecturePage stub</h2> }))
 vi.mock('./pages/Running', () => ({ RunningPage: () => <h2>RunningPage stub</h2> }))
 vi.mock('./pages/History', () => ({ HistoryPage: () => <h2>HistoryPage stub</h2> }))
-vi.mock('./pages/Queues', () => ({ QueuesPage: () => <h2>QueuesPage stub</h2> }))
 vi.mock('./pages/FailedTasks', () => ({ FailedTasksPage: () => <h2>FailedTasksPage stub</h2> }))
 
 function renderAt(path: string) {
@@ -112,13 +111,19 @@ describe('App shell accessibility', { timeout: 15000 }, () => {
     expect(screen.queryByTitle('dead-letter count unavailable')).not.toBeInTheDocument()
   })
 
-  it('groups the sidebar under four headings holding all 15 destinations', () => {
+  it('groups the sidebar under four headings holding all 13 destinations', () => {
     renderAt('/')
     const nav = screen.getByRole('navigation', { name: 'Main' })
     const headings = within(nav).getAllByRole('heading', { level: 2 }).map(h => h.textContent)
     expect(headings).toEqual(['Overview', 'Knights', 'Activity', 'Automation'])
-    expect(within(nav).getAllByRole('link')).toHaveLength(14)
-    expect(within(within(nav).getByRole('group', { name: 'Knights' })).getByRole('link', { name: /Queues/ })).toBeTruthy()
+    expect(within(nav).getAllByRole('link')).toHaveLength(13)
+    expect(within(nav).queryByRole('link', { name: /Queues/ })).toBeNull()
+  })
+
+  it('redirects /queues to the Fleet Queues tab and keeps the query string', async () => {
+    renderAt('/queues?table=x')
+    expect(await screen.findByRole('heading', { name: 'Fleet stub' })).toBeTruthy()
+    expect(document.title).toContain('Fleet: Queues')
   })
 
   it('highlights Schedules on trigger detail pages and has no Triggers entry', async () => {
@@ -256,7 +261,7 @@ describe('routes', () => {
     ['/', 'Dashboard stub'], ['/fleet', 'Fleet stub'], ['/running', 'RunningPage stub'],
     ['/history', 'HistoryPage stub'], ['/missions', 'MissionsPage stub'],
     ['/roundtables', 'MissionsPage stub'], ['/talk', 'Chat stub'], ['/chat', 'Chat stub'], ['/quests', 'Dispatch stub'],
-    ['/queues', 'QueuesPage stub'], ['/failed', 'FailedTasksPage stub'], ['/flow', 'LivePage stub'],
+    ['/queues', 'Fleet stub'], ['/failed', 'FailedTasksPage stub'], ['/flow', 'LivePage stub'],
     ['/chronicles', 'BriefingsPage stub'], ['/chains', 'ChainsPage stub'], ['/triggers', 'Schedules stub'],
     ['/triggers/ns/t', 'Trigger detail stub'], ['/missions/m1', 'MissionDetailPage stub'],
     ['/schedules/ns/s', 'Schedule detail stub'], ['/schedules', 'Schedules stub'], ['/schedules/new', 'ScheduleFormPage stub'],

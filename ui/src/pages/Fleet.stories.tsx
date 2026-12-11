@@ -13,3 +13,5 @@ export const Loaded: Story = pageStory({ state: 'loaded', url: '/fleet', expect:
 export const Empty: Story = pageStory({ state: 'empty', url: '/fleet' })
 export const Loading: Story = pageStory({ state: 'loading', url: '/fleet' })
 export const Error: Story = pageStory({ state: 'error', url: '/fleet', expect: ['upstream unavailable'] })
+
+export const QueuesTab: Story = pageStory({ state: 'loaded', url: '/fleet?tab=queues', expect: ['6 pending · 5 in flight', 'lancelot-consumer'] })

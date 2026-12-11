@@ -34,6 +34,9 @@ vi.mock('../components/KnightDetailDrawer', () => ({
     knight ? <div data-testid="drawer">{`${knight.name}:${knight.restarts}`}<button onClick={onClose}>close</button></div> : null,
 }))
 
+const queuesMounted = vi.fn()
+vi.mock('./Queues', () => ({ QueuesPage: () => { queuesMounted(); return <h2>Queues stub</h2> } }))
+
 const Where = () => <div data-testid="where">{useLocation().search}</div>
 const names = () => screen.queryAllByRole('heading', { level: 3 }).map((h) => h.textContent)
 
@@ -311,5 +314,28 @@ describe('Fleet task attribution', () => {
     wsEvents = [taskEvent]
     render(<MemoryRouter><FleetPage /></MemoryRouter>)
     expect(screen.queryByText('Working...')).toBeNull()
+  })
+})
+
+describe('Fleet tabs', () => {
+  beforeEach(() => { queuesMounted.mockClear() })
+
+  it('shows the knights by default and does not mount the queues tab', () => {
+    render(<MemoryRouter><FleetPage /></MemoryRouter>)
+    expect(screen.getByRole('tab', { name: 'Knights', selected: true })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'galahad' })).toBeInTheDocument()
+    expect(queuesMounted).not.toHaveBeenCalled()
+  })
+
+  it('shows the queues for ?tab=queues', () => {
+    render(<MemoryRouter initialEntries={['/fleet?tab=queues']}><FleetPage /></MemoryRouter>)
+    expect(screen.getByRole('tab', { name: 'Queues', selected: true })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Queues stub' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'galahad' })).toBeNull()
+  })
+
+  it('opens the drawer for ?knight= on the queues tab too', () => {
+    render(<MemoryRouter initialEntries={['/fleet?tab=queues&knight=galahad']}><FleetPage /></MemoryRouter>)
+    expect(screen.getByTestId('drawer')).toHaveTextContent('galahad')
   })
 })

@@ -51,7 +51,7 @@ describe('GlanceStrip', () => {
     renderStrip([{ status: 'offline' }])
     expect(await screen.findByRole('link', { name: '1 knight not ready' })).toHaveAttribute('href', '/fleet?status=offline')
     expect(await screen.findByRole('link', { name: '1 schedule failing' })).toHaveAttribute('href', '/schedules')
-    expect(await screen.findByRole('link', { name: '1 queue backed up' })).toHaveAttribute('href', '/queues')
+    expect(await screen.findByRole('link', { name: '1 queue backed up' })).toHaveAttribute('href', '/fleet?tab=queues')
   })
   it('shows a failing source as unknown, not ok', async () => {
     mockApi({ ...healthy, fail: 'queues' })
@@ -72,9 +72,9 @@ describe('GlanceStrip', () => {
   })
 
   it('GlanceChips renders given items as tone-marked links without fetching', () => {
-    render(<MemoryRouter><GlanceChips items={[{ id: 'queues', label: '2 queues backed up', tone: 'warn', to: '/queues' }]} /></MemoryRouter>)
+    render(<MemoryRouter><GlanceChips items={[{ id: 'queues', label: '2 queues backed up', tone: 'warn', to: '/fleet?tab=queues' }]} /></MemoryRouter>)
     const link = screen.getByRole('link', { name: '2 queues backed up' })
-    expect(link).toHaveAttribute('href', '/queues')
+    expect(link).toHaveAttribute('href', '/fleet?tab=queues')
     expect(link).toHaveAttribute('data-tone', 'warn')
     expect(apiGet).not.toHaveBeenCalled()
   })
