@@ -1,0 +1,28 @@
+{
+  "$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
+  "testRunner": "vitest",
+  "vitest": { "configFile": "vitest.stryker.config.ts" },
+  "coverageAnalysis": "perTest",
+  "mutate": [
+    "src/pages/**/*.{ts,tsx}",
+    "src/components/**/*.{ts,tsx}",
+    "src/hooks/**/*.{ts,tsx}",
+    "src/lib/**/*.{ts,tsx}",
+    "!src/**/*.stories.{ts,tsx}",
+    "!src/**/*.test.{ts,tsx}",
+    "!src/**/__fixtures__/**",
+    "!src/**/*.d.ts"
+  ],
+  "reporters": ["clear-text", "html", "json"],
+  "clearTextReporter": { "allowColor": false, "logTests": false, "reportMutants": false },
+  "htmlReporter": { "fileName": "reports/mutation/index.html" },
+  "jsonReporter": { "fileName": "reports/mutation/mutation.json" },
+  "incremental": true,
+  "incrementalFile": "reports/mutation/stryker-incremental.json",
+  "tempDirName": ".stryker-tmp",
+  "ignorePatterns": ["api", "coverage", "reports", "storybook-static", "layout-check-output"],
+  "concurrency": 4,
+  "dryRunTimeoutMinutes": 20,
+  "timeoutMS": 30000,
+  "thresholds": { "high": 80, "low": 60, "break": null }
+}

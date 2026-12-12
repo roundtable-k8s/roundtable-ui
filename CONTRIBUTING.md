@@ -255,6 +255,39 @@ passwordless sudo and apt, because the job runs `playwright install --with-deps`
 (or Chromium and its system libraries preinstalled and that step removed), so
 moving it may take more than the variable.
 
+### Mutation testing
+
+Coverage says a line ran, not that a test would notice if it were wrong.
+[StrykerJS](https://stryker-mutator.io) changes the source (flips a condition, empties a
+list, edits a string) and reruns the tests that reach the change; a mutant no test fails on
+*survives*, which points at an unchecked behaviour. Config: `ui/stryker.config.json` (mutates
+`src/pages`, `src/components`, `src/hooks`, `src/lib`; per-test coverage) and
+`ui/vitest.stryker.config.ts` (the normal Vitest config without coverage and without the
+story smoke tests, which would slow every mutant).
+
+```bash
+cd ui
+npm run test:mutation           # every source file; slow, meant for a scheduled run
+npm run test:mutation:changed   # only files changed since the merge base with main
+```
+
+`test:mutation:changed` exits 0 with a message when no source file changed. Otherwise it
+prints the surviving mutants as a table (file, line, the change, why it matters) and writes
+`ui/reports/mutation/index.html` and `mutation.json` (git-ignored). Results are reused
+between runs (`reports/mutation/stryker-incremental.json` for the full run, `stryker-incremental-changed.json` for the changed-files run, so one does not overwrite the other). `BASE_REF=<ref>` changes the
+branch to diff against. `MUTATION_BREAK=<n>` makes the script exit 1 below that score; no
+threshold is set yet, so it only reports. A mutated page takes about one to five minutes.
+
+**Reading a survivor.** The report shows the original line (`-`) and the mutated line (`+`).
+Ask what behaviour the mutation breaks, then write a test that asserts it through what a
+user sees or the code's output. Typical causes: the test mocks the hook that holds the
+logic, asserts only a class name, or only checks that something rendered. A `NoCoverage`
+row means no test reaches the line at all.
+
+**Acceptable survivors.** A change with no behaviour to check: a log or debug message, a
+class name or style string, an `aria` text no one reads, a performance-only shortcut that
+returns the same result. Anything a user could see or that changes data sent or shown is not.
+
 ## What to Work On
 
 - Check [open issues](https://github.com/roundtable-k8s/roundtable-ui/issues), especially `good first issue`
