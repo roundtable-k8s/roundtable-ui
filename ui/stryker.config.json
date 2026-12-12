@@ -22,6 +22,7 @@
   "tempDirName": ".stryker-tmp",
   "ignorePatterns": ["api", "coverage", "reports", "storybook-static", "layout-check-output"],
   "concurrency": 4,
+  "dryRunTimeoutMinutes": 20,
   "timeoutMS": 30000,
   "thresholds": { "high": 80, "low": 60, "break": null }
 }
