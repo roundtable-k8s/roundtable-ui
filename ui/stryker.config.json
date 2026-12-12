@@ -14,6 +14,7 @@
     "!src/**/*.d.ts"
   ],
   "reporters": ["clear-text", "html", "json"],
+  "clearTextReporter": { "allowColor": false, "logTests": false, "reportMutants": false },
   "htmlReporter": { "fileName": "reports/mutation/index.html" },
   "jsonReporter": { "fileName": "reports/mutation/mutation.json" },
   "incremental": true,
