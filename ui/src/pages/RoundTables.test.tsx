@@ -27,6 +27,10 @@ describe('RoundTablesPage planner and breakdown', () => {
     expect(polled.length).toBeGreaterThan(0)
     for (const u of polled) expect(u).toBe('/api/roundtables')
   })
+  it('links to the Architecture page', () => {
+    renderPage()
+    expect(screen.getByRole('link', { name: /Architecture/ }).getAttribute('href')).toBe('/architecture')
+  })
   it('shows the last refresh time next to Refresh', () => {
     fetchState = { data: tables, error: null, updatedAt: new Date(2026, 0, 2, 14, 3, 21).getTime() }
     renderPage()

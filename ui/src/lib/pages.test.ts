@@ -2,16 +2,23 @@ import { describe, it, expect } from 'vitest'
 import { PAGES, SIDEBAR_GROUPS, findPage, pageTitle, paletteEntries, groupPages, type PageDef } from './pages'
 
 describe('pages', () => {
-  it('groups all 12 pages into the four sidebar groups', () => {
+  it('has 12 pages, ten of them in the four sidebar groups', () => {
     expect(PAGES).toHaveLength(12)
     expect(SIDEBAR_GROUPS).toEqual(['Overview', 'Knights', 'Activity', 'Automation'])
-    expect(SIDEBAR_GROUPS.flatMap(g => groupPages(PAGES, g))).toHaveLength(12)
+    expect(SIDEBAR_GROUPS.map(g => groupPages(PAGES, g).map(p => p.label))).toEqual([
+      ['Command Center', 'Chronicles'],
+      ['Fleet', 'Talk'],
+      ['Live', 'History', 'Failed & lost'],
+      ['Chains', 'Schedules', 'Missions'],
+    ])
   })
-  it('a page without a group is off the sidebar but keeps title and palette entry', () => {
-    const pages: PageDef[] = PAGES.map(p => p.path === '/sessions' ? { ...p, group: undefined } : p)
-    expect(SIDEBAR_GROUPS.flatMap(g => groupPages(pages, g)).map(p => p.path)).not.toContain('/sessions')
-    expect(findPage(pages, '/sessions')?.label).toBe('Sessions')
-    expect(paletteEntries(pages)).toContainEqual({ path: '/sessions', label: 'Sessions' })
+  it('Sessions and Architecture are off the sidebar but keep title and palette entry', () => {
+    const inSidebar = SIDEBAR_GROUPS.flatMap(g => groupPages(PAGES, g)).map(p => p.path)
+    for (const [path, label] of [['/sessions', 'Sessions'], ['/architecture', 'Architecture']]) {
+      expect(inSidebar).not.toContain(path)
+      expect(findPage(PAGES, path)?.label).toBe(label)
+      expect(paletteEntries(PAGES)).toContainEqual({ path, label })
+    }
   })
   it('finds nested routes by prefix, longest first', () => {
     expect(findPage(PAGES, '/missions/abc')?.label).toBe('Missions')

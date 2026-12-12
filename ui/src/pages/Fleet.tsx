@@ -1,7 +1,8 @@
 import { useState, useMemo, useEffect, useRef } from 'react'
 import { useUrlParams } from '../hooks/useUrlParams'
-import { Zap, Crown, DollarSign, TrendingUp, ShieldOff, Search } from 'lucide-react'
-import { eventInTable } from '../lib/tables'
+import { Link } from 'react-router-dom'
+import { Zap, Crown, TreePine, DollarSign, TrendingUp, ShieldOff, Search } from 'lucide-react'
+import { eventInTable, withTable } from '../lib/tables'
 import { useTableFilter } from '../hooks/useTableFilter'
 import { useFleet } from '../hooks/useFleet'
 import { useKnightLoad, type KnightLoadMap } from '../hooks/useKnightLoad'
@@ -161,6 +162,9 @@ export function FleetPage() {
         title="The Round Table"
         subtitle={`${online}/${total} knights seated • observing the realm`}
       >
+        <Link to={withTable('/sessions', table)} className="inline-flex items-center gap-1 text-sm text-roundtable-gold hover:underline">
+          <TreePine className="w-4 h-4" aria-hidden="true" /> Sessions
+        </Link>
         <RefreshButton onClick={refresh} loading={loading} />
       </PageHeader>
 

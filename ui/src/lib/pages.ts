@@ -32,10 +32,10 @@ export interface PageDef {
 export const PAGES: PageDef[] = [
   { path: '/', icon: LayoutDashboard, label: 'Command Center', group: 'Overview', views: [{ param: 'costs', value: '1', label: 'Cost details' }] },
   { path: '/chronicles', icon: BookOpen, label: 'Chronicles', group: 'Overview' },
-  { path: '/architecture', icon: Network, label: 'Architecture', group: 'Overview' },
+  { path: '/architecture', icon: Network, label: 'Architecture' },
   { path: '/fleet', icon: Shield, label: 'Fleet', group: 'Knights', tabs: [{ id: 'knights', label: 'Knights' }, { id: 'queues', label: 'Queues' }] },
   { path: '/talk', icon: MessageSquare, label: 'Talk', group: 'Knights', tabs: [{ id: 'chat', label: 'Chat' }, { id: 'dispatch', label: 'Dispatch' }] },
-  { path: '/sessions', icon: TreePine, label: 'Sessions', group: 'Knights' },
+  { path: '/sessions', icon: TreePine, label: 'Sessions' },
   { path: '/live', icon: Activity, label: 'Live', group: 'Activity', tabs: [{ id: 'running', label: 'Running' }, { id: 'flow', label: 'Message Flow' }] },
   { path: '/history', icon: History, label: 'History', group: 'Activity', tabs: [{ id: 'runs', label: 'Runs' }, { id: 'overnight', label: 'Overnight' }] },
   { path: '/failed', icon: Skull, label: 'Failed & lost', group: 'Activity' },

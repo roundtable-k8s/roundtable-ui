@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Crown, Shield, DollarSign, ChevronDown, Settings, CheckSquare } from 'lucide-react'
+import { Network, Crown, Shield, DollarSign, ChevronDown, Settings, CheckSquare } from 'lucide-react'
 import { usePolledFetch } from '../hooks/usePolledFetch'
 import { useTableFilter } from '../hooks/useTableFilter'
 import { inTable } from '../lib/tables'
@@ -26,6 +26,9 @@ export function RoundTablesPage() {
   return (
     <div>
       <PageHeader icon={Crown} title="Round Tables" subtitle={loading || (error && roundTables.length === 0) ? undefined : countLabel(roundTables.length, roundTables.length, 'round tables')}>
+        <Link to="/architecture" className="inline-flex items-center gap-1 text-sm text-roundtable-gold hover:underline">
+          <Network className="w-4 h-4" aria-hidden="true" /> Architecture
+        </Link>
         <RefreshButton onClick={refresh} loading={loading} updatedAt={updatedAt} />
       </PageHeader>
 

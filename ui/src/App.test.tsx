@@ -111,12 +111,17 @@ describe('App shell accessibility', { timeout: 15000 }, () => {
     expect(screen.queryByTitle('dead-letter count unavailable')).not.toBeInTheDocument()
   })
 
-  it('groups the sidebar under four headings holding all 12 destinations', () => {
+  it('groups the sidebar under four headings holding ten destinations', () => {
     renderAt('/')
     const nav = screen.getByRole('navigation', { name: 'Main' })
     const headings = within(nav).getAllByRole('heading', { level: 2 }).map(h => h.textContent)
     expect(headings).toEqual(['Overview', 'Knights', 'Activity', 'Automation'])
-    expect(within(nav).getAllByRole('link')).toHaveLength(12)
+    const groups = within(nav).getAllByRole('group')
+    expect(groups.map(g => within(g).getAllByRole('link').map(l => l.textContent))).toEqual([
+      ['Command Center', 'Chronicles'], ['Fleet', 'Talk'], ['Live', 'History', 'Failed & lost'], ['Chains', 'Schedules', 'Missions'],
+    ])
+    expect(within(nav).queryByRole('link', { name: 'Sessions' })).toBeNull()
+    expect(within(nav).getByRole('link', { name: 'Architecture' }).getAttribute('href')).toBe('/architecture')
     expect(within(nav).queryByRole('link', { name: /Queues/ })).toBeNull()
   })
 
@@ -265,6 +270,26 @@ describe('App shell accessibility', { timeout: 15000 }, () => {
   it('does not focus main on first load, even when effects run twice (StrictMode)', () => {
     render(<React.StrictMode><MemoryRouter initialEntries={['/']}><App /></MemoryRouter></React.StrictMode>)
     expect(document.activeElement).not.toBe(document.getElementById('main'))
+  })
+})
+
+describe('old routes', () => {
+  const MOVED: [string, string, string][] = [
+    ['/costs', 'Dashboard stub', 'Cost details'],
+    ['/queues', 'Fleet stub', 'Fleet: Queues'],
+    ['/chat', 'Chat stub', 'Talk: Chat'],
+    ['/quests', 'Dispatch stub', 'Talk: Dispatch'],
+    ['/running', 'LivePage stub', 'Live'],
+    ['/flow', 'LivePage stub', 'Live: Message Flow'],
+    ['/runs', 'HistoryPage stub', 'History: Runs'],
+    ['/overnight', 'HistoryPage stub', 'History: Overnight'],
+    ['/triggers', 'Schedules stub', 'Schedules: All triggers'],
+    ['/roundtables', 'MissionsPage stub', 'Missions: Round Tables'],
+  ]
+  it.each(MOVED)('%s?table=x lands on %s (%s)', async (path, stub, title) => {
+    renderAt(`${path}?table=x`)
+    expect(await screen.findByText(stub, {}, { timeout: 4000 })).toBeTruthy()
+    expect(document.title).toContain(title)
   })
 })
 
