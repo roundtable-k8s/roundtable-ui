@@ -30,7 +30,7 @@ export function KnightRecentWork({ knight, table }: { knight: string; table?: st
             {rows.map((t) => (
               <li key={t.taskId} className="py-2 flex flex-wrap items-center gap-x-3 gap-y-1">
                 <Badge tone={phaseStyle(cap(t.status)).tone} strength={phaseStyle(cap(t.status)).strength}>{t.status}</Badge>
-                <Link to={`/running?task=${encodeURIComponent(t.taskId)}`} className="text-blue-400 hover:text-blue-300 font-mono text-xs truncate max-w-[10rem]" title={t.taskId}>{t.taskId}</Link>
+                <Link to={`/live?task=${encodeURIComponent(t.taskId)}`} className="text-blue-400 hover:text-blue-300 font-mono text-xs truncate max-w-[10rem]" title={t.taskId}>{t.taskId}</Link>
                 <span className="text-gray-400">{t.createdAt ? formatRelativeTime(t.createdAt) : '—'}</span>
                 <span className="text-gray-400">{formatMsLadder(t.durationMs)}</span>
                 <span className="text-gray-400">{t.cost != null ? formatCost(t.cost) : '—'}</span>

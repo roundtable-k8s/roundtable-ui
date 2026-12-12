@@ -6,6 +6,6 @@ describe('links', () => {
     expect(chainHref('a b/c')).toBe('/chains?chain=a%20b%2Fc')
   })
   it('runningHref encodes the task id', () => {
-    expect(runningHref('a b')).toBe('/running?task=a%20b')
+    expect(runningHref('a b')).toBe('/live?task=a%20b')
   })
 })

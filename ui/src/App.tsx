@@ -27,7 +27,6 @@ const SessionsPage = lazy(() => import('./pages/Sessions').then(m => ({ default:
 const DashboardPage = lazy(() => import('./pages/Dashboard').then(m => ({ default: m.DashboardPage })))
 const MissionsPage = lazy(() => import('./pages/Missions').then(m => ({ default: m.MissionsPage })))
 const ArchitecturePage = lazy(() => import('./pages/Architecture').then(m => ({ default: m.ArchitecturePage })))
-const RunningPage = lazy(() => import('./pages/Running').then(m => ({ default: m.RunningPage })))
 const HistoryPage = lazy(() => import('./pages/History').then(m => ({ default: m.HistoryPage })))
 import { withTable } from './lib/tables'
 import { PAGES, SIDEBAR_GROUPS, findPage, groupPages, pageActive, pageTitle, paletteEntries } from './lib/pages'
@@ -221,12 +220,11 @@ export default function App() {
           <Routes>
             <Route path="/" element={<DashboardPage />} />
             <Route path="/fleet" element={<FleetPage />} />
-            <Route path="/running" element={<RunningPage />} />
+            <Route path="/live" element={<LivePage />} />
             <Route path="/history" element={<HistoryPage />} />
             <Route path="/missions" element={<MissionsPage />} />
             <Route path="/talk" element={<TalkPage />} />
             <Route path="/failed" element={<FailedTasksPage />} />
-            <Route path="/flow" element={<LivePage />} />
             <Route path="/chronicles" element={<BriefingsPage />} />
             <Route path="/chains" element={<ChainsPage />} />
             <Route path="/triggers/:namespace/:name" element={<TriggerDetailPage />} />

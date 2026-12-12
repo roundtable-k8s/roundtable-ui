@@ -64,7 +64,7 @@ describe('HistoryPage', () => {
     renderPage()
     expect(await screen.findByText('t1')).toBeTruthy()
     expect(screen.getByRole('link', { name: 'nightly' }).getAttribute('href')).toBe('/chains?chain=nightly')
-    expect(screen.getByRole('link', { name: 't1' }).getAttribute('href')).toBe('/running?task=t1')
+    expect(screen.getByRole('link', { name: 't1' }).getAttribute('href')).toBe('/live?task=t1')
     expect(screen.getByText('<b>hi</b>')).toBeTruthy()
     expect(new URL(urls[0], 'http://x').searchParams.get('limit')).toBe('50')
   })

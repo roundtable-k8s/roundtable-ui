@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
-import { LivePage } from './Live'
+import { MessageFlowPage } from './MessageFlow'
 import type { NatsEvent } from '../hooks/useWebSocket'
 
 const events: NatsEvent[] = [
@@ -15,9 +15,9 @@ vi.mock('../components/FleetGraph', () => ({ FleetGraph: () => <div data-testid=
 vi.mock('../components/KnightDetailDrawer', () => ({ KnightDetailDrawer: () => null }))
 vi.mock('../components/TaskActivityPanel', () => ({ TaskActivityPanel: () => null }))
 
-describe('LivePage table filter', () => {
+describe('MessageFlowPage table filter', () => {
   it('shows only the selected table and untagged events', () => {
-    render(<MemoryRouter initialEntries={['/live?table=a']}><LivePage /></MemoryRouter>)
+    render(<MemoryRouter initialEntries={['/live?table=a']}><MessageFlowPage /></MemoryRouter>)
     expect(screen.getByText('task in a')).toBeInTheDocument()
     expect(screen.getByText('task untagged')).toBeInTheDocument()
     expect(screen.queryByText('task in b')).toBeNull()
@@ -25,7 +25,7 @@ describe('LivePage table filter', () => {
   })
 
   it('shows every event with no table selected', () => {
-    render(<MemoryRouter initialEntries={['/live']}><LivePage /></MemoryRouter>)
+    render(<MemoryRouter initialEntries={['/live']}><MessageFlowPage /></MemoryRouter>)
     expect(screen.getByText('(3 events)')).toBeInTheDocument()
   })
 })

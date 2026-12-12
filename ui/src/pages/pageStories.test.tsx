@@ -20,6 +20,7 @@ import * as Talk from './Talk.stories'
 import * as Sessions from './Sessions.stories'
 import * as Chat from './Chat.stories'
 import * as Live from './Live.stories'
+import * as MessageFlow from './MessageFlow.stories'
 
 // React Flow (the Live page) measures nodes with ResizeObserver, which jsdom lacks
 globalThis.ResizeObserver ??= class {
@@ -54,6 +55,7 @@ const pages: [string, Mod, string | RegExp][] = [
   ['Chat', Chat as Mod, 'lancelot'],
   ['Talk', Talk as Mod, 'lancelot'],
   ['Live', Live as Mod, /lancelot/],
+  ['MessageFlow', MessageFlow as Mod, /lancelot/],
 ]
 
 describe.each(pages)('Pages/%s stories', (_name, mod, text) => {

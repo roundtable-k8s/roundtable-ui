@@ -11,6 +11,8 @@ export const REDIRECTS: Record<string, string> = {
   '/quests': '/talk?tab=dispatch',
   '/roundtables': '/missions?tab=tables',
   '/queues': '/fleet?tab=queues',
+  '/running': '/live',
+  '/flow': '/live?tab=flow',
 }
 
 /** Target URL for a moved route, or null when `pathname` has not moved. `to` may carry its own query (e.g. `?tab=`); the old query is appended to it. */

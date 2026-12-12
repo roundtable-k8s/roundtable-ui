@@ -25,7 +25,7 @@ describe('KnightRecentWork', () => {
     )
     view()
     const task = await screen.findByRole('link', { name: 't-1' })
-    expect(task).toHaveAttribute('href', '/running?task=t-1')
+    expect(task).toHaveAttribute('href', '/live?task=t-1')
     expect(screen.getByText('$0.0023')).toBeInTheDocument()
     expect(screen.getByText('4.5s')).toBeInTheDocument()
     expect(await screen.findByRole('link', { name: 'nightly' })).toHaveAttribute('href', '/schedules/ns/nightly')

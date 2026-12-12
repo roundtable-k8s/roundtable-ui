@@ -2,11 +2,11 @@ import { describe, it, expect, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
-import { LivePage } from './Live'
+import { MessageFlowPage } from './MessageFlow'
 import type { Knight } from '../hooks/useFleet'
 
 let knights: Knight[] = []
-vi.mock('../hooks/useWebSocket', () => ({ useWebSocket: () => ({ events: [], connected: true }) }))
+vi.mock('../hooks/useWebSocket', () => ({ useWebSocket: () => ({ events: [], connected: true, subscribeTopic: () => () => {} }) }))
 vi.mock('../hooks/useFleet', () => ({ useFleet: () => ({ knights, error: null }) }))
 vi.mock('../components/FleetGraph', () => ({
   FleetGraph: ({ onKnightClick }: { onKnightClick: (n: string) => void }) => (
@@ -27,20 +27,20 @@ const real: Knight = {
 describe('Live detail drawer', () => {
   it('swaps the offline placeholder for the real knight once the fleet loads', async () => {
     knights = []
-    const { rerender } = render(<MemoryRouter><LivePage /></MemoryRouter>)
+    const { rerender } = render(<MemoryRouter><MessageFlowPage /></MemoryRouter>)
     await userEvent.click(screen.getByText('open galahad'))
     expect(screen.getByTestId('drawer')).toHaveTextContent('offline:0')
     knights = [real]
-    rerender(<MemoryRouter><LivePage /></MemoryRouter>)
+    rerender(<MemoryRouter><MessageFlowPage /></MemoryRouter>)
     expect(screen.getByTestId('drawer')).toHaveTextContent('online:3')
   })
 
   it('follows a changed restart count on the next poll', async () => {
     knights = [real]
-    const { rerender } = render(<MemoryRouter><LivePage /></MemoryRouter>)
+    const { rerender } = render(<MemoryRouter><MessageFlowPage /></MemoryRouter>)
     await userEvent.click(screen.getByText('open galahad'))
     knights = [{ ...real, restarts: 9 }]
-    rerender(<MemoryRouter><LivePage /></MemoryRouter>)
+    rerender(<MemoryRouter><MessageFlowPage /></MemoryRouter>)
     expect(screen.getByTestId('drawer')).toHaveTextContent('online:9')
   })
 })

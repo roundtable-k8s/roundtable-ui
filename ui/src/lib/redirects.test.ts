@@ -40,6 +40,14 @@ describe('REDIRECTS', () => {
   it('sends /chat and /quests to the Talk tabs with their parameters', () => {
     expect(redirectTarget('/chat', '?knight=a&ns=b&run=c&table=t')).toBe('/talk?tab=chat&knight=a&ns=b&run=c&table=t')
     expect(redirectTarget('/quests', '?table=t')).toBe('/talk?tab=dispatch&table=t')
-    expect(Object.keys(REDIRECTS).sort()).toEqual(['/chat', '/costs', '/overnight', '/quests', '/queues', '/roundtables', '/runs', '/triggers'])
+    expect(Object.keys(REDIRECTS).sort()).toEqual(['/chat', '/costs', '/flow', '/overnight', '/quests', '/queues', '/roundtables', '/running', '/runs', '/triggers'])
+  })
+})
+
+describe('live routes', () => {
+  it('sends /running and /flow to /live keeping the query', () => {
+    expect(redirectTarget('/running', '?task=t1&table=a')).toBe('/live?task=t1&table=a')
+    expect(redirectTarget('/flow', '?table=a')).toBe('/live?tab=flow&table=a')
+    expect(redirectTarget('/flow', '')).toBe('/live?tab=flow')
   })
 })

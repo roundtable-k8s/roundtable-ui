@@ -79,6 +79,7 @@ function RunningExtra({ task, now }: { task: RunningTask; now: number }) {
 }
 
 const RUNNING_DEFAULTS = { knight: '', chain: '', status: '', task: '' }
+export const RUNNING_PARAMS = Object.keys(RUNNING_DEFAULTS)
 const RUNNING_ALLOWED = { status: ['running', 'stale', 'lost'] }
 
 export function RunningPage() {

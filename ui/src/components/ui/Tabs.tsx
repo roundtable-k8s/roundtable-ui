@@ -6,9 +6,10 @@ export interface TabDef { id: string; label: string }
 /**
  * Tab strip that keeps the selected tab in the `?tab=` URL parameter (other
  * parameters stay). Roving tabindex, ArrowLeft/Right/Home/End move and select.
+ * `clear` names parameters dropped when the tab changes (a tab's own filters).
  * `children(selectedId)` renders the panel. The first tab is the default.
  */
-export function Tabs({ tabs, children, label }: { tabs: TabDef[]; children: (selected: string) => ReactNode; label?: string }) {
+export function Tabs({ tabs, children, label, clear }: { tabs: TabDef[]; children: (selected: string) => ReactNode; label?: string; clear?: readonly string[] }) {
   const [params, setParams] = useSearchParams()
   const base = useId()
   const refs = useRef<(HTMLButtonElement | null)[]>([])
@@ -19,6 +20,7 @@ export function Tabs({ tabs, children, label }: { tabs: TabDef[]; children: (sel
   const select = (id: string, focus = false) => {
     const next = new URLSearchParams(params)
     next.set('tab', id)
+    for (const k of clear ?? []) next.delete(k)
     setParams(next, { replace: true })
     if (focus) refs.current[tabs.findIndex(t => t.id === id)]?.focus()
   }

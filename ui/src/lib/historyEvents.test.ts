@@ -47,7 +47,7 @@ describe('rows', () => {
   it('links to existing detail views', () => {
     expect(eventHref(ev({ kind: 'run', id: 'ns/r', chain: 'a b' }))).toBe('/chains?chain=a%20b')
     expect(eventHref(ev({ kind: 'run', id: 'ns/r' }))).toBeNull()
-    expect(eventHref(ev({ kind: 'task', id: 'x/y' }))).toBe('/running?task=x%2Fy')
+    expect(eventHref(ev({ kind: 'task', id: 'x/y' }))).toBe('/live?task=x%2Fy')
     expect(eventHref(ev({ kind: 'dead-letter' }))).toBe('/failed')
   })
   it('summarises from the record', () => {

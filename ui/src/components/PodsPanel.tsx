@@ -71,7 +71,7 @@ export function PodsPanel({ knight }: { knight: Knight }) {
                   </td>
                   <td className="px-2 py-1 space-y-1">
                     <Link className="block text-roundtable-gold hover:underline" to={`/sessions?knight=${name}&pod=${encodeURIComponent(p.name)}`}>Session</Link>
-                    <Link className="block text-roundtable-gold hover:underline" to={`/running?knight=${name}`}>Tasks</Link>
+                    <Link className="block text-roundtable-gold hover:underline" to={`/live?knight=${name}`}>Tasks</Link>
                   </td>
                 </tr>
               ))}

@@ -132,7 +132,7 @@ export function eventHref(e: HistoryEvent): string | null {
     case 'run':
       return e.chain ? `/chains?chain=${encodeURIComponent(e.chain)}` : null
     case 'task':
-      return e.id ? `/running?task=${encodeURIComponent(e.id)}` : null
+      return e.id ? `/live?task=${encodeURIComponent(e.id)}` : null
     case 'dead-letter':
       return '/failed'
   }

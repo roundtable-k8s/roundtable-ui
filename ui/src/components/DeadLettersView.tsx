@@ -188,7 +188,7 @@ export function DeadLettersView({ entries, loading, error, onRetry, onLoadDetail
     const chain = isChainOwned(e)
     const done = retried[key]
     if (done) {
-      return <Link className="text-roundtable-gold hover:underline text-sm" to={`/running?task=${encodeURIComponent(done.taskId)}`}>Retried as {done.taskId}</Link>
+      return <Link className="text-roundtable-gold hover:underline text-sm" to={`/live?task=${encodeURIComponent(done.taskId)}`}>Retried as {done.taskId}</Link>
     }
     if (e.state !== 'open') return null
     return (
@@ -304,7 +304,7 @@ export function DeadLettersView({ entries, loading, error, onRetry, onLoadDetail
               <dt className="text-gray-400">State</dt><dd>{selected.state}</dd>
               <dt className="text-gray-400">Attempt</dt><dd>{selected.attempt}</dd>
               {selected.chainName && <><dt className="text-gray-400">Chain</dt><dd>{selected.chainName}{selected.stepName ? ` / ${selected.stepName}` : ''}</dd></>}
-              {selected.retriedAs && <><dt className="text-gray-400">Retried as</dt><dd><Link className="text-roundtable-gold hover:underline" to={`/running?task=${encodeURIComponent(selected.retriedAs)}`}>{selected.retriedAs}</Link></dd></>}
+              {selected.retriedAs && <><dt className="text-gray-400">Retried as</dt><dd><Link className="text-roundtable-gold hover:underline" to={`/live?task=${encodeURIComponent(selected.retriedAs)}`}>{selected.retriedAs}</Link></dd></>}
             </dl>
             {earlier.length > 0 && (
               <div data-testid="earlier-attempts">

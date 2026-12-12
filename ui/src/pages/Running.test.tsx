@@ -84,7 +84,7 @@ describe('RunningPage', () => {
   })
 
   it('applies filters from the URL', () => {
-    renderPage('/running?status=stale')
+    renderPage('/live?status=stale')
     const rows = screen.getAllByRole('row').slice(1)
     expect(rows).toHaveLength(1)
     expect(within(rows[0]).getByText('lancelot')).toBeInTheDocument()
@@ -103,11 +103,11 @@ describe('RunningPage', () => {
   })
 
   it('keeps the panel open after the task leaves the running list', () => {
-    const { rerender } = renderPage('/running?task=task-run-1')
+    const { rerender } = renderPage('/live?task=task-run-1')
     expect(screen.getByRole('dialog', { name: 'Task activity task-run-1' })).toBeInTheDocument()
     state = { ...state, tasks: new Map() }
     rerender(
-      <MemoryRouter initialEntries={['/running?task=task-run-1']}>
+      <MemoryRouter initialEntries={['/live?task=task-run-1']}>
         <RunningPage />
       </MemoryRouter>,
     )
@@ -117,7 +117,7 @@ describe('RunningPage', () => {
   })
 
   it('shows the lost reason in the panel', () => {
-    renderPage('/running?task=task-lost-1')
+    renderPage('/live?task=task-lost-1')
     expect(screen.getByText('Pod gone')).toBeInTheDocument()
   })
 

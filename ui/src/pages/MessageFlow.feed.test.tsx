@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
-import { LivePage } from './Live'
+import { MessageFlowPage } from './MessageFlow'
 import type { NatsEvent } from '../hooks/useWebSocket'
 
 const ev = (n: number, data: unknown = { task: `task ${n}` }): NatsEvent => ({
@@ -16,13 +16,13 @@ vi.mock('../components/FleetGraph', () => ({ FleetGraph: () => <div data-testid=
 vi.mock('../components/KnightDetailDrawer', () => ({ KnightDetailDrawer: () => null }))
 vi.mock('../components/TaskActivityPanel', () => ({ TaskActivityPanel: () => null }))
 
-const ui = () => <MemoryRouter><LivePage /></MemoryRouter>
+const ui = () => <MemoryRouter><MessageFlowPage /></MemoryRouter>
 
 beforeEach(() => {
   ws.events = []; ws.connected = true; ws.error = null; ws.historyError = null
 })
 
-describe('LivePage feed', () => {
+describe('MessageFlowPage feed', () => {
   it('keeps the opened message open when new events are prepended', async () => {
     ws.events = [ev(3), ev(2), ev(1)]
     const { rerender } = render(ui())

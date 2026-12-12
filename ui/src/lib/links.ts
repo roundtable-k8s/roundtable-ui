@@ -5,5 +5,5 @@ export function chainHref(chainName: string): string {
 
 /** Deep link to a task's live activity on the Running page. */
 export function runningHref(taskId: string): string {
-  return `/running?task=${encodeURIComponent(taskId)}`
+  return `/live?task=${encodeURIComponent(taskId)}`
 }
