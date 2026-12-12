@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { X, Activity, MessageSquare, Clock, RefreshCw, Terminal, ChevronDown, Cpu, AlertTriangle } from 'lucide-react'
+import { X, Activity, TreePine, MessageSquare, Clock, RefreshCw, Terminal, ChevronDown, Cpu, AlertTriangle } from 'lucide-react'
 import { getKnightConfig } from '../lib/knights'
 import { useKnightSession } from '../hooks/useKnightSession'
 import { PodsPanel } from './PodsPanel'
@@ -176,6 +176,13 @@ export function KnightDetailDrawer({ knight, onClose, card }: Props) {
           {knightDetail?.generatedSkills && knightDetail.generatedSkills.length > 0 && <GeneratedSkillsSection generatedSkills={knightDetail.generatedSkills} />}
 
           {stats?.session && <SessionStatsSection session={stats.session} />}
+
+          <Link
+            to={`/sessions?knight=${encodeURIComponent(knight.name)}`}
+            className="inline-flex items-center gap-1 text-sm text-roundtable-gold hover:underline"
+          >
+            <TreePine className="w-4 h-4" /> Sessions
+          </Link>
 
           {stats?.runtime && <RuntimeSection runtime={stats.runtime} />}
 

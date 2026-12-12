@@ -193,6 +193,7 @@ export default function App() {
         </div>
 
         <div className="p-4 border-t border-roundtable-steel">
+          <Link to={withTable('/architecture', table)} className="block mb-2 text-xs text-gray-400 hover:text-roundtable-gold text-center">Architecture</Link>
           <p className="text-xs text-gray-400 text-center">
             ⚔️ Round Table
           </p>

@@ -61,7 +61,7 @@ Read-only fleet view for each round table:
 - **Policies** — cost budget, max concurrent plan tasks and max missions, as configured (enforced by the operator)
 
 ### 📥 Queues
-Work that is waiting, per knight (`/queues`):
+Work that is waiting, per knight (the Queues tab of Fleet, `/fleet?tab=queues`; the old `/queues` redirects there):
 - **Queues table** — pending, ack-pending, redelivered, oldest wait, free slots and replicas (current/max) from each knight's JetStream consumer (`GET /api/queues`)
 - **Scaling sparkline** — the last hour of pending tasks and replicas on a shared time axis, with KEDA/HPA scale events marked ▲/▼ (`GET /api/queues/history`)
 - **Warning badges** — oldest wait over 5 minutes, or tasks pending with no free slots while replicas are at max
@@ -99,6 +99,7 @@ Declarative pipeline execution with DAG visualization:
 - **Dependency tracking** — dependsOn relationships visualized
 
 ### 🌲 Sessions
+Not in the sidebar; open it from the command palette (`Ctrl K`), the Sessions link in a knight's drawer or on Fleet's header (`/sessions`).
 Knight session introspection and debugging:
 - **Session statistics** — active sessions, total tasks, memory usage
 - **Recent tasks** — last N tasks executed with timing
@@ -108,6 +109,7 @@ Knight session introspection and debugging:
 - **Real-time updates** — live session data via NATS introspection API
 
 ### 🏛️ Architecture
+Not in the sidebar; open it from the command palette, the Round Tables tab of Missions or the link in the sidebar footer (`/architecture`).
 Live system topology visualization:
 - **Component graph** — visual representation of Round Table architecture
 - **Node types** — Knights, Round Tables, NATS, Kubernetes, Missions, Chains

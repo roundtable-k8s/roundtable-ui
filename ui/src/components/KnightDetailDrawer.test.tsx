@@ -36,6 +36,11 @@ describe('KnightDetailDrawer', () => {
     expect(drawer.className).toContain('max-w-[520px]')
   })
 
+  it('links to the knight\'s sessions', () => {
+    render(<MemoryRouter><KnightDetailDrawer knight={k('galahad')} onClose={() => {}} /></MemoryRouter>)
+    expect(screen.getByRole('link', { name: /Sessions/ }).getAttribute('href')).toBe('/sessions?knight=galahad')
+  })
+
   it('follows the live knight object without refetching', async () => {
     const { rerender } = render(<MemoryRouter><KnightDetailDrawer knight={k('galahad', { restarts: 1 })} onClose={() => {}} /></MemoryRouter>)
     expect(screen.getByText('1 restarts')).toBeInTheDocument()

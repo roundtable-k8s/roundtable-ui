@@ -72,6 +72,13 @@ describe('Fleet stat cards', () => {
   })
 })
 
+describe('Fleet header', () => {
+  it('links to Sessions', () => {
+    render(<MemoryRouter><FleetPage /></MemoryRouter>)
+    expect(screen.getByRole('link', { name: /Sessions/ }).getAttribute('href')).toBe('/sessions')
+  })
+})
+
 describe('Fleet skill filter', () => {
   it('filters knights by skill tag', async () => {
     const user = userEvent.setup()
