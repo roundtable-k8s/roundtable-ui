@@ -4,7 +4,7 @@
 //   MUTATION_BREAK=60 npm run test:mutation:changed   exit 1 when the score is below 60
 // BASE_REF overrides the branch to diff against (default: origin/main, then main).
 import { execFileSync, spawnSync } from 'node:child_process'
-import { readFileSync, existsSync } from 'node:fs'
+import { readFileSync, existsSync, rmSync } from 'node:fs'
 import { dirname, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -12,6 +12,10 @@ const uiDir = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const REPORT = resolve(uiDir, 'reports/mutation/mutation.json')
 // Report only until the epic's test issues (#787) are merged and a baseline can be measured.
 const BREAK = process.env.MUTATION_BREAK ? Number(process.env.MUTATION_BREAK) : null
+if (BREAK !== null && !Number.isFinite(BREAK)) {
+  console.error(`MUTATION_BREAK must be a number, got "${process.env.MUTATION_BREAK}".`)
+  process.exit(2)
+}
 
 const git = (...args) => execFileSync('git', args, { cwd: uiDir, encoding: 'utf8' }).trim()
 
@@ -91,8 +95,14 @@ function main() {
   const files = changedFiles()
   if (!files.length) { console.log('No changed source files under src/{pages,components,hooks,lib}; nothing to mutate.'); return 0 }
   console.log(`Mutating ${files.length} changed file(s):\n  ${files.join('\n  ')}\n`)
-  const res = spawnSync('npx', ['stryker', 'run', '--mutate', files.join(','), ...process.argv.slice(2)], { cwd: uiDir, stdio: 'inherit' })
-  if (res.status !== 0 && !existsSync(REPORT)) return res.status ?? 1
+  // A report left by an earlier run (changed-files or full) must never be shown as this run's result.
+  rmSync(REPORT, { force: true })
+  const res = spawnSync(
+    'npx',
+    ['stryker', 'run', '--mutate', files.join(','), '--incrementalFile', 'reports/mutation/stryker-incremental-changed.json', ...process.argv.slice(2)],
+    { cwd: uiDir, stdio: 'inherit' },
+  )
+  if (res.status !== 0 || !existsSync(REPORT)) { console.error('Stryker failed; no mutation report.'); return res.status || 1 }
   const report = JSON.parse(readFileSync(REPORT, 'utf8'))
   printTable(report)
   const s = score(report)

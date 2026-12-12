@@ -5,5 +5,5 @@ api/roundtable-ui
 *.exe
 .env
 .DS_Store
-reports/
-.stryker-tmp/
+ui/reports/
+ui/.stryker-tmp/

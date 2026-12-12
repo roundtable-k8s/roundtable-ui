@@ -8,7 +8,7 @@ export default mergeConfig(
   base,
   defineConfig({
     test: {
-      coverage: { enabled: false, thresholds: {} },
+      coverage: { enabled: false },
       exclude: ['**/node_modules/**', '**/stories.smoke*.test.{ts,tsx}', 'src/test/storyCoverage.test.ts', 'src/test/storyRules.test.tsx'],
     },
   }),
