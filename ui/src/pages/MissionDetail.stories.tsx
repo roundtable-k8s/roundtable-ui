@@ -32,6 +32,7 @@ export const FailedAssemblyTimeout: Story = pageStory({
   state: 'loaded', path: '/missions/:name', url: '/missions/nightly-audit',
   routes: {
     '/api/missions/nightly-audit': () => ({ json: failedMission }),
+    '/api/missions/nightly-audit/results': { status: 404, body: '{"error":"no results stored"}' },
     '/api/fleet': () => ({ json: [...pageKnights, { ...pageKnights[0], name: 'audit-scout', status: 'scaled-to-zero', ready: false, suspend: false, pods: [] }] }),
   },
   expect: ['The mission gave up because knight audit-scout was not ready in time.', 'Asleep', 'no cost yet / $5.00'],

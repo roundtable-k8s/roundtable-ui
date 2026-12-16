@@ -104,7 +104,7 @@ export function MissionCard({ mission, onClick, showTable, href, onDeleted }: Mi
             <Users className="w-3 h-3 text-gray-400" />
             <span className="text-xs text-gray-400">Knights</span>
           </div>
-          <div className="flex gap-1" aria-label="mission knights">
+          <div className="flex gap-1" role="group" aria-label="mission knights">
             {knights.slice(0, 3).map((knight) => {
               const config = getKnightConfig(knight)
               return (
