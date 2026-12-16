@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { Users, Link2, CheckCircle, XCircle, Zap, Hash } from 'lucide-react'
+import { Users, Link2, CheckCircle, XCircle, Zap, Hash, Moon } from 'lucide-react'
 import { usePolledFetch } from '../hooks/usePolledFetch'
 import type { ChainStatus, KnightStatus } from '../hooks/useMissions'
 import { getKnightConfig } from '../lib/knights'
@@ -20,11 +20,15 @@ export function MissionResults({ name }: { name: string }) {
   return <MissionResultsView data={data} />
 }
 
-export function KnightStatusList({ statuses }: { statuses: KnightStatus[] }) {
+/** Knight statuses; `asleep` names the knights scaled to zero, shown "Asleep" rather than "Not Ready" (#851). */
+export function KnightStatusList({ statuses, asleep }: { statuses: KnightStatus[]; asleep?: (name: string) => boolean }) {
   return (
     <div className="space-y-2">
       {statuses.map((knight) => {
         const config = getKnightConfig(knight.name)
+        const sleeping = !knight.ready && !!asleep?.(knight.name)
+        const label = knight.ready ? 'Ready' : sleeping ? 'Asleep' : 'Not Ready'
+        const labelCls = knight.ready ? 'text-green-400' : sleeping ? 'text-gray-400' : 'text-red-400'
         return (
           <div key={knight.name} className="bg-roundtable-navy/50 rounded-lg p-2 flex items-center justify-between">
             <div className="flex items-center gap-2">
@@ -43,12 +47,12 @@ export function KnightStatusList({ statuses }: { statuses: KnightStatus[] }) {
                   <div className="flex items-center gap-1">
                     {knight.ready ? (
                       <CheckCircle className="w-3 h-3 text-green-400" />
+                    ) : sleeping ? (
+                      <Moon className="w-3 h-3 text-gray-400" />
                     ) : (
                       <XCircle className="w-3 h-3 text-red-400" />
                     )}
-                    <span className={`text-xs ${knight.ready ? 'text-green-400' : 'text-red-400'}`}>
-                      {knight.ready ? 'Ready' : 'Not Ready'}
-                    </span>
+                    <span className={`text-xs ${labelCls}`}>{label}</span>
                   </div>
                   <div className="flex items-center gap-1 text-xs text-gray-400">
                     <Hash className="w-3 h-3" />

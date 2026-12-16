@@ -15,6 +15,9 @@ export function parseUSD(s: string | null | undefined): number | null {
   return Number.isFinite(v) ? v : null
 }
 
+/** Shown for a mission without cost data yet, in its total and its budget line alike (#851). */
+export const NO_COST_YET = 'no cost yet'
+
 /** "$0.75", or "—" without cost data. */
 export function costText(s: string | null | undefined): string {
   const v = parseUSD(s)

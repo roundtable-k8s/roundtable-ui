@@ -6,8 +6,10 @@ import { costText, NOTIONAL_HINT, notionalShare } from '../lib/cost'
  * without cost data. Pass `notional` for a single step, `notionalUSD` for a
  * total.
  */
-export function CostTag({ costUSD, notional, notionalUSD, className = '' }: {
+export function CostTag({ costUSD, notional, notionalUSD, emptyText, className = '' }: {
   costUSD?: string | null
+  /** Shown instead of "—" when there is no cost data. */
+  emptyText?: string
   notional?: boolean
   notionalUSD?: string | null
   className?: string
@@ -16,7 +18,7 @@ export function CostTag({ costUSD, notional, notionalUSD, className = '' }: {
   const share = text === '—' ? 'none' : notional ? 'all' : notionalShare(costUSD, notionalUSD)
   return (
     <span className={`inline-flex items-center gap-1 ${className}`} title={share === 'none' ? undefined : NOTIONAL_HINT}>
-      <span className={share === 'all' ? 'italic' : undefined}>{text}</span>
+      <span className={share === 'all' ? 'italic' : undefined}>{text === '—' && emptyText ? emptyText : text}</span>
       {share === 'all' && (
         <span className="text-[10px] uppercase tracking-wide px-1 rounded border border-sky-500/30 bg-sky-500/10 text-sky-300">notional</span>
       )}

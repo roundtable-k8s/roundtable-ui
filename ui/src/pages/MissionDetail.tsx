@@ -8,9 +8,12 @@ import { PlanningResultViewer } from '../components/PlanningResultViewer'
 import { TraceLink } from '../components/TraceLink'
 import { CostTag } from '../components/CostTag'
 import { PageHeader, RefreshButton, ErrorBanner, Spinner, EmptyState, TableBadge, PhaseBadge } from '../components/ui'
-import { getKnightConfig } from '../lib/knights'
+import { getKnightConfig, isAsleep } from '../lib/knights'
+import { explainCondition } from '../lib/missionFailure'
+import { usePolledFetch } from '../hooks/usePolledFetch'
+import type { Knight } from '../hooks/useFleet'
 import { formatCost, formatDateTime } from '../lib/format'
-import { tokensText } from '../lib/cost'
+import { tokensText, parseUSD, NO_COST_YET } from '../lib/cost'
 import { chainHref } from '../lib/links'
 
 const sectionCls = 'mb-4 rounded-xl border border-roundtable-steel bg-roundtable-slate p-4'
@@ -39,10 +42,19 @@ function MissionBody({ m }: { m: Mission }) {
   const chains = m.chains ?? []
   const knightStatuses = m.knightStatuses ?? []
   const knightCosts = m.costBreakdown ?? []
-  // Why: only conditions that are not True explain a stuck or failed mission
-  const why = (m.conditions ?? []).filter(c => c.status !== 'True')
+  const notReady = knightStatuses.filter(k => !k.ready).map(k => k.name)
+  // Why: conditions that are not True explain a stuck mission; the operator
+  // marks a finished mission Complete=True with the failure as its reason, so
+  // a condition with a plain explanation is shown too.
+  const why = (m.conditions ?? [])
+    .map(c => ({ c, plain: explainCondition(c, notReady) }))
+    .filter(({ c, plain }) => c.status !== 'True' || plain !== null)
+  // A knight scaled to zero is asleep, not broken: look it up in the fleet
+  // only when some mission knight is not ready.
+  const { data: fleet } = usePolledFetch<Knight[]>(notReady.length > 0 ? '/api/fleet' : null, 0, [])
+  const asleep = (name: string) => Array.isArray(fleet) && fleet.some(k => k.name === name && isAsleep(k))
   const budget = parseFloat(m.costBudgetUSD) || 0
-  const cost = parseFloat(m.totalCost) || 0
+  const cost = parseUSD(m.totalCost)
   const finished = m.phase === 'Succeeded' || m.phase === 'Failed' || m.phase === 'Expired' ||
     (m.phase === 'CleaningUp' && !!m.completedAt)
 
@@ -77,8 +89,9 @@ function MissionBody({ m }: { m: Mission }) {
       {why.length > 0 && (
         <Section title="Why">
           <ul className="space-y-2 text-sm">
-            {why.map(c => (
+            {why.map(({ c, plain }) => (
               <li key={c.type} className="break-words rounded-lg border border-amber-500/30 bg-amber-500/10 p-2">
+                {plain && <p className="mb-1 text-white">{plain}</p>}
                 <span className="font-medium text-amber-300">{c.type}</span>
                 {c.reason && <span className="text-gray-300"> · {c.reason}</span>}
                 {c.message && <p className="text-gray-400">{c.message}</p>}
@@ -95,7 +108,7 @@ function MissionBody({ m }: { m: Mission }) {
       )}
 
       <Section title="Knights">
-        {knightStatuses.length > 0 ? <KnightStatusList statuses={knightStatuses} />
+        {knightStatuses.length > 0 ? <KnightStatusList statuses={knightStatuses} asleep={asleep} />
           : knights.length > 0 ? (
             <ul className="flex flex-wrap gap-2 text-sm text-white">
               {knights.map(k => <li key={k} className="rounded bg-roundtable-navy/50 px-2 py-1">{getKnightConfig(k).emoji} {k}</li>)}
@@ -113,8 +126,8 @@ function MissionBody({ m }: { m: Mission }) {
 
       <Section title="Cost">
         <dl className="grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-3">
-          <div><dt className="text-gray-400">Total</dt><dd><CostTag costUSD={m.totalCost} notionalUSD={m.notionalCostUSD} className="text-white" /></dd></div>
-          <div><dt className="text-gray-400">Budget</dt><dd className="text-white">{budget > 0 ? `${formatCost(cost)} / ${formatCost(budget)}` : 'none'}</dd></div>
+          <div><dt className="text-gray-400">Total</dt><dd><CostTag costUSD={m.totalCost} notionalUSD={m.notionalCostUSD} emptyText={NO_COST_YET} className="text-white" /></dd></div>
+          <div><dt className="text-gray-400">Budget</dt><dd className="text-white">{budget > 0 ? `${cost === null ? NO_COST_YET : formatCost(cost)} / ${formatCost(budget)}` : 'none'}</dd></div>
           <div><dt className="text-gray-400">Tokens</dt><dd className="text-white">{tokensText(m.tokens)}</dd></div>
         </dl>
         {knightCosts.length > 0 && (

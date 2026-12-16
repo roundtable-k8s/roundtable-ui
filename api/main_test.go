@@ -12,6 +12,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"syscall"
 	"testing"
@@ -2376,5 +2377,38 @@ func TestWSShutdownSendsGoingAway(t *testing.T) {
 		}
 	case <-time.After(2 * time.Second):
 		t.Fatal("no close frame received")
+	}
+}
+
+// #851: a planned mission keeps its knights in spec.generatedKnights; the
+// knights list carries them too, each name once.
+func TestParseMissionResource_GeneratedKnights(t *testing.T) {
+	obj := map[string]interface{}{
+		"metadata": map[string]interface{}{"name": "planned"},
+		"spec": map[string]interface{}{
+			"knights": []interface{}{
+				map[string]interface{}{"name": "galahad"},
+			},
+			"generatedKnights": []interface{}{
+				map[string]interface{}{"name": "galahad"},
+				map[string]interface{}{"name": "planned-scout"},
+				map[string]interface{}{"name": "planned-scout"},
+				map[string]interface{}{"name": ""},
+			},
+		},
+	}
+	got := parseMissionResource(obj).Knights
+	want := []string{"galahad", "planned-scout"}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("knights = %v, want %v", got, want)
+	}
+
+	onlyGenerated := map[string]interface{}{
+		"spec": map[string]interface{}{
+			"generatedKnights": []interface{}{map[string]interface{}{"name": "planned-scout"}},
+		},
+	}
+	if got := parseMissionResource(onlyGenerated).Knights; !reflect.DeepEqual(got, []string{"planned-scout"}) {
+		t.Fatalf("knights = %v, want [planned-scout]", got)
 	}
 }
