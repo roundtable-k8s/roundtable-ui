@@ -59,7 +59,7 @@ describe('MissionCard cost', () => {
   it('renders without cost data', () => {
     render(<MissionCard mission={mission({ totalCost: '' })} />)
     const total = screen.getByLabelText('mission cost')
-    expect(total).toHaveTextContent('Cost—')
+    expect(total).toHaveTextContent('Costno cost yet')
     expect(total).toHaveTextContent('Tokens—')
   })
 })
@@ -164,5 +164,21 @@ describe('MissionCard budget colour', () => {
   it('shows the spend against the budget', () => {
     render(<MissionCard mission={mission({ costBudgetUSD: '10', totalCost: '2.5' })} />)
     expect(screen.getByText(/ \/ /)).toHaveTextContent('$2.50 / $10.00')
+  })
+
+  it('shows the same "no cost yet" in the total and the budget line without cost data (#851)', () => {
+    render(<MissionCard mission={mission({ costBudgetUSD: '10', totalCost: '' })} />)
+    expect(screen.getByText(/ \/ /)).toHaveTextContent('no cost yet / $10.00')
+    expect(screen.getByLabelText('mission cost')).toHaveTextContent('no cost yet')
+    expect(screen.queryByText(/\$0\.0000/)).not.toBeInTheDocument()
+  })
+})
+
+describe('MissionCard knights (#851)', () => {
+  it('names the knights of a planned mission', () => {
+    render(<MissionCard mission={mission({ phase: 'Active', metaMission: true, knights: ['planned-scout', 'galahad'] })} />)
+    const row = screen.getByLabelText('mission knights')
+    expect(within(row).getByRole('img', { name: 'planned-scout' })).toBeInTheDocument()
+    expect(within(row).getByRole('img', { name: 'galahad' })).toBeInTheDocument()
   })
 })

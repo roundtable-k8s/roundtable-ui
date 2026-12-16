@@ -9,7 +9,7 @@ import { formatRelativeTime, formatCost } from '../lib/format'
 import { Spinner, TableBadge, Button, PhaseBadge } from './ui'
 import { TraceLink } from './TraceLink'
 import { CostTag } from './CostTag'
-import { tokensText } from '../lib/cost'
+import { tokensText, parseUSD, NO_COST_YET } from '../lib/cost'
 import { DeleteMission } from './DeleteMission'
 
 interface MissionCardProps {
@@ -104,11 +104,11 @@ export function MissionCard({ mission, onClick, showTable, href, onDeleted }: Mi
             <Users className="w-3 h-3 text-gray-400" />
             <span className="text-xs text-gray-400">Knights</span>
           </div>
-          <div className="flex gap-1">
+          <div className="flex gap-1" aria-label="mission knights">
             {knights.slice(0, 3).map((knight) => {
               const config = getKnightConfig(knight)
               return (
-                <span key={knight} className="text-sm" title={knight}>
+                <span key={knight} className="text-sm" title={knight} role="img" aria-label={knight}>
                   {config.emoji}
                 </span>
               )
@@ -147,7 +147,7 @@ export function MissionCard({ mission, onClick, showTable, href, onDeleted }: Mi
           <div className="flex items-center gap-1">
             <DollarSign className={`w-3 h-3 ${budgetColor}`} />
             <span className={budgetColor}>
-              {formatCost(cost)} / {formatCost(budget)}
+              {parseUSD(mission.totalCost) === null ? NO_COST_YET : formatCost(cost)} / {formatCost(budget)}
             </span>
           </div>
         )}
@@ -157,7 +157,7 @@ export function MissionCard({ mission, onClick, showTable, href, onDeleted }: Mi
         <div className="flex items-center gap-1 text-gray-400">
           <DollarSign className="w-3 h-3" />
           <span>Cost</span>
-          <CostTag costUSD={mission.totalCost} notionalUSD={mission.notionalCostUSD} className="text-gray-300" />
+          <CostTag costUSD={mission.totalCost} notionalUSD={mission.notionalCostUSD} emptyText={NO_COST_YET} className="text-gray-300" />
         </div>
         <div className="flex items-center gap-1 text-gray-400">
           <Hash className="w-3 h-3" />

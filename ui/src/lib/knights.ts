@@ -82,3 +82,11 @@ export function knightNameForDomain(domainOrName: string): string | null {
   const entry = Object.entries(KNIGHT_CONFIG).find(([, c]) => c.domain === domainOrName)
   return entry ? entry[0] : null
 }
+
+/**
+ * A knight parked at zero replicas by its autoscaler: idle, not broken (#851).
+ * The same rule KnightCard uses to show "Asleep" instead of "Not Ready".
+ */
+export function isAsleep(k: { status?: string; ready?: boolean; suspend?: boolean }, suspended = !!k.suspend): boolean {
+  return !suspended && k.status === 'scaled-to-zero' && !k.ready
+}

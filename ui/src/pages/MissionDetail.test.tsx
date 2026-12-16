@@ -166,4 +166,55 @@ describe('MissionDetailPage', () => {
     expect(order.indexOf('results')).toBeGreaterThan(order.indexOf('cost'))
     expect(mockApiGet).not.toHaveBeenCalledWith(expect.stringContaining('/results'), expect.anything())
   })
+
+  it('explains an assembly timeout in plain words, naming the knight, and keeps the reason (#851)', async () => {
+    mockApiGet.mockImplementation((url: string) => Promise.resolve(url === '/api/fleet' ? [] : mission({
+      phase: 'Failed',
+      knightStatuses: [{ name: 'patsy', ready: false, tasksCompleted: 0, ephemeral: false }],
+      conditions: [{ type: 'KnightsReady', status: 'False', reason: 'AssemblyTimeout', message: 'Knights not ready within 5m0s: [patsy]' }],
+    })))
+    renderPage()
+    const why = await screen.findByRole('region', { name: 'why' })
+    expect(why).toHaveTextContent('The mission gave up because knight patsy was not ready in time.')
+    expect(why).toHaveTextContent('AssemblyTimeout')
+    expect(why).toHaveTextContent('Knights not ready within 5m0s: [patsy]')
+  })
+
+  it('shows a failure the operator records as Complete=True with its plain sentence (#851)', async () => {
+    mockApiGet.mockResolvedValue(mission({
+      phase: 'Failed',
+      conditions: [
+        { type: 'Complete', status: 'True', reason: 'Timeout', message: 'Mission timeout exceeded' },
+        { type: 'Admitted', status: 'True', reason: 'Admitted' },
+      ],
+    }))
+    renderPage()
+    const why = await screen.findByRole('region', { name: 'why' })
+    expect(why).toHaveTextContent('The mission ran longer than its time limit and was stopped.')
+    expect(why).toHaveTextContent('Mission timeout exceeded')
+    expect(why).not.toHaveTextContent('Admitted')
+  })
+
+  it('shows a knight scaled to zero as Asleep, not Not Ready (#851)', async () => {
+    mockApiGet.mockImplementation((url: string) => Promise.resolve(url === '/api/fleet'
+      ? [{ name: 'patsy', status: 'scaled-to-zero', ready: false }, { name: 'kay', status: 'offline', ready: false }]
+      : mission({ knightStatuses: [
+        { name: 'patsy', ready: false, tasksCompleted: 0, ephemeral: false },
+        { name: 'kay', ready: false, tasksCompleted: 0, ephemeral: false },
+      ] })))
+    renderPage()
+    const knights = await screen.findByRole('region', { name: 'knights' })
+    expect(await within(knights).findByText('Asleep')).toBeInTheDocument()
+    expect(within(knights).getAllByText('Not Ready')).toHaveLength(1)
+    expect(mockApiGet).toHaveBeenCalledWith('/api/fleet', expect.anything())
+  })
+
+  it('says "no cost yet" in both the total and the budget line without cost data (#851)', async () => {
+    mockApiGet.mockResolvedValue(mission({ totalCost: '', costBudgetUSD: '5' }))
+    renderPage()
+    const cost = await screen.findByRole('region', { name: 'cost' })
+    expect(within(cost).getAllByText(/no cost yet/)).toHaveLength(2)
+    expect(cost).toHaveTextContent('no cost yet / $5.00')
+    expect(cost).not.toHaveTextContent('$0.0000')
+  })
 })

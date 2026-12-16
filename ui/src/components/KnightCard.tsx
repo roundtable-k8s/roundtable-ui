@@ -1,7 +1,7 @@
 import { activatable, FOCUS_RING } from '../lib/activatable'
 import { Shield, Wifi, WifiOff, Moon, RotateCw, Cpu, CheckCircle, XCircle, DollarSign } from 'lucide-react'
 import type { Knight } from '../hooks/useFleet'
-import { getKnightConfig } from '../lib/knights'
+import { getKnightConfig, isAsleep } from '../lib/knights'
 import { formatAge, formatRelativeTime } from '../lib/format'
 import { ReplicaDots } from './ReplicaDots'
 import { phaseColor, phaseLabel, knightDisplayStatus } from '../lib/status'
@@ -134,7 +134,7 @@ export function KnightCard({ knight, onClick, activity, card, showTable, queue, 
   const suspended = knight.suspend || card?.card.roundtable.suspended === true
   const description = card?.card.description
   const display = knightDisplayStatus({ status: knight.status, phase: knight.phase, suspended })
-  const asleep = !suspended && knight.status === 'scaled-to-zero' && !knight.ready
+  const asleep = isAsleep(knight, suspended)
 
   return (
     <div
