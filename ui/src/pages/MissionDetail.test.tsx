@@ -143,4 +143,27 @@ describe('MissionDetailPage', () => {
     expect(await screen.findByText('all done')).toBeInTheDocument()
     expect(screen.queryByRole('note')).not.toBeInTheDocument()
   })
+
+  it('puts a finished mission\'s answer above timing and planning, as Markdown', async () => {
+    mockApiGet.mockImplementation((url: string) => url.endsWith('/results')
+      ? Promise.resolve({ phase: 'CleaningUp', chains: { build: { output: 'The **answer**', steps: [{ name: 'ask', output: 'The **answer**' }] } } })
+      : Promise.resolve(mission({ phase: 'Succeeded', completedAt: '2026-11-25T07:00:00Z', planningResult: { chainsGenerated: 1, knightsGenerated: 1 } as never })))
+    renderPage()
+    expect(await screen.findByText('answer')).toBeInTheDocument()
+    expect(screen.getAllByText('answer')).toHaveLength(1)
+    const order = screen.getAllByRole('region').map(r => r.getAttribute('aria-label'))
+    expect(order.indexOf('results')).toBeLessThan(order.indexOf('timing'))
+    expect(order.indexOf('results')).toBeLessThan(order.indexOf('planning result'))
+    expect(screen.getByText('Succeeded')).toBeInTheDocument()
+    expect(screen.queryByText(/CleaningUp/)).not.toBeInTheDocument()
+  })
+
+  it('keeps a running mission\'s partial result below the other sections', async () => {
+    mockApiGet.mockResolvedValue(mission({ result: 'halfway' }))
+    renderPage()
+    await screen.findByText('halfway')
+    const order = screen.getAllByRole('region').map(r => r.getAttribute('aria-label'))
+    expect(order.indexOf('results')).toBeGreaterThan(order.indexOf('cost'))
+    expect(mockApiGet).not.toHaveBeenCalledWith(expect.stringContaining('/results'), expect.anything())
+  })
 })
