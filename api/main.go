@@ -2726,11 +2726,14 @@ func parseMissionResource(obj map[string]interface{}) MissionSummary {
 		mission.ExpiresAt = &t
 	}
 
-	// Parse knights array
-	if knights := getSlice(spec, "knights"); knights != nil {
-		for _, k := range knights {
+	// Parse knights: spec.knights, then the planner's spec.generatedKnights
+	// (#851), each name once, so a planned mission's card names its knights.
+	seenKnight := map[string]bool{}
+	for _, field := range []string{"knights", "generatedKnights"} {
+		for _, k := range getSlice(spec, field) {
 			if km, ok := k.(map[string]interface{}); ok {
-				if name := getStr(km, "name"); name != "" {
+				if name := getStr(km, "name"); name != "" && !seenKnight[name] {
+					seenKnight[name] = true
 					mission.Knights = append(mission.Knights, name)
 				}
 			}
