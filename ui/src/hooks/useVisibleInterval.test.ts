@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { renderHook } from '@testing-library/react'
 import { useVisibleInterval } from './useVisibleInterval'
-import { ApiError, parseRetryAfter } from '../lib/api'
+import { ApiError } from '../lib/api'
 
 function setHidden(hidden: boolean) {
   Object.defineProperty(document, 'hidden', { configurable: true, value: hidden })
@@ -33,9 +33,48 @@ describe('useVisibleInterval', () => {
     await vi.advanceTimersByTimeAsync(10 * 60_000)
     expect(fn).not.toHaveBeenCalled()
     setHidden(false)
+    await vi.advanceTimersByTimeAsync(50) // Math.random 0.5 of 10 % of 1000 ms
     expect(fn).toHaveBeenCalledTimes(1)
     await vi.advanceTimersByTimeAsync(1000)
     expect(fn).toHaveBeenCalledTimes(2)
+  })
+
+  it('delays the first call after the tab becomes visible by up to 10 % of ms, capped at 1 s', async () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0.99)
+    const fn = vi.fn()
+    renderHook(() => useVisibleInterval(fn, 10_000))
+    setHidden(true)
+    setHidden(false)
+    expect(fn).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(989)
+    expect(fn).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(11) // 990 ms: 0.99 of the 1 s cap
+    expect(fn).toHaveBeenCalledTimes(1)
+  })
+
+  it('runs the visible call at once when the random delay is zero', async () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0)
+    const fn = vi.fn()
+    renderHook(() => useVisibleInterval(fn, 10_000))
+    setHidden(true)
+    setHidden(false)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(fn).toHaveBeenCalledTimes(1)
+  })
+
+  it('cancels the delayed call when the tab hides again before it fires', async () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0.99)
+    const fn = vi.fn()
+    renderHook(() => useVisibleInterval(fn, 10_000))
+    setHidden(true)
+    setHidden(false)
+    await vi.advanceTimersByTimeAsync(500)
+    setHidden(true)
+    await vi.advanceTimersByTimeAsync(10 * 60_000)
+    expect(fn).not.toHaveBeenCalled()
+    setHidden(false)
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(fn).toHaveBeenCalledTimes(1)
   })
 
   it('skips ticks while the previous call is pending', async () => {
@@ -65,8 +104,6 @@ describe('useVisibleInterval', () => {
 })
 
 describe('useVisibleInterval back-off (#628)', () => {
-  beforeEach(() => { vi.spyOn(Math, 'random').mockReturnValue(0.5) }) // no jitter
-  afterEach(() => { vi.restoreAllMocks() })
 
   it('spaces retries at 2x, 4x, then the 5x cap after 503s, and a success resets', async () => {
     const results: Array<() => Promise<unknown>> = [
