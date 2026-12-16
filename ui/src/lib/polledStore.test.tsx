@@ -192,4 +192,42 @@ describe('polledStore fetch options', () => {
     await fetchFresh('/api/slow-opts', 0, { timeoutMs: 8000 })
     expect(mockGet).toHaveBeenCalledWith('/api/slow-opts', expect.objectContaining({ timeoutMs: 8000 }))
   })
+
+  it.each([
+    ['5000 then 20000', [5000, 20000]],
+    ['20000 then 5000', [20000, 5000]],
+  ])('two callers on one url with timeoutMs %s: later requests use the larger timeout', async (label, [first, second]) => {
+    const url = `/api/timeout-order/${label.replace(/\W+/g, '-')}`
+    mockGet.mockResolvedValue(['a'])
+    const a = renderHook(() => usePolledFetch<string[]>(url, 0, [], { timeoutMs: first }))
+    const b = renderHook(() => usePolledFetch<string[]>(url, 0, [], { timeoutMs: second }))
+    await tick(0)
+    expect(calls(url)).toBe(1)
+    // Both subscribers are in: a refresh (a request started now) uses the larger timeout, in either order.
+    act(() => { a.result.current.refresh() })
+    await tick(0)
+    expect(calls(url)).toBe(2)
+    expect(mockGet).toHaveBeenLastCalledWith(url, expect.objectContaining({ timeoutMs: 20000 }))
+    a.unmount(); b.unmount()
+  })
+
+  it('a caller without a timeoutMs leaves the shared entry timeout unchanged', async () => {
+    mockGet.mockResolvedValue({ ok: true })
+    const a = renderHook(() => usePolledFetch<unknown>('/api/timeout-none', 0, null, { timeoutMs: 5000 }))
+    const b = renderHook(() => usePolledFetch<unknown>('/api/timeout-none', 0, null))
+    await tick(0)
+    expect(mockGet).toHaveBeenCalledWith('/api/timeout-none', expect.objectContaining({ timeoutMs: 5000 }))
+    a.unmount(); b.unmount()
+  })
+
+  it('withTotal plus text throws, naming both options', () => {
+    vi.mocked(apiGetText).mockClear(); vi.mocked(apiGetWithTotal).mockClear()
+    const hook = () => renderHook(() => usePolledFetch<unknown>('/api/both-opts', 0, null, { withTotal: true, text: true }))
+    const quiet = vi.spyOn(console, 'error').mockImplementation(() => {})
+    expect(hook).toThrow(/withTotal.*text/)
+    quiet.mockRestore()
+    expect(mockGet).not.toHaveBeenCalled()
+    expect(vi.mocked(apiGetText)).not.toHaveBeenCalled()
+    expect(vi.mocked(apiGetWithTotal)).not.toHaveBeenCalled()
+  })
 })

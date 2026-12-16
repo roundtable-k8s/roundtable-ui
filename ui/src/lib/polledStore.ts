@@ -16,7 +16,9 @@ export interface PolledSnapshot {
 /**
  * How an entry fetches. `withTotal` reads X-Total-Count too: the data is then
  * `{ items, total }` (see apiGetWithTotal) and the entry is kept apart from a plain one
- * for the same url. `timeoutMs` overrides the client's default request timeout.
+ * for the same url. `timeoutMs` overrides the client's default request timeout; when callers
+ * of one shared entry give different values, the largest wins, whatever the order, and a
+ * caller giving none never changes it. `withTotal` and `text` cannot be combined (entryFor throws).
  */
 export interface FetchOptions { withTotal?: boolean; timeoutMs?: number; /** Read the body as text (e.g. markdown), not JSON. */ text?: boolean }
 
@@ -125,13 +127,15 @@ function scheduleDrop(en: Entry) {
 }
 
 function entryFor(url: string, opts?: FetchOptions): Entry {
+  if (opts?.withTotal && opts?.text) throw new Error(`polledStore: withTotal and text cannot be combined for ${url}`)
   const key = keyOf(url, opts)
   let en = entries.get(key)
   if (!en) {
     en = { key, url, withTotal: !!opts?.withTotal, text: !!opts?.text, snap: EMPTY, subs: new Map(), waiters: 0, listeners: new Set(), timer: null, timerMs: 0, failures: 0, retryAfterMs: 0, ctrl: null, inflight: null, queued: null, drop: null }
     entries.set(key, en)
   }
-  if (opts?.timeoutMs !== undefined) en.timeoutMs = opts.timeoutMs
+  // The largest timeout any caller asked for: the request must not depend on subscribe order.
+  if (opts?.timeoutMs !== undefined) en.timeoutMs = en.timeoutMs === undefined ? opts.timeoutMs : Math.max(en.timeoutMs, opts.timeoutMs)
   if (en.drop) { clearTimeout(en.drop); en.drop = null }
   return en
 }
