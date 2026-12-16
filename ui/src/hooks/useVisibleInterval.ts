@@ -10,13 +10,15 @@ export interface VisibleIntervalOptions {
 
 /**
  * Run `fn` every `ms` while the tab is visible and `enabled`.
- * - Nothing runs while `document.hidden`; on becoming visible `fn` runs once and the timer restarts.
+ * - Nothing runs while `document.hidden`; on becoming visible `fn` runs once after a random delay of
+ *   0-10 % of `ms` (at most 1 s), so hooks sharing an interval do not all fire at the same instant, and the timer restarts.
  * - The next tick is scheduled once the previous call (a returned promise) has settled, so ticks never overlap.
  * - `fn` receives an AbortSignal, aborted on unmount, on `key`/`ms`/`enabled` change and when the tab hides.
  * - Back-off (#628): when `fn` throws, rejects or resolves with an error carrying `retryAfterMs` or a
  *   status of 429, >= 500 or 0, the next tick waits twice the interval per consecutive failure (at most
  *   5 x the interval or 60 s, the lower) and at least `retryAfterMs`. The first success resets it.
- * - The first wait after starting (mount or the tab showing again; `fn` itself runs at once then) gets +-10 % jitter.
+ * - The first wait after starting gets +-10 % jitter. On mount `fn` runs at once only with `immediate`; on the tab
+ *   showing again it runs after the visibility delay above, then the first wait is jittered as usual.
  */
 export function useVisibleInterval(
   fn: (signal: AbortSignal) => void | Promise<unknown>,
@@ -78,8 +80,9 @@ export function useVisibleInterval(
       fresh = true
     }
     const onVisibility = () => {
-      if (document.hidden) stop()
-      else { stop(); tick() }
+      stop()
+      // Spread the first call when the tab shows again: a random 0-10 % of ms, at most 1 s.
+      if (!document.hidden) timer = setTimeout(tick, Math.round(Math.random() * Math.min(ms * 0.1, 1000)))
     }
 
     if (!document.hidden) {
