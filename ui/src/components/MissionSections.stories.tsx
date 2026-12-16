@@ -14,7 +14,7 @@ const URL = '/api/missions/audit-sweep/results'
 
 export const Results: Story = {
   render: () => <MissionResults name="audit-sweep" />,
-  decorators: [stubFetch({ [URL]: { json: { summary: 'All 12 repositories scanned', findings: [{ repo: 'api', severity: 'low', note: 'outdated dependency' }] } } })],
+  decorators: [stubFetch({ [URL]: { json: { phase: 'CleaningUp', chains: { audit: { output: '**All 12 repositories scanned.** One low finding: `api` has an outdated dependency.', steps: [] } } } } })],
 }
 export const ResultsLoading: Story = {
   render: () => <MissionResults name="audit-sweep" />,
@@ -30,7 +30,7 @@ export const ResultsError: Story = {
 }
 export const ResultsLarge: Story = {
   render: () => <MissionResults name="audit-sweep" />,
-  decorators: [stubFetch({ [URL]: { json: { items: Array.from({ length: 80 }, (_, i) => ({ id: i, text: 'long result text '.repeat(8) })) } } })],
+  decorators: [stubFetch({ [URL]: { json: { chains: { audit: { output: Array.from({ length: 80 }, (_, i) => `${i + 1}. ${'long result text '.repeat(8)}`).join('\n') } } } } })],
 }
 
 export const Knights: Story = {

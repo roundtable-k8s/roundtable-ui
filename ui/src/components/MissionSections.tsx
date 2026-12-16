@@ -6,6 +6,7 @@ import { getKnightConfig } from '../lib/knights'
 import { phaseColor } from '../lib/status'
 import { CostTag } from './CostTag'
 import { tokensText } from '../lib/cost'
+import { MissionResultsView } from './MissionResults'
 
 export function MissionResults({ name }: { name: string }) {
   const { data, loading, error, errorStatus } = usePolledFetch<Record<string, unknown> | null>(
@@ -16,11 +17,7 @@ export function MissionResults({ name }: { name: string }) {
   if (notFound) return <p className="text-xs text-gray-400 py-2">No results stored yet</p>
   if (error && !notFound) return <p className="text-xs text-red-400 py-2">Could not load results: {error}</p>
 
-  return (
-    <pre className="text-xs text-gray-300 whitespace-pre-wrap max-h-64 overflow-auto bg-roundtable-navy rounded p-3 border border-roundtable-gold/20">
-      {JSON.stringify(data, null, 2)}
-    </pre>
-  )
+  return <MissionResultsView data={data} />
 }
 
 export function KnightStatusList({ statuses }: { statuses: KnightStatus[] }) {
