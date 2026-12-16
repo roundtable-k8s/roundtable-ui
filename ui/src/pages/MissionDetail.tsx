@@ -46,11 +46,24 @@ function MissionBody({ m }: { m: Mission }) {
   const finished = m.phase === 'Succeeded' || m.phase === 'Failed' || m.phase === 'Expired' ||
     (m.phase === 'CleaningUp' && !!m.completedAt)
 
+  // A finished mission leads with its answer, above planning and timing.
+  const results = (finished || m.result) ? (
+    <Section title="Results">
+      {m.result && <pre className="mb-3 max-h-64 overflow-auto whitespace-pre-wrap break-words rounded border border-roundtable-gold/20 bg-roundtable-navy p-3 text-xs text-gray-300">{m.result}</pre>}
+      {m.result && m.resultTruncated && m.resultLength != null && (
+        <p className="mb-3 text-xs text-gray-400" role="note">showing {Array.from(m.result).length} of {m.resultLength} characters</p>
+      )}
+      {finished && <MissionResults name={m.name} />}
+    </Section>
+  ) : null
+
   return (
     <>
       <Section title="Objective">
         <p className="whitespace-pre-wrap break-words text-sm text-gray-200">{m.objective}</p>
       </Section>
+
+      {finished && results}
 
       <Section title="Timing">
         <dl className="grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
@@ -128,15 +141,7 @@ function MissionBody({ m }: { m: Mission }) {
         </Section>
       )}
 
-      {(finished || m.result) && (
-        <Section title="Results">
-          {m.result && <pre className="mb-3 max-h-64 overflow-auto whitespace-pre-wrap break-words rounded border border-roundtable-gold/20 bg-roundtable-navy p-3 text-xs text-gray-300">{m.result}</pre>}
-          {m.result && m.resultTruncated && m.resultLength != null && (
-            <p className="mb-3 text-xs text-gray-400" role="note">showing {Array.from(m.result).length} of {m.resultLength} characters</p>
-          )}
-          {finished && <MissionResults name={m.name} />}
-        </Section>
-      )}
+      {!finished && results}
 
       {m.traceId && <div className="text-sm"><TraceLink traceId={m.traceId} /></div>}
     </>
