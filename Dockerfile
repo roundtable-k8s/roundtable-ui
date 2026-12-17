@@ -1,5 +1,5 @@
 # Stage 1: Build UI
-FROM node:22-alpine AS ui-builder
+FROM node:26-alpine AS ui-builder
 WORKDIR /build/ui
 COPY ui/package.json ui/package-lock.json* ./
 RUN npm ci

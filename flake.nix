@@ -16,13 +16,13 @@
       forAllSystems = f: nixpkgs.lib.genAttrs systems (system: f nixpkgs.legacyPackages.${system});
 
       # Keep in sync with .github/workflows/build.yaml:
-      #   - Node 22 (actions/setup-node, node-version '22') -> nodejs_22
+      #   - Node 26 (actions/setup-node, node-version '26') -> nodejs_26
       #   - Go from api/go.mod (`go 1.25.0`, setup-go go-version-file). The pinned
       #     nixpkgs has no go_1_25 attribute, so go_1_26 is used; it satisfies the
       #     go.mod minimum and is what the roundtable repo pins too.
       devTools =
         pkgs: with pkgs; [
-          nodejs_22
+          nodejs_26
           go_1_26
           git
           gh
@@ -56,7 +56,7 @@
         {
         tool-versions = pkgs.runCommand "tool-versions" { } ''
           node_v="$(${t}/bin/node --version)"
-          case "$node_v" in v22.*) ;; *) echo "node: want v22.x, got $node_v" >&2; exit 1;; esac
+          case "$node_v" in v26.*) ;; *) echo "node: want v26.x, got $node_v" >&2; exit 1;; esac
           go_v="$(${t}/bin/go version)"
           case "$go_v" in *"go1.26"*) ;; *) echo "go: want go1.26.x, got $go_v" >&2; exit 1;; esac
           for bin in node npm npx go git gh jq; do

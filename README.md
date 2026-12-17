@@ -221,7 +221,7 @@ npm run dev
 
 ### Nix Development Shell
 
-`flake.nix` pins the toolchain CI uses (Node 22 and Go, plus git, gh and jq), so a
+`flake.nix` pins the toolchain CI uses (Node 26 and Go, plus git, gh and jq), so a
 local shell matches the build:
 
 ```bash

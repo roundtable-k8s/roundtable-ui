@@ -17,7 +17,7 @@ frontend. (The operator lives in [roundtable-k8s/roundtable](https://github.com/
 ## Prerequisites
 
 - Go (version in `api/go.mod`)
-- Node.js 22+ and npm
+- Node.js 26+ and npm
 - Optional: a Kubernetes cluster for real fleet data, or `nix develop` for a ready-made shell
 
 ## Getting Started
