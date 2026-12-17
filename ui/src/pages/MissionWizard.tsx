@@ -1,26 +1,27 @@
-import { useId, useState } from 'react'
-import { useTables } from '../hooks/useTables'
+import { useId, useMemo, useState } from 'react'
+import { useRoundTables } from '../hooks/useTables'
+import { useCards } from '../hooks/useCards'
 import { validateMissionForm, firstInvalidStep, stepOfField } from '../lib/missionForm'
-import { Target, Plus, X, ArrowLeft, Rocket, Brain, Settings } from 'lucide-react'
+import { Target, ArrowLeft, Rocket, Brain, Settings } from 'lucide-react'
 import { apiPost } from '../lib/api'
 import { Modal, ErrorBanner, Field, TextInput, TextArea, SelectInput, Button } from '../components/ui'
 
 interface MissionForm {
   name: string
   objective: string
-  roundTableRef: string
+  table: string
   costBudgetUSD: string
   ttl: string
   timeout: string
-  knights: { name: string; role: string }[]
-  metaMission: boolean
+  /** Knights picked as a hint to the planner. */
+  hintKnights: string[]
   // Advanced options
   successCriteria: string
   briefing: string
   cleanupPolicy: 'Delete' | 'Retain'
   recruitExisting: boolean
   retainResults: boolean
-  // Planner options (only for metaMission)
+  // Planner options
   planner: {
     knightRef: string
     timeout: string
@@ -34,16 +35,15 @@ interface MissionForm {
 const INITIAL_FORM: MissionForm = {
   name: '',
   objective: '',
-  roundTableRef: '',
+  table: '',
   costBudgetUSD: '1.00',
   ttl: '3600',
-  timeout: '300',
-  knights: [{ name: '', role: '' }],
-  metaMission: false,
+  timeout: '1800',
+  hintKnights: [],
   successCriteria: '',
   briefing: '',
   cleanupPolicy: 'Delete',
-  recruitExisting: false,
+  recruitExisting: true,
   retainResults: true,
   planner: {
     knightRef: '',
@@ -56,19 +56,42 @@ const INITIAL_FORM: MissionForm = {
 }
 
 interface MissionWizardProps {
+  /** The table selected in the page's table filter, preselected. */
+  defaultTable?: string
   onClose: () => void
   onCreated: () => void
 }
 
-export function MissionWizard({ onClose, onCreated }: MissionWizardProps) {
+export function MissionWizard({ onClose, onCreated, defaultTable = '' }: MissionWizardProps) {
   const blockedHintId = useId()
-  const [form, setForm] = useState<MissionForm>({ ...INITIAL_FORM })
+  const [form, setForm] = useState<MissionForm>({ ...INITIAL_FORM, table: defaultTable })
   const [step, setStep] = useState(0)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [touched, setTouched] = useState<Record<string, boolean>>({})
-  const tables = useTables()
-  const errors = validateMissionForm(form)
+  const roundTables = useRoundTables()
+  const tables = useMemo(() => roundTables.map(t => t.name).sort(), [roundTables])
+  const { cards } = useCards()
+  // The only table is the table when none is chosen.
+  const table = form.table || (tables.length === 1 ? tables[0] : '')
+  const tableInfo = roundTables.find(t => t.name === table)
+  const knightOptions = useMemo(() => {
+    const out: { name: string; domain?: string; description?: string }[] = []
+    for (const c of cards.values()) {
+      if (!table || c.table !== table) continue
+      const tags = c.card.roundtable.tags ?? []
+      if (c.knight === tableInfo?.plannerKnight || tags.includes('planner') || tags.includes('mission')) continue
+      out.push({ name: c.knight, domain: c.card.roundtable.domain, description: c.card.description })
+    }
+    return out.sort((a, b) => a.name.localeCompare(b.name))
+  }, [cards, table, tableInfo?.plannerKnight])
+  const plannerOptions = useMemo(() => {
+    const names = new Set<string>()
+    for (const c of cards.values()) if (c.table === table) names.add(c.knight)
+    if (form.planner.knightRef) names.add(form.planner.knightRef)
+    return [...names].sort()
+  }, [cards, table, form.planner.knightRef])
+  const errors = validateMissionForm({ ...form, table })
   const invalidStep = firstInvalidStep(errors)
   const touch = (key: string) => setTouched(t => (t[key] ? t : { ...t, [key]: true }))
   const shown = (key: string) => (touched[key] ? errors[key] : undefined)
@@ -89,20 +112,16 @@ export function MissionWizard({ onClose, onCreated }: MissionWizardProps) {
     touch(`planner.${key}`)
   }
 
-  const addKnight = () => {
-    setForm(f => ({ ...f, knights: [...f.knights, { name: '', role: '' }] }))
+  const changeTable = (value: string) => {
+    // Picks and the planner knight belong to the old table.
+    setForm(f => ({ ...f, table: value, hintKnights: [], planner: { ...f.planner, knightRef: '' } }))
+    touch('table')
   }
 
-  const removeKnight = (idx: number) => {
-    setForm(f => ({ ...f, knights: f.knights.filter((_, i) => i !== idx) }))
-  }
-
-  const updateKnight = (idx: number, field: 'name' | 'role', value: string) => {
-    touch('knights')
-    touch(`knights.${idx}`)
+  const toggleKnight = (name: string) => {
     setForm(f => ({
       ...f,
-      knights: f.knights.map((k, i) => i === idx ? { ...k, [field]: value } : k),
+      hintKnights: f.hintKnights.includes(name) ? f.hintKnights.filter(k => k !== name) : [...f.hintKnights, name],
     }))
   }
 
@@ -114,30 +133,30 @@ export function MissionWizard({ onClose, onCreated }: MissionWizardProps) {
       const body: any = {
         name: form.name,
         objective: form.objective,
-        roundTableRef: { name: form.roundTableRef },
+        roundTableRef: { name: table },
         costBudgetUSD: form.costBudgetUSD.trim(),
         ttlSeconds: Number(form.ttl),
         timeoutSeconds: Number(form.timeout),
-        knights: form.metaMission ? [] : form.knights.filter(k => k.name.trim()),
-        metaMission: form.metaMission,
+        metaMission: true,
         successCriteria: form.successCriteria || undefined,
         briefing: form.briefing || undefined,
         cleanupPolicy: form.cleanupPolicy,
-        recruitExisting: form.recruitExisting,
+        recruitExisting: form.recruitExisting || form.hintKnights.length > 0,
         retainResults: form.retainResults,
       }
 
-      // Add planner config if metaMission is enabled
-      if (form.metaMission) {
-        body.planner = {
-          // omitted -> the operator uses the table's planner
-          knightRef: form.planner.knightRef.trim() ? { name: form.planner.knightRef.trim() } : undefined,
-          timeoutSeconds: Number(form.planner.timeout),
-          context: form.planner.context || undefined,
-          allowSkillGeneration: form.planner.allowSkillGeneration,
-          maxChains: Number(form.planner.maxChains),
-          maxKnights: Number(form.planner.maxKnights),
-        }
+      const hint = form.hintKnights.length > 0
+        ? `Use these existing knights in the plan: ${form.hintKnights.join(', ')}.`
+        : ''
+      const context = [hint, form.planner.context.trim()].filter(Boolean).join('\n\n')
+      body.planner = {
+        // omitted -> the operator uses the table's planner
+        knightRef: form.planner.knightRef.trim() ? { name: form.planner.knightRef.trim() } : undefined,
+        timeoutSeconds: Number(form.planner.timeout),
+        context: context || undefined,
+        allowSkillGeneration: form.planner.allowSkillGeneration,
+        maxChains: Number(form.planner.maxChains),
+        maxKnights: Number(form.planner.maxKnights),
       }
 
       await apiPost('/api/missions', body)
@@ -215,45 +234,28 @@ export function MissionWizard({ onClose, onCreated }: MissionWizardProps) {
                   className="resize-none"
                 />
                 </Field>
-              <div>
-                <label htmlFor="wiz-roundtable-reference" className="block text-sm text-gray-300 mb-1">RoundTable Reference</label>
+              <Field id="wiz-roundtable-reference" label="Table" size="sm" {...err('table')}>
                 {tables.length > 0 ? (
                   <SelectInput id="wiz-roundtable-reference"
-                    value={form.roundTableRef}
-                    onChange={e => updateField('roundTableRef', e.target.value)}
+                    value={table}
+                    onChange={e => changeTable(e.target.value)}
+                    onBlur={() => touch('table')}
+                    {...err('table')}
                   >
-                    <option value="">(none)</option>
-                    {form.roundTableRef && !tables.includes(form.roundTableRef) && (
-                      <option value={form.roundTableRef}>{form.roundTableRef}</option>
-                    )}
+                    <option value="">Choose a table…</option>
+                    {table && !tables.includes(table) && <option value={table}>{table}</option>}
                     {tables.map(t => <option key={t} value={t}>{t}</option>)}
                   </SelectInput>
                 ) : (
                   <TextInput id="wiz-roundtable-reference"
-                    value={form.roundTableRef}
-                    onChange={e => updateField('roundTableRef', e.target.value)}
+                    value={table}
+                    onChange={e => changeTable(e.target.value)}
+                    onBlur={() => touch('table')}
+                    {...err('table')}
                     placeholder="e.g. fleet-a"
                   />
                 )}
-              </div>
-              <div>
-                <div className="flex items-center gap-2 p-3 bg-roundtable-navy/50 border border-roundtable-steel rounded-lg">
-                  <input
-                    type="checkbox"
-                    id="metaMission"
-                    checked={form.metaMission}
-                    onChange={e => updateField('metaMission', e.target.checked)}
-                    className="w-4 h-4 rounded border-roundtable-steel bg-roundtable-navy text-indigo-500 focus:ring-indigo-500"
-                  />
-                  <label htmlFor="metaMission" className="text-sm text-gray-300 flex items-center gap-2">
-                    <Brain className="w-4 h-4 text-indigo-400" />
-                    Meta-Mission (let planner generate execution plan)
-                  </label>
-                </div>
-                <p className="text-xs text-gray-400 mt-1 ml-6">
-                  When enabled, a planner knight will automatically generate chains and knights from your objective.
-                </p>
-              </div>
+              </Field>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <Field id="wiz-cost-budget" label="Cost Budget (USD)" size="sm" {...err('costBudgetUSD')}>
                   <TextInput id="wiz-cost-budget"
@@ -285,55 +287,34 @@ export function MissionWizard({ onClose, onCreated }: MissionWizardProps) {
             </>
           )}
 
-          {step === 1 && !form.metaMission && (
-            <>
-              <p className="text-sm text-gray-400">Assign knights to this mission:</p>
-              {form.knights.map((knight, idx) => (
-                <div key={idx}>
-                <div className="flex items-center gap-2">
-                  <TextInput
-                    value={knight.name}
-                    onChange={e => updateKnight(idx, 'name', e.target.value)}
-                    aria-label="Knight name"
-                    placeholder="Knight name"
-                    onBlur={() => { touch('knights'); touch(`knights.${idx}`) }}
-                    {...err(`knights.${idx}`)}
-                    {...(shown('knights') ? { 'aria-describedby': [shown(`knights.${idx}`) ? errId(`knights.${idx}`) : '', errId('knights')].filter(Boolean).join(' ') } : {})}
-                    className="flex-1"
-                  />
-                  <TextInput
-                    value={knight.role}
-                    onChange={e => updateKnight(idx, 'role', e.target.value)}
-                    aria-label="Knight role"
-                    placeholder="Role (optional)"
-                    className="flex-1"
-                  />
-                  {form.knights.length > 1 && (
-                    <Button tone="ghost" size="icon" onClick={() => removeKnight(idx)} aria-label="Remove knight">
-                      <X className="w-4 h-4" />
-                    </Button>
-                  )}
-                </div>
-                  {fieldError(`knights.${idx}`)}
-                </div>
-              ))}
-              {shown('knights') && <p id="wiz-err-knights" className="text-xs text-red-400">{errors.knights}</p>}
-              <Button tone="link" onClick={addKnight}>
-                <Plus className="w-4 h-4" /> Add Knight
-              </Button>
-            </>
-          )}
-
-          {step === 1 && form.metaMission && (
-            <div className="p-4 bg-indigo-500/10 border border-indigo-500/20 rounded-lg">
-              <div className="flex items-center gap-2 text-indigo-400 mb-2">
-                <Brain className="w-5 h-5" />
-                <span className="font-medium">Meta-mission mode enabled</span>
-              </div>
-              <p className="text-sm text-gray-400">
-                The planner will analyze your objective and generate the necessary knights, skills, and execution chains.
-              </p>
-            </div>
+          {step === 1 && (
+            <fieldset className="space-y-2">
+              <legend className="text-sm text-gray-400 mb-2">
+                Optional: pick knights of {table || 'the table'} for the planner to use. It still builds the steps.
+              </legend>
+              {knightOptions.length === 0 && (
+                <p className="text-sm text-gray-400">{table ? `No knights to pick in ${table}.` : 'Choose a table first.'}</p>
+              )}
+              {knightOptions.map(k => {
+                const id = `wiz-knight-${k.name}`
+                return (
+                  <div key={k.name} className="flex items-start gap-2 p-2 bg-roundtable-navy/50 border border-roundtable-steel rounded-lg">
+                    <input
+                      type="checkbox"
+                      id={id}
+                      checked={form.hintKnights.includes(k.name)}
+                      onChange={() => toggleKnight(k.name)}
+                      className="w-4 h-4 mt-0.5 rounded border-roundtable-steel bg-roundtable-navy"
+                    />
+                    <label htmlFor={id} className="text-sm text-gray-300">
+                      <span className="text-white">{k.name}</span>
+                      {k.domain && <span className="text-roundtable-gold"> · {k.domain}</span>}
+                      {k.description && <span className="block text-xs text-gray-400">{k.description}</span>}
+                    </label>
+                  </div>
+                )
+              })}
+            </fieldset>
           )}
 
           {step === 2 && (
@@ -382,12 +363,13 @@ export function MissionWizard({ onClose, onCreated }: MissionWizardProps) {
                   <input
                     type="checkbox"
                     id="recruitExisting"
-                    checked={form.recruitExisting}
+                    checked={form.recruitExisting || form.hintKnights.length > 0}
+                    disabled={form.hintKnights.length > 0}
                     onChange={e => updateField('recruitExisting', e.target.checked)}
                     className="w-4 h-4 rounded border-roundtable-steel bg-roundtable-navy"
                   />
                   <label htmlFor="recruitExisting" className="text-sm text-gray-300">
-                    Recruit existing knights (allow non-ephemeral knights)
+                    Use the table's existing knights
                   </label>
                 </div>
 
@@ -405,8 +387,7 @@ export function MissionWizard({ onClose, onCreated }: MissionWizardProps) {
                 </div>
               </div>
 
-              {/* Planner Configuration (only for metaMission) */}
-              {form.metaMission && (
+              {/* Planner Configuration */}
                 <div className="mt-6 p-4 bg-indigo-500/10 border border-indigo-500/20 rounded-lg space-y-3">
                   <div className="flex items-center gap-2 text-indigo-400 mb-2">
                     <Brain className="w-4 h-4" />
@@ -414,18 +395,22 @@ export function MissionWizard({ onClose, onCreated }: MissionWizardProps) {
                   </div>
 
                   <Field id="wiz-planner-knight" label="Planner Knight (optional)">
-                    <TextInput id="wiz-planner-knight"
+                    <SelectInput id="wiz-planner-knight"
                       value={form.planner.knightRef}
                       onChange={e => updatePlanner('knightRef', e.target.value)}
-                      placeholder="table planner (default)"
                       tone="indigo" size="sm"
-                    />
+                    >
+                      <option value="">table planner (default)</option>
+                      {plannerOptions.map(k => <option key={k} value={k}>{k}</option>)}
+                    </SelectInput>
                     </Field>
 
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                     <Field id="wiz-planner-timeout" label="Timeout (s)" {...err('planner.timeout')}>
                       <TextInput id="wiz-planner-timeout"
                         type="number"
+                        min="60"
+                        max="1800"
                         value={form.planner.timeout}
                         onChange={e => updatePlanner('timeout', e.target.value)}
                         onBlur={() => touch('planner.timeout')}
@@ -482,7 +467,6 @@ export function MissionWizard({ onClose, onCreated }: MissionWizardProps) {
                     </label>
                   </div>
                 </div>
-              )}
             </>
           )}
 
@@ -500,7 +484,7 @@ export function MissionWizard({ onClose, onCreated }: MissionWizardProps) {
                 </div>
                 <div className="flex justify-between">
                   <span className="text-gray-400">RoundTable:</span>
-                  <span className="text-white">{form.roundTableRef || '(none)'}</span>
+                  <span className="text-white">{table || '(none)'}</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-gray-400">Budget:</span>
@@ -514,18 +498,14 @@ export function MissionWizard({ onClose, onCreated }: MissionWizardProps) {
                   <span className="text-gray-400">Retain Results:</span>
                   <span className="text-white">{form.retainResults ? 'Yes' : 'No'}</span>
                 </div>
-                {!form.metaMission && (
-                  <div className="flex justify-between">
-                    <span className="text-gray-400">Knights:</span>
-                    <span className="text-white">{form.knights.filter(k => k.name.trim()).map(k => k.name).join(', ') || '(none)'}</span>
-                  </div>
-                )}
-                {form.metaMission && (
-                  <div className="flex justify-between">
-                    <span className="text-gray-400">Meta-Mission:</span>
-                    <span className="text-indigo-400">Enabled (max {form.planner.maxChains} chains, {form.planner.maxKnights} knights)</span>
-                  </div>
-                )}
+                <div className="flex justify-between">
+                  <span className="text-gray-400">Knights:</span>
+                  <span className="text-white">{form.hintKnights.join(', ') || '(planner chooses)'}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-gray-400">Plan:</span>
+                  <span className="text-indigo-400">Planned (max {form.planner.maxChains} chains, {form.planner.maxKnights} knights)</span>
+                </div>
               </div>
 
               {error && <ErrorBanner>{error}</ErrorBanner>}

@@ -158,6 +158,7 @@ function MissionsList() {
       {/* Mission Creation Wizard */}
       {showWizard && (
         <MissionWizard
+          defaultTable={table}
           onClose={() => setShowWizard(false)}
           onCreated={() => { setShowWizard(false); refresh() }}
         />

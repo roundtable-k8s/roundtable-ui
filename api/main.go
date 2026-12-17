@@ -2621,6 +2621,21 @@ func missionCreateHandler(namespace string) http.HandlerFunc {
 			}
 		}
 
+		// planner.timeoutSeconds follows the CRD (60-1800), and the mission
+		// timeout has to be longer: planning counts towards it.
+		if planner, _ := reqBody["planner"].(map[string]interface{}); planner != nil {
+			if pt, ok := planner["timeoutSeconds"].(float64); ok {
+				if pt < 60 || pt > 1800 {
+					jsonError(w, "Planner timeout must be 60-1800 seconds", http.StatusBadRequest)
+					return
+				}
+				if mt, ok := reqBody["timeoutSeconds"].(float64); ok && mt <= pt {
+					jsonError(w, "Timeout must be longer than the planner timeout", http.StatusBadRequest)
+					return
+				}
+			}
+		}
+
 		// Build mission object — copy the request body into spec without the
 		// metadata-level name key (it is not a spec field)
 		spec := make(map[string]interface{}, len(reqBody))
