@@ -1,24 +1,27 @@
 /**
  * Validation for the Create Mission wizard (#380). The rules mirror the API
- * (validK8sName, TTL 60-604800, timeout 60-86400) so a mistake shows next to
- * its field instead of as an API error on the last step.
+ * (validK8sName, TTL 60-604800, timeout 60-86400, planner timeout 60-1800) so
+ * a mistake shows next to its field instead of as an API error on the last step.
  */
 
 export interface MissionFormValues {
   name: string
   objective: string
+  /** The RoundTable that runs the mission; required. */
+  table: string
   costBudgetUSD: string
   /** Number inputs stay strings while editing and are converted on submit. */
   ttl: string
   timeout: string
-  knights: { name: string; role?: string }[]
-  metaMission: boolean
   planner: { timeout: string; maxChains: string; maxKnights: string }
 }
 
-/** field key -> message. Keys: name, objective, costBudgetUSD, ttl, timeout,
- *  knights, knights.<index> (duplicate), planner.timeout, planner.maxChains, planner.maxKnights. */
+/** field key -> message. Keys: name, objective, table, costBudgetUSD, ttl, timeout,
+ *  table, planner.timeout, planner.maxChains, planner.maxKnights. */
 export type MissionFormErrors = Record<string, string>
+
+export const PLANNER_TIMEOUT_MIN = 60
+export const PLANNER_TIMEOUT_MAX = 1800
 
 const NAME_RE = /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/
 const INT_RE = /^\d+$/
@@ -46,28 +49,20 @@ export function validateMissionForm(f: MissionFormValues): MissionFormErrors {
   if (!BUDGET_RE.test(budget) || Number(budget) <= 0) {
     e.costBudgetUSD = 'Budget must be a positive number with at most two decimals'
   }
-  if (f.metaMission) {
-    if (!intInRange(f.planner.timeout, 1, 86400)) e['planner.timeout'] = 'Planner timeout must be between 1 and 86400 seconds'
-    if (!intInRange(f.planner.maxChains, 1, 20)) e['planner.maxChains'] = 'Max chains must be between 1 and 20'
-    if (!intInRange(f.planner.maxKnights, 1, 50)) e['planner.maxKnights'] = 'Max knights must be between 1 and 50'
-  } else {
-    const seen = new Set<string>()
-    let any = false
-    f.knights.forEach((k, i) => {
-      const n = k.name.trim()
-      if (!n) return
-      any = true
-      if (seen.has(n)) e[`knights.${i}`] = `Knight "${n}" is listed more than once`
-      seen.add(n)
-    })
-    if (!any) e.knights = 'Add at least one knight'
+  if (!f.table.trim()) e.table = 'Choose a table'
+  if (!intInRange(f.planner.timeout, PLANNER_TIMEOUT_MIN, PLANNER_TIMEOUT_MAX)) {
+    e['planner.timeout'] = `Planner timeout must be between ${PLANNER_TIMEOUT_MIN} and ${PLANNER_TIMEOUT_MAX} seconds`
+  } else if (!e.timeout && Number(f.timeout) <= Number(f.planner.timeout)) {
+    // Planning counts towards the mission timeout, so it has to be longer.
+    e.timeout = 'Timeout must be longer than the planner timeout'
   }
+  if (!intInRange(f.planner.maxChains, 1, 20)) e['planner.maxChains'] = 'Max chains must be between 1 and 20'
+  if (!intInRange(f.planner.maxKnights, 1, 50)) e['planner.maxKnights'] = 'Max knights must be between 1 and 50'
   return e
 }
 
 /** The wizard step (0 Basics, 1 Knights, 2 Advanced) a field's error belongs to. */
 export function stepOfField(key: string): number {
-  if (key.startsWith('knights')) return 1
   if (key.startsWith('planner.')) return 2
   return 0
 }

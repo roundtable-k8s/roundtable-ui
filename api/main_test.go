@@ -944,6 +944,38 @@ func TestMissionCreateHandler(t *testing.T) {
 			},
 			expectedStatus: http.StatusBadRequest,
 		},
+		{
+			name: "planner timeout above 1800",
+			requestBody: map[string]interface{}{
+				"name": "pt-high", "objective": "Plan it", "metaMission": true,
+				"planner": map[string]interface{}{"timeoutSeconds": 1801},
+			},
+			expectedStatus: http.StatusBadRequest,
+		},
+		{
+			name: "planner timeout below 60",
+			requestBody: map[string]interface{}{
+				"name": "pt-low", "objective": "Plan it", "metaMission": true,
+				"planner": map[string]interface{}{"timeoutSeconds": 59},
+			},
+			expectedStatus: http.StatusBadRequest,
+		},
+		{
+			name: "mission timeout not above planner timeout",
+			requestBody: map[string]interface{}{
+				"name": "pt-equal", "objective": "Plan it", "metaMission": true, "timeoutSeconds": 300,
+				"planner": map[string]interface{}{"timeoutSeconds": 300},
+			},
+			expectedStatus: http.StatusBadRequest,
+		},
+		{
+			name: "valid planner and mission timeouts",
+			requestBody: map[string]interface{}{
+				"name": "pt-ok", "objective": "Plan it", "metaMission": true, "timeoutSeconds": 1800,
+				"planner": map[string]interface{}{"timeoutSeconds": 300},
+			},
+			expectedStatus: http.StatusCreated,
+		},
 	}
 
 	for _, tt := range tests {
