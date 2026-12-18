@@ -109,12 +109,16 @@ export function HistoryEvents() {
   const [anchor, setAnchor] = useState(() => Date.now())
   const range = useMemo(() => resolveRange(p.range, p.from, p.to, anchor), [p.range, p.from, p.to, anchor])
 
+  // Stryker disable next-line ObjectLiteral: the effect below overwrites the draft with the same values on mount, so the initial value is never seen
   const [draft, setDraft] = useState({ from: p.from, to: p.to, knight: p.knight, chain: p.chain })
   useEffect(() => { setDraft({ from: p.from, to: p.to, knight: p.knight, chain: p.chain }) }, [p.from, p.to, p.knight, p.chain])
 
+  // Stryker disable next-line ArrayDeclaration: initial state; the load effect resets it before any page is shown
   const [events, setEvents] = useState<HistoryEvent[]>([])
   const [meta, setMeta] = useState<HistoryEventsResponse | null>(null)
+  // Stryker disable next-line StringLiteral: initial state; the load effect resets it before any page is shown
   const [cursor, setCursor] = useState('')
+  // Stryker disable next-line BooleanLiteral: initial state; the load effect sets it before the first paint of a result
   const [loading, setLoading] = useState(false)
   const [moreLoading, setMoreLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -132,6 +136,7 @@ export function HistoryEvents() {
   useEffect(() => {
     acRef.current?.abort()
     setEvents([]); setMeta(null); setCursor(''); setError(null); setMoreError(null)
+    // Stryker disable next-line BooleanLiteral: with no query the list is hidden (incomplete custom range), so a stuck flag shows nothing
     if (!query) { setLoading(false); return }
     const ac = new AbortController()
     acRef.current = ac
@@ -144,17 +149,23 @@ export function HistoryEvents() {
   }, [query, reload])
 
   const loadMore = useCallback(() => {
+    // Stryker disable next-line ConditionalExpression,LogicalOperator: guard only: Load more is not rendered without a cursor, so it cannot be clicked
     if (!query || !cursor) return
     const ac = acRef.current
     setMoreLoading(true); setMoreError(null)
+    // Stryker disable next-line ObjectLiteral,OptionalChaining: the signal only lets a newer request cancel this one; the stale-page check below already ignores its result, and acRef is always set once a cursor exists
     apiGet<HistoryEventsResponse>(historyEventsUrl({ ...query, cursor }), { signal: ac?.signal })
       .then((r) => {
+        // Stryker disable next-line OptionalChaining: acRef is always set once a cursor exists
         if (ac?.signal.aborted) return
         setEvents((prev) => mergePages(prev, r.events ?? []))
+        // Stryker disable next-line OptionalChaining,ArrayDeclaration: meta is always set once a cursor exists; an empty list is spread away
         setMeta((m) => ({ ...r, errors: [...(m?.errors ?? []), ...(r.errors ?? [])].filter((e, i, a) => a.findIndex((x) => x.kind === e.kind) === i) }))
         setCursor(r.nextCursor ?? '')
       })
+      // Stryker disable next-line OptionalChaining: acRef is always set once a cursor exists
       .catch((e) => { if (!ac?.signal.aborted) setMoreError(e instanceof Error ? e.message : String(e)) })
+      // Stryker disable next-line OptionalChaining,ConditionalExpression: acRef is always set once a cursor exists; a stale next page only resets a flag the new request resets itself
       .finally(() => { if (!ac?.signal.aborted) setMoreLoading(false) })
   }, [query, cursor])
 
@@ -175,8 +186,10 @@ export function HistoryEvents() {
     e.preventDefault()
     setParams({ from: draft.from, to: draft.to, knight: draft.knight.trim(), chain: draft.chain.trim() })
   }
+  // Stryker disable next-line ArithmeticOperator: the counter only has to change to run the effect again
   const refresh = () => { setAnchor(Date.now()); setReload((n) => n + 1) }
 
+  // Stryker disable next-line ConditionalExpression: a preset range always resolves, so the second operand already makes this false
   const customInvalid = p.range === CUSTOM_RANGE && !range
   const hasMore = !!cursor
   const note = meta && since ? <RetentionNotice since={since} oldest={meta.oldest} kinds={kinds} skipped={meta.skipped} errors={meta.errors} /> : null

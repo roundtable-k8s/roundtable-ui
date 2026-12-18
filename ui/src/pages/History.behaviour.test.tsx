@@ -226,6 +226,7 @@ describe('HistoryEvents request and defaults', () => {
     await waitFor(() => expect(calls).toHaveLength(2))
     expect(screen.queryByTestId('history-retention')).toBeNull()
     expect(screen.queryByText('t1')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Load more' })).toBeNull()
     await act(async () => { pending[1](json({ ...page1, nextCursor: undefined })) })
     expect(await screen.findByText('t1')).toBeTruthy()
   })
@@ -558,5 +559,29 @@ describe('HistoryEvents paging', () => {
     await screen.findByText(/Failed to load history/)
     expect(screen.queryByRole('button', { name: 'Load more' })).toBeNull()
     expect(screen.queryByText('End of the range.')).toBeNull()
+  })
+})
+
+describe('HistoryEvents empty states', () => {
+  it('does not claim the end of the range when no row is shown', async () => {
+    stubFetch(() => json({ events: [], oldest: OLDEST }))
+    renderEvents()
+    await screen.findByText('Nothing in this range')
+    expect(screen.queryByText('End of the range.')).toBeNull()
+  })
+
+  it('tells the user to load more when this page has no matching row but more exist', async () => {
+    stubFetch(() => json(page2.events.length ? { ...page2, nextCursor: 'c2' } : page2))
+    renderEvents('/history?table=zzz')
+    expect(await screen.findByText('No rows match on this page; load more to keep looking.')).toBeTruthy()
+  })
+
+  it('a failed next page error goes away when the range is refreshed', async () => {
+    stubFetch((u) => (u.includes('cursor=c2') ? new Response('boom-more', { status: 502 }) : json(page1)))
+    renderEvents()
+    fireEvent.click(await screen.findByRole('button', { name: 'Load more' }))
+    expect((await screen.findAllByText(/boom-more/)).length).toBeGreaterThan(0)
+    fireEvent.click(screen.getByRole('button', { name: /refresh/i }))
+    await waitFor(() => expect(screen.queryAllByText(/boom-more/)).toHaveLength(0))
   })
 })
