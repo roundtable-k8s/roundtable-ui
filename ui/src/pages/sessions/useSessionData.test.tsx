@@ -253,7 +253,7 @@ describe('useSessionData history list', () => {
     expect(result.current.sessions).toEqual([])
   })
 
-  it('a failing history request with a ?pod= link falls back to an empty list and and still probes the pod', async () => {
+  it('a failing history request with a ?pod= link falls back to an empty list and still probes the pod', async () => {
     route({
       'type=history': () => { throw new ApiError(500, 'x') },
       'type=stats': () => ({}),
@@ -309,7 +309,7 @@ describe('useSessionData history list', () => {
     abort = true
     act(() => result.current.setSelectedKnight('percival'))
     await waitFor(() => expect(calls('/api/fleet/percival/session?type=history')).toHaveLength(1))
-    await act(async () => { await Promise.resolve() })
+    await act(async () => { await new Promise(r => setTimeout(r, 20)) })
     expect(result.current.sessions).toHaveLength(1)
   })
 })
