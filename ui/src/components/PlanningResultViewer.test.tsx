@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
 import { PlanningResultViewer } from './PlanningResultViewer'
 import type { PlanningResult } from '../hooks/useMissions'
@@ -35,5 +35,33 @@ describe('PlanningResultViewer', () => {
     render(<PlanningResultViewer result={{ ...base, rawOutput: 'not json' }} />)
     fireEvent.click(screen.getByRole('button'))
     expect(screen.getByText('not json')).toBeInTheDocument()
+  })
+
+  it('shows the planner reasoning under its label only when there is some', () => {
+    const { unmount } = render(<PlanningResultViewer result={{ ...base, reasoning: 'split in two' }} />)
+    expect(screen.getByText('Planner Reasoning:')).toBeInTheDocument()
+    unmount()
+    render(<PlanningResultViewer result={base} />)
+    expect(screen.queryByText('Planner Reasoning:')).toBeNull()
+  })
+
+  it('does not let the disclosure click reach a parent handler', () => {
+    const onParentClick = vi.fn()
+    render(
+      <div onClick={onParentClick}>
+        <PlanningResultViewer result={{ ...base, rawOutput: '{"a":1}' }} />
+      </div>,
+    )
+    fireEvent.click(screen.getByRole('button', { name: /View Generated Plan/ }))
+    expect(onParentClick).not.toHaveBeenCalled()
+    expect(screen.getByRole('button', { name: /Hide Generated Plan/ })).toBeInTheDocument()
+  })
+
+  it('pretty-prints a new payload when the parent passes a different one', () => {
+    const { rerender } = render(<PlanningResultViewer result={{ ...base, rawOutput: '{"a":1}' }} />)
+    fireEvent.click(screen.getByRole('button', { name: /View Generated Plan/ }))
+    rerender(<PlanningResultViewer result={{ ...base, rawOutput: '{"b":2}' }} />)
+    expect(screen.getByText((_, el) => el?.tagName === 'PRE' && el.textContent === '{\n  "b": 2\n}')).toBeInTheDocument()
+    expect(screen.queryByText(/"a"/)).toBeNull()
   })
 })
