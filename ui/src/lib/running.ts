@@ -97,6 +97,7 @@ export function toRunningTask(v: unknown): RunningTask | null {
 }
 
 function toTaskList(v: unknown): RunningTask[] {
+  // Stryker disable next-line ArrayDeclaration: a junk entry in the empty fallback is not an object, so toRunningTask drops it and the result is the same
   const list = Array.isArray(v) ? v : isObject(v) && Array.isArray(v.tasks) ? v.tasks : []
   return list.map(toRunningTask).filter((t): t is RunningTask => t !== null)
 }
@@ -172,8 +173,10 @@ export function countByStatus(tasks: Iterable<RunningTask>): Record<RunningStatu
 
 /** Seconds ladder ("12s" / "4m 3s" / "2h 5m"), unlike `formatAge` in lib/format.ts, from an ISO timestamp to `now`. */
 export function formatRunningAge(iso: string | undefined, now: number): string {
+  // Stryker disable next-line ConditionalExpression: new Date(undefined) is NaN, so the Number.isNaN check below returns the same '—'
   if (!iso) return '—'
   const t = new Date(iso).getTime()
+  // Stryker disable next-line ConditionalExpression: formatSecondsLadder returns '—' for NaN, so the result is the same
   if (Number.isNaN(t)) return '—'
   const sec = Math.max(0, Math.floor((now - t) / 1000))
   return formatSecondsLadder(sec)
