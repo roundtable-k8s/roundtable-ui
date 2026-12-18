@@ -800,6 +800,8 @@ describe('SchedulesPage remaining behaviours', () => {
     expect(await screen.findByTestId('schedule-notice')).toHaveTextContent('Started target: r1')
     await waitFor(() => expect(screen.queryByTestId('run-now-dialog')).toBeNull())
     expect(within(await rowFor('target')).getByRole('button', { name: 'Suspend target' })).toBeEnabled()
+    expect(within(await rowFor('other')).getByRole('button', { name: 'Suspend other' })).toBeEnabled()
+    expect(within(await rowFor('other')).getByRole('button', { name: 'Delete other' })).toBeEnabled()
   })
 
   it('keeps the table dialog disabled while a table action runs, then enables the buttons again after success', async () => {
