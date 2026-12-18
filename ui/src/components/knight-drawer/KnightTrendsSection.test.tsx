@@ -1,7 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { KnightTrendsSection } from './KnightTrendsSection'
 import { baseKnight, NOW } from '../../test/fixtures/knightDrawer'
+
+// Lets pending state updates (the index response) land before asserting that nothing rendered.
+const settle = () => act(() => new Promise((r) => setTimeout(r, 20)))
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
 const limits = { maxRangeSeconds: 90 * 86400, minStepSeconds: 15, maxStepSeconds: 7 * 86400, maxPoints: 1000 }
@@ -50,5 +54,49 @@ describe('KnightTrendsSection', () => {
       Promise.resolve(url === '/api/history' ? index : json({ query: 'duration', unit: 'seconds', start: 0, end: 1, step: 900, series: [] })))
     render(<KnightTrendsSection knight={baseKnight} now={NOW} />)
     expect(await screen.findByText('No data in this range')).toBeInTheDocument()
+  })
+  it('labels the chart axis and the latest values with the formatted seconds', async () => {
+    index = json({ configured: true, queries: [entry('duration')], limits })
+    render(<KnightTrendsSection knight={baseKnight} now={NOW} />)
+    expect(await screen.findByRole('img', { name: 'Task duration: p50 latest 14s, p95 latest 33s' })).toBeInTheDocument()
+    expect(screen.getByText('33s')).toBeInTheDocument()
+  })
+  it('starts on 24 hours and refetches with the 7 day step when 7 days is picked', async () => {
+    index = json({ configured: true, queries: [entry('duration')], limits })
+    render(<KnightTrendsSection knight={baseKnight} now={NOW} />)
+    expect(await screen.findByRole('radio', { name: '24 hours' })).toHaveAttribute('aria-checked', 'true')
+    const urls = () => (fetch as ReturnType<typeof vi.fn>).mock.calls.map((c) => c[0] as string)
+    expect(urls().some((u) => u.startsWith('/api/history/duration?') && u.includes('step=900'))).toBe(true)
+    await userEvent.click(screen.getByRole('radio', { name: '7 days' }))
+    expect(screen.getByRole('radio', { name: '7 days' })).toHaveAttribute('aria-checked', 'true')
+    await waitFor(() => expect(urls().some((u) => u.startsWith('/api/history/duration?') && u.includes('step=3600'))).toBe(true))
+  })
+  it('renders nothing when history is configured but no trend query is listed', async () => {
+    index = json({ configured: true, queries: [entry('other')], limits })
+    const { container } = render(<KnightTrendsSection knight={baseKnight} now={NOW} />)
+    await settle()
+    expect((fetch as ReturnType<typeof vi.fn>).mock.calls.some((c) => c[0] === '/api/history')).toBe(true)
+    expect(container).toBeEmptyDOMElement()
+  })
+  it('shows Loading… in each chart while its series is in flight', async () => {
+    index = json({ configured: true, queries: [entry('duration'), entry('queue-wait')], limits })
+    ;(fetch as ReturnType<typeof vi.fn>).mockImplementation((url: string) =>
+      url === '/api/history' ? Promise.resolve(index) : new Promise(() => {}))
+    render(<KnightTrendsSection knight={baseKnight} now={NOW} />)
+    expect(await screen.findAllByText('Loading…')).toHaveLength(2)
+  })
+  it('shows Could not load this chart in each chart when its series fails', async () => {
+    index = json({ configured: true, queries: [entry('duration'), entry('queue-wait')], limits })
+    ;(fetch as ReturnType<typeof vi.fn>).mockImplementation((url: string) =>
+      Promise.resolve(url === '/api/history' ? index : json({ error: 'boom' }, 500)))
+    render(<KnightTrendsSection knight={baseKnight} now={NOW} />)
+    expect(await screen.findAllByText('Could not load this chart')).toHaveLength(2)
+  })
+  it('shows No data in this range in each chart when both series are empty', async () => {
+    index = json({ configured: true, queries: [entry('duration'), entry('queue-wait')], limits })
+    ;(fetch as ReturnType<typeof vi.fn>).mockImplementation((url: string) =>
+      Promise.resolve(url === '/api/history' ? index : json({ query: 'x', unit: 'seconds', start: 0, end: 1, step: 900, series: [] })))
+    render(<KnightTrendsSection knight={baseKnight} now={NOW} />)
+    expect(await screen.findAllByText('No data in this range')).toHaveLength(2)
   })
 })
