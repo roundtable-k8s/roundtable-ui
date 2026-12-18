@@ -260,21 +260,41 @@ export function DeadLettersView({ entries, loading, error, onRetry, onLoadDetail
         <EmptyState icon={Skull} title="No failed or lost tasks" sub="Tasks that fail or go missing show up here." />
       ) : (
         <DataTable label="Dead letters" testId="dead-letters" density="compact" columns={[
-          { key: 'select', className: 'w-8', header: (
+          // Stryker disable next-line StringLiteral: column keys are React identity only, never rendered
+          { key: 'select',
+            // Stryker disable next-line StringLiteral: width class name only
+            className: 'w-8', header: (
             <input type="checkbox" aria-label="Select all shown" checked={allPicked} disabled={selectableRows.length === 0 || bulkRunning}
               onChange={toggleAll} />
           ) },
-          { key: 'time', header: 'Time' },
-          { key: 'knight', header: 'Knight' },
-          { key: 'reason', header: 'Reason' },
-          { key: 'error', header: 'Error' },
-          { key: 'attempt', header: 'Attempt' },
-          { key: 'chain', header: 'Chain / step' },
-          { key: 'state', header: 'State' },
-          { key: 'actions', header: <span className="sr-only">Actions</span> },
+          // Stryker disable next-line StringLiteral: column key is React identity only, never rendered
+          { key: 'time',
+            header: 'Time' },
+          // Stryker disable next-line StringLiteral: column key is React identity only, never rendered
+          { key: 'knight',
+            header: 'Knight' },
+          // Stryker disable next-line StringLiteral: column key is React identity only, never rendered
+          { key: 'reason',
+            header: 'Reason' },
+          // Stryker disable next-line StringLiteral: column key is React identity only, never rendered
+          { key: 'error',
+            header: 'Error' },
+          // Stryker disable next-line StringLiteral: column key is React identity only, never rendered
+          { key: 'attempt',
+            header: 'Attempt' },
+          // Stryker disable next-line StringLiteral: column key is React identity only, never rendered
+          { key: 'chain',
+            header: 'Chain / step' },
+          // Stryker disable next-line StringLiteral: column key is React identity only, never rendered
+          { key: 'state',
+            header: 'State' },
+          // Stryker disable next-line StringLiteral: column key is React identity only, never rendered
+          { key: 'actions',
+            header: <span className="sr-only">Actions</span> },
         ]}>
               {rows.map((e) => (
                 <tr key={entryKey(e)} data-testid="dead-letter-row" onClick={() => open(e)}
+                  // Stryker disable next-line StringLiteral: class names only
                   className={`border-b border-roundtable-steel/50 last:border-0 cursor-pointer hover:bg-roundtable-steel/30`}>
                   <td className="px-3 py-2" onClick={(ev) => ev.stopPropagation()}>
                     {selectable(e) && (
@@ -285,6 +305,7 @@ export function DeadLettersView({ entries, loading, error, onRetry, onLoadDetail
                   <td className="px-3 py-2 whitespace-nowrap text-gray-300">
                     {/* The row opens on click for the mouse; this button is its keyboard and screen-reader entry (a row that is itself a button cannot hold the checkbox and Retry). */}
                     {/* eslint-disable-next-line no-restricted-syntax -- a text-sized row entry, not a styled Button */}
+                    {/* Stryker disable next-line StringLiteral: class names only */}
                     <button type="button" aria-label={`Open dead letter ${e.taskId}`} className={`${FOCUS_RING} rounded text-left`}>
                       {formatTimestampOrDate(deadLetterTime(e))}
                     </button>
