@@ -20,6 +20,7 @@ const normaliseTable = (t: string | undefined): string | undefined => (t && t !=
  */
 export function schedulesFor(knight: string, table: string | undefined, schedules: Schedule[] | null | undefined): Schedule[] {
   const kt = normaliseTable(table)
+  // Stryker disable next-line ArrayDeclaration: a stand-in element has no target, so the filter drops it and the result is the same
   return (schedules ?? []).filter((s) => {
     const st = normaliseTable(s.table)
     return s.target?.kind === 'knight' && s.target.knight === knight && !(kt && st && st !== kt)
