@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { BrowserRouter } from 'react-router-dom'
-import { DashboardPage } from './Dashboard'
+import { DashboardPage, SESSION_COST_REFRESH_MS } from './Dashboard'
 import { useFleet } from '../hooks/useFleet'
 import { apiGet, apiGetWithTotal, ApiError } from '../lib/api'
 import { useWebSocket } from '../hooks/useWebSocket'
@@ -687,10 +687,7 @@ describe('DashboardPage behaviour details', () => {
     vi.mocked(useFleet).mockImplementation(() => fleetState(knights, extra))
   const setEvents = (events: unknown[]) =>
     vi.mocked(useWebSocket).mockReturnValue({ events, connected: true } as unknown as ReturnType<typeof useWebSocket>)
-  const statEl = (label: string) => {
-    const p = screen.getAllByText(label).find((el) => el.tagName === 'P' && el.className.includes('text-xs'))!
-    return p.closest('div.rounded-xl')!.querySelector('p.text-2xl') as HTMLElement
-  }
+  const statCard = (label: string) => screen.getByText(label, { selector: 'p' }).closest('div.rounded-xl') as HTMLElement
   const panel = (heading: RegExp) => screen.getByRole('heading', { name: heading }).closest('div.rounded-xl') as HTMLElement
   const withChains = (items: Array<Record<string, unknown>>) =>
     vi.mocked(apiGetWithTotal).mockImplementation((async () => ({ items, total: null })) as never)
@@ -706,19 +703,22 @@ describe('DashboardPage behaviour details', () => {
     }
     afterEach(() => { runningState.current = { tasks: new Map(), loading: false, error: null, unavailable: false } })
 
-    it('is grey with no detail when nothing runs', () => {
+    it('shows 0 and no stale or lost detail when nothing runs', () => {
       renderDashboard()
-      expect(statEl('Running Tasks')).toHaveTextContent('0')
-      expect(screen.getByRole('link', { name: 'Running tasks' }).querySelectorAll('p.text-xs')).toHaveLength(1)
+      expect(statValue('Running Tasks')).toBe('0')
+      const card = screen.getByRole('link', { name: 'Running tasks' })
+      expect(card).not.toHaveTextContent('stale')
+      expect(card).not.toHaveTextContent('lost')
     })
 
-    it('is blue for running tasks only', () => {
+    it('counts running tasks and shows no detail for them', () => {
       setRunning(t('a', 'running'))
       renderDashboard()
-      expect(statEl('Running Tasks')).toHaveTextContent('1')
+      expect(statValue('Running Tasks')).toBe('1')
+      expect(screen.getByRole('link', { name: 'Running tasks' })).not.toHaveTextContent(/stale|lost/)
     })
 
-    it('is yellow with a "stale" detail only when a task is stale', () => {
+    it('shows a "stale" detail only when a task is stale', () => {
       setRunning(t('a', 'running'), t('b', 'stale'))
       renderDashboard()
       const card = screen.getByRole('link', { name: 'Running tasks' })
@@ -727,13 +727,12 @@ describe('DashboardPage behaviour details', () => {
       expect(card).not.toHaveTextContent('•')
     })
 
-    it('is red with a "lost" detail only when a task is lost', () => {
+    it('shows "lost" next to "stale" when both exist', () => {
       setRunning(t('a', 'lost'), t('b', 'stale'))
       renderDashboard()
       const card = screen.getByRole('link', { name: 'Running tasks' })
       expect(card).toHaveTextContent('1 stale • 1 lost')
-      cleanupLost()
-      function cleanupLost() { /* detail for lost alone is covered below */ }
+      expect(card).toHaveTextContent('1 lost')
     })
 
     it('shows only the lost detail when nothing is stale', () => {
@@ -747,20 +746,20 @@ describe('DashboardPage behaviour details', () => {
     it('shows a dash when the running list is unavailable', () => {
       runningState.current = { ...runningState.current, unavailable: true }
       renderDashboard()
-      expect(statEl('Running Tasks')).toHaveTextContent('—')
+      expect(statValue('Running Tasks')).toBe('—')
     })
 
     it('follows the running list when it changes after the first render', () => {
       const view = renderDashboard()
-      expect(statEl('Running Tasks')).toHaveTextContent('0')
+      expect(statValue('Running Tasks')).toBe('0')
       setRunning(t('a', 'running'), t('b', 'running'))
       view.rerender(<BrowserRouter><DashboardPage /></BrowserRouter>)
-      expect(statEl('Running Tasks')).toHaveTextContent('2')
+      expect(statValue('Running Tasks')).toBe('2')
     })
   })
 
   describe('fleet panel', () => {
-    it('shows online and offline knights with their own text and colour', () => {
+    it('shows each knight as online or offline, and counts the online ones', () => {
       setFleet([knightOf('alpha'), knightOf('beta', 'offline')])
       renderDashboard()
       const fleet = panel(/Fleet/)
@@ -768,9 +767,11 @@ describe('DashboardPage behaviour details', () => {
       const beta = within(fleet).getByText('beta')
       const tileA = alpha.parentElement!
       const tileB = beta.parentElement!
-      const stateA = within(tileA).getByText('online')
-      const stateB = within(tileB).getByText('offline')
-      expect(statEl('Knights Online')).toHaveTextContent('1/2')
+      expect(within(tileA).getByText('online')).toBeInTheDocument()
+      expect(within(tileA).queryByText('offline')).toBeNull()
+      expect(within(tileB).getByText('offline')).toBeInTheDocument()
+      expect(within(tileB).queryByText('online')).toBeNull()
+      expect(statValue('Knights Online')).toBe('1/2')
     })
 
     it('lists the first twelve knights by name and counts the rest', () => {
@@ -796,11 +797,11 @@ describe('DashboardPage behaviour details', () => {
       setFleet([knightOf('alpha')], { loading: true })
       renderDashboard()
       await waitFor(() => expect(screen.queryByText('Loading…')).toBeNull())
-      expect(statEl('Knights Online')).toHaveTextContent('1/1')
+      expect(statValue('Knights Online')).toBe('1/1')
       expect(screen.queryByText('Knights unknown')).toBeNull()
     })
 
-    it('shows "Knights unknown" while the first fleet load is pending and a count afterwards', () => {
+    it('shows "Knights unknown" and the empty state while the first fleet load is pending', () => {
       setFleet([], { loading: true })
       renderDashboard()
       expect(screen.getByText('Knights unknown')).toBeInTheDocument()
@@ -821,7 +822,7 @@ describe('DashboardPage behaviour details', () => {
       setFleet([], { loading: true, error: 'HTTP 500' })
       renderDashboard()
       await waitFor(() => expect(screen.queryByText('Loading…')).toBeNull())
-      expect(statEl('Knights Online')).toHaveTextContent('0/0')
+      expect(statValue('Knights Online')).toBe('0/0')
     })
 
     it('shows a count of knights not ready once the fleet loaded', () => {
@@ -832,9 +833,9 @@ describe('DashboardPage behaviour details', () => {
   })
 
   describe('error banners', () => {
-    it('shows no banner area without errors', () => {
-      const { container } = renderDashboard()
-      expect(container.querySelector('.space-y-2')).toBeNull()
+    it('shows no error banner without errors', () => {
+      renderDashboard()
+      expect(screen.queryByText(/Failed to load/)).toBeNull()
     })
 
     it('shows only the failed source', async () => {
@@ -852,12 +853,12 @@ describe('DashboardPage behaviour details', () => {
       expect(screen.queryByText(/Failed to load chains/)).toBeNull()
     })
 
-    it('shows a spinner while chains load, and none after a chains error', async () => {
+    it('shows a spinner and the empty chains state while chains load', async () => {
       vi.mocked(apiGetWithTotal).mockImplementation((() => new Promise(() => {})) as never)
       renderDashboard()
       expect(screen.getByText('Loading…').closest('[role="status"]')).not.toBeNull()
       expect(screen.getByText('No chains configured')).toBeInTheDocument()
-      expect(statEl('Active Chains')).toHaveTextContent('0')
+      expect(statValue('Active Chains')).toBe('0')
     })
 
     it('shows "could not be loaded" and no spinner after a chains error', async () => {
@@ -880,7 +881,7 @@ describe('DashboardPage behaviour details', () => {
       const p = panel(/Cost by Knight/)
       expect(within(p).getByText('$4.00')).toBeInTheDocument()
       expect(within(p).getByText('$2.00')).toBeInTheDocument()
-      expect(statEl('Session Cost')).toHaveTextContent('$6.00')
+      expect(statValue('Session Cost')).toBe('$6.00')
       const bars = Array.from(p.querySelectorAll('[style*="width"]')) as HTMLElement[]
       expect(bars.map((b) => b.style.width)).toEqual(['100%', '50%'])
     })
@@ -893,7 +894,7 @@ describe('DashboardPage behaviour details', () => {
       expect(within(p).queryByText('$5.00')).toBeNull()
       expect(within(p).queryByText('$7.00')).toBeNull()
       expect(within(p).getByText(/lancelot/)).toBeInTheDocument()
-      expect(statEl('Session Cost')).toHaveTextContent('$2.00')
+      expect(statValue('Session Cost')).toBe('$2.00')
     })
 
     it('draws no bar for a knight whose costs are all zero', () => {
@@ -948,34 +949,34 @@ describe('DashboardPage behaviour details', () => {
       expect(screen.queryByText(/^next /)).toBeNull()
     })
 
-    it('counts a Running chain as active and colours the tile', async () => {
+    it('counts a Running chain as active', async () => {
       withChains([{ name: 'r', phase: 'Running', steps: [] }])
       renderDashboard()
       await screen.findByText('r')
-      expect(statEl('Active Chains')).toHaveTextContent('1')
+      expect(statValue('Active Chains')).toBe('1')
     })
 
     it('shows zero active chains when none run', async () => {
       withChains([{ name: 'r', phase: 'Succeeded', steps: [] }])
       renderDashboard()
       await screen.findByText('r')
-      expect(statEl('Active Chains')).toHaveTextContent('0')
+      expect(statValue('Active Chains')).toBe('0')
     })
   })
 
   describe('failures tile', () => {
-    it('is red with an icon when there are failures', () => {
+    it('shows the count and an icon when there are failures', () => {
       setEvents([result(1, 'galahad', 1, { data: { knight: 'galahad', cost: 1, success: false } })])
       renderDashboard()
-      expect(statEl('Failures')).toHaveTextContent('1')
-      expect(statEl('Failures').closest('div.rounded-xl')!.querySelector('svg')).not.toBeNull()
+      expect(statValue('Failures')).toBe('1')
+      expect(statCard('Failures').querySelector('svg')).not.toBeNull()
     })
 
-    it('is grey without an icon when there are none', () => {
+    it('shows 0 and no icon when there are none', () => {
       setEvents([result(1, 'galahad', 1)])
       renderDashboard()
-      expect(statEl('Failures')).toHaveTextContent('0')
-      expect(statEl('Failures').closest('div.rounded-xl')!.querySelector('svg')).toBeNull()
+      expect(statValue('Failures')).toBe('0')
+      expect(statCard('Failures').querySelector('svg')).toBeNull()
     })
   })
 
@@ -997,13 +998,13 @@ describe('DashboardPage behaviour details', () => {
         result(1, 'merlin-unknown', 0),
       ])
       renderDashboard()
-      const rows = Array.from(panel(/Recent Activity/).querySelectorAll('div.flex.items-center.gap-2.text-xs'))
-      expect(rows).toHaveLength(2)
-      expect(rows[0].children[0]).toHaveTextContent('📤')
-      expect(rows[0].children[1]).not.toHaveTextContent('🤖') // galahad has its own emoji
-      expect(rows[0]).toHaveTextContent('galahad')
-      expect(rows[1].children[0]).toHaveTextContent('📥')
-      expect(rows[1].children[1]).toHaveTextContent(getKnightConfig('merlin-unknown').emoji)
+      const feed = within(panel(/Recent Activity/))
+      const sent = feed.getByText('galahad').parentElement!
+      const received = feed.getByText('merlin-unknown').parentElement!
+      expect(sent.children[0]).toHaveTextContent('📤')
+      expect(sent.children[1]).not.toHaveTextContent('🤖') // galahad has its own emoji
+      expect(received.children[0]).toHaveTextContent('📥')
+      expect(received.children[1]).toHaveTextContent(getKnightConfig('merlin-unknown').emoji)
     })
 
     it('shows the robot for an event without a knight, and its domain or type instead of a name', () => {
@@ -1012,12 +1013,13 @@ describe('DashboardPage behaviour details', () => {
         { type: 'mission', subject: 'fleet.mission.m1', timestamp: '2026-01-01T00:00:06Z', data: {} },
       ])
       renderDashboard()
-      const rows = Array.from(panel(/Recent Activity/).querySelectorAll('div.flex.items-center.gap-2.text-xs'))
-      expect(rows[0].children[1]).toHaveTextContent('🤖')
-      expect(rows[0].children[2]).toHaveTextContent('nobody')
-      expect(rows[1].children[0]).toHaveTextContent('📥')
-      expect(rows[1].children[1]).toHaveTextContent('🤖')
-      expect(rows[1].children[2]).toHaveTextContent('mission')
+      const feed = within(panel(/Recent Activity/))
+      const byDomain = feed.getByText('nobody').parentElement!
+      const byType = feed.getByText('mission').parentElement!
+      expect(byDomain.children[0]).toHaveTextContent('📤')
+      expect(byDomain.children[1]).toHaveTextContent('🤖')
+      expect(byType.children[0]).toHaveTextContent('📥')
+      expect(byType.children[1]).toHaveTextContent('🤖')
     })
 
     it('resolves task domains through the fleet, also when the fleet arrives later', () => {
@@ -1058,8 +1060,11 @@ describe('DashboardPage behaviour details', () => {
     const live = (i: number, knight: string, extra: Record<string, unknown> = {}) =>
       ({ ...result(i, knight, 0.5), live: true, ...extra })
     const sessionCalls = () => vi.mocked(apiGet).mock.calls.filter((c) => /fleet\/\w+\/session/.test(String(c[0])))
-    const sleep = (ms: number) => act(async () => { await new Promise((r) => setTimeout(r, ms)) })
+    const sleep = (ms: number) => act(async () => { await vi.advanceTimersByTimeAsync(ms) })
     let sessionCost = 1
+    // The debounce is waited out on a fake clock; time still passes for waitFor.
+    beforeEach(() => { vi.useFakeTimers({ shouldAdvanceTime: true }) })
+    afterEach(() => { vi.useRealTimers() })
     beforeEach(() => {
       sessionCost = 1
       vi.mocked(apiGet).mockImplementation(((url: string, init?: unknown) => {
@@ -1080,7 +1085,7 @@ describe('DashboardPage behaviour details', () => {
         live(2, 'lancelot'),
       ])
       view.rerender(<BrowserRouter><DashboardPage /></BrowserRouter>)
-      await sleep(2400)
+      await sleep(SESSION_COST_REFRESH_MS + 400)
       expect(sessionCalls().length).toBe(before)
     }, 10000)
 
@@ -1096,7 +1101,7 @@ describe('DashboardPage behaviour details', () => {
       expect(sessionCalls().length - before).toBe(1)
       setEvents([...evs])
       view.rerender(<BrowserRouter><DashboardPage /></BrowserRouter>)
-      await sleep(2400)
+      await sleep(SESSION_COST_REFRESH_MS + 400)
       expect(sessionCalls().length - before).toBe(1)
     }, 15000)
 
@@ -1107,7 +1112,7 @@ describe('DashboardPage behaviour details', () => {
       setEvents([live(1, 'galahad')])
       view.rerender(<BrowserRouter><DashboardPage /></BrowserRouter>)
       view.unmount()
-      await sleep(2400)
+      await sleep(SESSION_COST_REFRESH_MS + 400)
       expect(sessionCalls().length).toBe(before)
     }, 10000)
   })
