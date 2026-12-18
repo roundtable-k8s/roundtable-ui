@@ -226,4 +226,10 @@ describe('toYaml', () => {
     expect(() => toYaml(NaN)).toThrow('YAML: non-finite number')
     expect(() => toYaml({ a: Infinity })).toThrow('non-finite')
   })
+
+  it('leaves a string starting with an underscore plain: the digit check must not skip it', () => {
+    expect(toYaml({ a: '_1' })).toBe('a: _1\n')
+    expect(toYaml({ a: '_' })).toBe('a: _\n')
+    expect(toYaml({ a: 'x1' })).toBe('a: x1\n')
+  })
 })
