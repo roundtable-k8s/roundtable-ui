@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import {
   historyEventsUrl, resolveRange, kindsTruncated, eventHref, eventSummary, eventsInTable, mergePages, localInputToIso,
+  isoToLocalInput, kindPlural, KIND_LABELS, RANGE_PRESETS, HISTORY_KINDS,
   type HistoryEvent,
 } from './historyEvents'
 
@@ -64,5 +65,80 @@ describe('rows', () => {
   it('merges pages without repeats', () => {
     const a = ev({ id: 'a' })
     expect(mergePages([a], [a, ev({ id: 'b' })]).map((e) => e.id)).toEqual(['a', 'b'])
+  })
+})
+
+describe('labels and presets', () => {
+  it('names each kind', () => {
+    expect(KIND_LABELS).toEqual({ run: 'Run', task: 'Task', 'dead-letter': 'Dead letter' })
+    expect(HISTORY_KINDS.map(kindPlural)).toEqual(['runs', 'tasks', 'dead letters'])
+  })
+  it('lists the range presets with their labels', () => {
+    expect(RANGE_PRESETS.map((p) => [p.key, p.label, p.seconds])).toEqual([
+      ['1h', '1 hour', 3600],
+      ['6h', '6 hours', 21600],
+      ['24h', '24 hours', 86400],
+      ['7d', '7 days', 604800],
+      ['30d', '30 days', 2592000],
+    ])
+  })
+})
+
+describe('range presets from now', () => {
+  const now = Date.parse('2026-12-02T00:00:00Z')
+  it('reaches back the preset length for every preset', () => {
+    for (const p of RANGE_PRESETS) {
+      expect(resolveRange(p.key, '', '', now)).toEqual({ since: new Date(now - p.seconds * 1000).toISOString() })
+    }
+  })
+  it('falls back to 24 hours for an unknown key', () => {
+    expect(resolveRange('nope', '', '', now)).toEqual({ since: '2026-12-01T00:00:00.000Z' })
+  })
+  it('rejects a custom range whose end equals its start', () => {
+    expect(resolveRange('custom', '2026-12-01T10:00', '2026-12-01T10:00', now)).toBeNull()
+  })
+})
+
+describe('datetime-local conversion', () => {
+  it('formats an ISO time in local minutes, zero-padded', () => {
+    expect(isoToLocalInput(new Date(2026, 0, 2, 3, 4, 56).getTime())).toBe('2026-01-02T03:04')
+    expect(isoToLocalInput(new Date(2026, 11, 31, 23, 59).getTime())).toBe('2026-12-31T23:59')
+  })
+  it('round-trips with localInputToIso', () => {
+    expect(localInputToIso(isoToLocalInput(new Date(2026, 5, 9, 8, 7).getTime()))).toBe(new Date(2026, 5, 9, 8, 7).toISOString())
+  })
+  it('gives null for an empty or invalid input', () => {
+    expect(localInputToIso('')).toBeNull()
+    expect(localInputToIso('not a date')).toBeNull()
+  })
+})
+
+describe('edge cases', () => {
+  it('omits kinds when none are selected', () => {
+    expect(historyEventsUrl({ since: 'S', kinds: [] })).toBe('/api/history/events?since=S')
+  })
+  it('treats a custom range ending exactly at its start as incomplete', () => {
+    expect(resolveRange('custom', '2026-12-01T10:00', '2026-12-01T10:00', 0)).toBeNull()
+  })
+  it('does not flag a kind whose oldest time equals the range start', () => {
+    const oldest = { run: '2026-12-01T00:00:00.000Z' }
+    expect(kindsTruncated('2026-12-01T00:00:00.000Z', oldest, ['run'])).toEqual([])
+    expect(kindsTruncated('2026-11-30T23:59:59.000Z', oldest, ['run']).map((k) => k.kind)).toEqual(['run'])
+  })
+  it('handles a response without an oldest map', () => {
+    expect(kindsTruncated('2026-11-20T00:00:00Z', undefined, ['run', 'task', 'dead-letter'])).toEqual([])
+  })
+  it('summarises a dead letter by its reason, and empty when it has none', () => {
+    expect(eventSummary(ev({ kind: 'dead-letter', record: { reason: 'nope' } }))).toBe('nope')
+    expect(eventSummary(ev({ kind: 'dead-letter', record: {} }))).toBe('')
+  })
+  it('summarises a task with no task text as empty', () => {
+    expect(eventSummary(ev({ record: {} }))).toBe('')
+    expect(eventSummary(ev({ record: { task: {} } }))).toBe('')
+  })
+  it('treats a row without a record as table none', () => {
+    const rows = [ev({ id: 'n' }), ev({ id: 'a', record: { table: 't1' } })]
+    expect(eventsInTable(rows, 'none').map((e) => e.id)).toEqual(['n'])
+    expect(eventsInTable(rows, 't1').map((e) => e.id)).toEqual(['a'])
   })
 })
