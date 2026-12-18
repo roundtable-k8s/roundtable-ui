@@ -18,16 +18,27 @@ RUN npm run build-storybook -- --output-dir /out
 FROM deps AS tests
 RUN npx vitest run --reporter=default --reporter=html --outputFile.html=/out/index.html
 
-# Stage 4: final image. The server writes nothing, so it runs with a read-only
-# root filesystem as any non-root user.
-FROM ghcr.io/static-web-server/static-web-server:2.44.3
+# The server both final stages share. It writes nothing, so it runs with a
+# read-only root filesystem as any non-root user.
+FROM ghcr.io/static-web-server/static-web-server:2.44.3 AS server
 LABEL org.opencontainers.image.source="https://github.com/roundtable-k8s/roundtable-ui" \
       org.opencontainers.image.description="Round Table dashboard Storybook and test report"
-COPY --from=storybook /out /public
-COPY --from=tests /out /public/tests
-COPY --from=tests /build/ui/coverage /public/coverage
 ENV SERVER_PORT=8080 \
     SERVER_ROOT=/public \
     SERVER_HEALTH=true
 USER 65532:65532
 EXPOSE 8080
+
+# What CI builds (--target prebuilt): its jobs have already built Storybook and
+# run the tests, so this stage only packs their output from ci-out/ and nothing
+# runs twice. Not built unless asked for.
+FROM server AS prebuilt
+COPY ci-out/storybook /public
+COPY ci-out/reports/test-report /public/tests
+COPY ci-out/reports/coverage /public/coverage
+
+# Stage 4: final image, the default: everything built here, for a local build.
+FROM server
+COPY --from=storybook /out /public
+COPY --from=tests /out /public/tests
+COPY --from=tests /build/ui/coverage /public/coverage
