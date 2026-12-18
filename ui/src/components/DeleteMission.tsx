@@ -47,6 +47,7 @@ export function DeleteMission({ name, onDeleted, compact = false }: {
     <div className="contents" role="presentation" onClick={(e) => e.stopPropagation()}>
       <Button
         tone="red"
+        // Stryker disable next-line StringLiteral: the size name only picks padding and font size classes; the button's label, role and click behaviour are the same either way
         size={compact ? 'sm' : 'md'}
         aria-label={compact ? `Delete mission ${name}` : undefined}
         onClick={() => setOpen(true)}
