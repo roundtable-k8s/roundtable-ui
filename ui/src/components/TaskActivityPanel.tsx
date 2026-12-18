@@ -100,8 +100,12 @@ function ToolItem({ item, taskFinished }: { item: Extract<TimelineItem, { kind: 
         ) : (
           <Wrench className="w-3.5 h-3.5 text-purple-400" aria-hidden />
         )}
-        {/* Stryker disable next-line StringLiteral: styling only */}
-        <span className={`font-medium ${isError ? 'text-red-300' : 'text-gray-200'}`}>{sanitizeText(item.tool)}</span>
+        <span
+          // Stryker disable next-line StringLiteral: styling only
+          className={`font-medium ${isError ? 'text-red-300' : 'text-gray-200'}`}
+        >
+          {sanitizeText(item.tool)}
+        </span>
         {isError && <span className="text-red-400">error</span>}
         {truncated && <TruncatedBadge />}
         <span className="ml-auto text-gray-400 tabular-nums">
@@ -215,8 +219,10 @@ function AfterFinish({ taskId, s }: { taskId: string; s: ActivitySummary }) {
         <h3 className="text-xs font-semibold text-gray-400 mb-1">Result</h3>
         {result ? (
           <div className="text-xs">
-            {/* Stryker disable next-line StringLiteral: styling only */}
-            <span className={result.success === false ? 'text-red-400' : 'text-green-400'}>
+            <span
+              // Stryker disable next-line StringLiteral: styling only
+              className={result.success === false ? 'text-red-400' : 'text-green-400'}
+            >
               {result.success === false ? 'Failed' : 'Succeeded'}
             </span>
             <UntrustedText
@@ -242,8 +248,7 @@ function AfterFinish({ taskId, s }: { taskId: string; s: ActivitySummary }) {
             </Link>
           ) : podAlive === false ? (
             <span className="text-gray-400">
-              {/* Stryker disable next-line StringLiteral: podAlive is false only when a pod is set, so the fallback text is unreachable */}
-              Session transcript unavailable: pod {s.pod ? <code>{sanitizeText(s.pod)}</code> : 'of this task'} is no longer the knight's pod.
+              Session transcript unavailable: pod {s.pod ? <code>{sanitizeText(s.pod)}</code> : /* Stryker disable next-line StringLiteral: podAlive is false only when a pod is set, so the fallback text is unreachable */ 'of this task'} is no longer the knight's pod.
             </span>
           ) : null}
         </div>

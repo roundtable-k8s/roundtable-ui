@@ -260,7 +260,7 @@ describe('TaskActivityPanel', () => {
       expect(within(li).getByText('no finish event')).toBeInTheDocument()
       expect(within(li).queryByLabelText('running')).toBeNull()
       expect(within(li).queryByLabelText('error')).toBeNull()
-      expect(li.querySelector('.whitespace-nowrap')).toBeNull()
+      expect(li.textContent).not.toMatch(/\d{1,2}:\d{2}/)
     })
 
     it('shows a successful tool with its duration, output and no error marks', () => {
@@ -357,7 +357,7 @@ describe('TaskActivityPanel', () => {
       const li = document.querySelector('[data-kind="started"]') as HTMLElement
       expect(within(li).getByText('(queued 0ms)')).toBeInTheDocument()
       expect(li).not.toHaveTextContent(' on ')
-      expect(li.querySelector('.ml-auto')).toBeNull()
+      expect(li.textContent).not.toMatch(/\d{1,2}:\d{2}/)
     })
 
     it('omits the queue time when the task did not wait', () => {
@@ -377,7 +377,7 @@ describe('TaskActivityPanel', () => {
       expect(within(a).getByText('truncated')).toBeInTheDocument()
       expect(within(a).getByText(time(TS))).toBeInTheDocument()
       expect(within(b).queryByText('truncated')).toBeNull()
-      expect(b.querySelector('.ml-auto')).toBeNull()
+      expect(b.textContent).not.toMatch(/\d{1,2}:\d{2}/)
     })
 
     it('says so when content capture is off', () => {
@@ -402,10 +402,10 @@ describe('TaskActivityPanel', () => {
       const li = document.querySelector('[data-kind="finished"]') as HTMLElement
       expect(li).toHaveTextContent('Task finished')
       expect(li).not.toHaveTextContent('in ')
-      expect(li.querySelector('.ml-auto')).toBeNull()
+      expect(li.textContent).not.toMatch(/\d{1,2}:\d{2}/)
     })
 
-    it('shows a failed task with its error class and red styling', () => {
+    it('shows a failed task with its error class', () => {
       renderPanel()
       push({ op: 'backlog', taskId: T, events: [bare(1, 'task.finished', { success: false, errorClass: 'timeout', durationMs: 0 })] })
       const li = document.querySelector('[data-kind="finished"]') as HTMLElement
@@ -444,10 +444,11 @@ describe('TaskActivityPanel', () => {
       expect(within(section).queryByText(/not in the recent feed/)).toBeNull()
     })
 
-    it('shows success in green, also when the result carries no flag', () => {
+    it('shows success also when the result carries no flag', () => {
       feed = [resultEvent({ task_id: T, result: 'fine' })]
       renderPanel()
       push({ op: 'backlog', taskId: T, finished: true, events: [bare(1, 'task.finished')] })
+      expect(screen.getByText('Succeeded')).toBeInTheDocument()
       expect(screen.queryByText('Failed')).toBeNull()
     })
 
