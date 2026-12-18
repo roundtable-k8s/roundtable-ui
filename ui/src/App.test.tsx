@@ -53,6 +53,9 @@ function renderAt(path: string) {
   return render(<MemoryRouter initialEntries={[path]}><App /></MemoryRouter>)
 }
 
+// Route tests wait for document.title: after a redirect or a lazy page it is set one render
+// later than the content the test waited for, and read at once it can still be the previous
+// test's title (#776).
 describe('App shell accessibility', { timeout: 15000 }, () => {
   afterEach(() => {
     vi.restoreAllMocks()
@@ -128,7 +131,7 @@ describe('App shell accessibility', { timeout: 15000 }, () => {
   it('redirects /queues to the Fleet Queues tab and keeps the query string', async () => {
     renderAt('/queues?table=x')
     expect(await screen.findByRole('heading', { name: 'Fleet stub' })).toBeTruthy()
-    expect(document.title).toContain('Fleet: Queues')
+    await waitFor(() => expect(document.title).toContain('Fleet: Queues'))
   })
 
   it('highlights Schedules on trigger detail pages and has no Triggers entry', async () => {
@@ -142,19 +145,19 @@ describe('App shell accessibility', { timeout: 15000 }, () => {
   it('redirects /triggers to the triggers tab of Schedules, keeping ?table=', async () => {
     renderAt('/triggers?table=x')
     await screen.findByText('Schedules stub', {}, { timeout: 4000 })
-    expect(document.title).toBe('Schedules: All triggers - Round Table')
+    await waitFor(() => expect(document.title).toBe('Schedules: All triggers - Round Table'))
   })
 
   it('moves /running and /flow to the Live page, titled by tab', async () => {
     renderAt('/flow?table=a')
     await screen.findByText('LivePage stub')
-    expect(document.title).toBe('Live: Message Flow - Round Table')
+    await waitFor(() => expect(document.title).toBe('Live: Message Flow - Round Table'))
   })
 
   it('titles /running as the Live page', async () => {
     renderAt('/running?task=t1')
     await screen.findByText('LivePage stub')
-    expect(document.title).toBe('Live - Round Table')
+    await waitFor(() => expect(document.title).toBe('Live - Round Table'))
   })
 
   it('has a skip link that focuses main', () => {
@@ -188,14 +191,14 @@ describe('App shell accessibility', { timeout: 15000 }, () => {
     expect(document.title).toBe('Command Center - Round Table')
     fireEvent.click(screen.getByRole('link', { name: /Fleet/ }))
     await screen.findByText('Fleet stub')
-    expect(document.title).toBe('Fleet - Round Table')
+    await waitFor(() => expect(document.title).toBe('Fleet - Round Table'))
     expect(document.activeElement).toBe(document.getElementById('main'))
   })
 
   it('redirects /roundtables to the Round Tables tab of Missions, keeping the query', async () => {
     renderAt('/roundtables?table=x')
     await screen.findByText('MissionsPage stub')
-    expect(document.title).toBe('Missions: Round Tables - Round Table')
+    await waitFor(() => expect(document.title).toBe('Missions: Round Tables - Round Table'))
     expect(screen.queryByRole('link', { name: 'Round Tables' })).toBeNull()
   })
 
@@ -230,7 +233,7 @@ describe('App shell accessibility', { timeout: 15000 }, () => {
   it('redirects /costs to Command Center with the cost panel open and the table kept', async () => {
     renderAt('/costs?table=x')
     expect(await screen.findByText('Dashboard stub')).toBeTruthy()
-    expect(document.title).toBe('Cost details - Round Table')
+    await waitFor(() => expect(document.title).toBe('Cost details - Round Table'))
     expect(within(screen.getByRole('navigation', { name: 'Main' })).queryByRole('link', { name: /Cost Details/ })).toBeNull()
   })
 
@@ -247,8 +250,6 @@ describe('App shell accessibility', { timeout: 15000 }, () => {
     expect(screen.getByRole('link', { name: 'Back to Command Center' }).getAttribute('href')).toBe('/?table=dev')
   })
 
-  // The title follows the redirect one render after the tab shows, so wait for it:
-  // read at once it can still be the previous test's (#776).
   it('moves /chat to the Chat tab of Talk, keeping the query string', async () => {
     renderAt('/chat?knight=a&ns=b&run=c&table=dev')
     expect(await screen.findByRole('tab', { name: 'Chat', selected: true })).toBeTruthy()
@@ -291,7 +292,7 @@ describe('old routes', () => {
   it.each(MOVED)('%s?table=x lands on %s (%s)', async (path, stub, title) => {
     renderAt(`${path}?table=x`)
     expect(await screen.findByText(stub, {}, { timeout: 4000 })).toBeTruthy()
-    expect(document.title).toContain(title)
+    await waitFor(() => expect(document.title).toContain(title))
   })
 })
 
