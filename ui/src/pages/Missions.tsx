@@ -91,12 +91,17 @@ function MissionsList() {
                 key={phase}
                 onClick={() => setPhaseFilter(phase)}
                 aria-pressed={phaseFilter === phase}
+                // Stryker disable next-line StringLiteral: class names only, the chip's look; aria-pressed above is the tested state
                 className={`text-xs px-2.5 py-1 rounded-lg transition-colors ${
+                  // Stryker disable next-line ConditionalExpression,EqualityOperator: styling only, which chip gets the active colours
                   phaseFilter === phase
+                    // Stryker disable next-line StringLiteral: class names only
                     ? 'bg-roundtable-gold/20 border border-roundtable-gold/30 text-roundtable-gold'
+                    // Stryker disable next-line StringLiteral: class names only
                     : 'border border-roundtable-steel text-gray-400 hover:text-white hover:border-gray-500'
                 }`}
               >
+                {/* Stryker disable next-line ConditionalExpression,StringLiteral: the All chip reads "All" either way; a badge only changes its colour */}
                 {phase === 'All' ? phase : <PhaseBadge phase={phase} />}
               </button>
             ))}
@@ -110,6 +115,7 @@ function MissionsList() {
               tone="ghost"
               size="sm"
               onClick={() => {
+                // Stryker disable next-line StringLiteral: useUrlParams turns '' into the default, so the filter and URL are the same as with 'All'
                 setPhaseFilter('All')
               }}
             >
@@ -130,6 +136,7 @@ function MissionsList() {
               tone="link"
               className="mt-2"
               onClick={() => {
+                // Stryker disable next-line StringLiteral: useUrlParams turns '' into the default, so the filter and URL are the same as with 'All'
                 setPhaseFilter('All')
               }}
             >
@@ -139,6 +146,7 @@ function MissionsList() {
         )}
 
         {/* Mission Grid */}
+        {/* Stryker disable next-line ConditionalExpression,EqualityOperator: an empty grid renders nothing; the empty-state message above is what a user sees */}
         {filteredMissions.length > 0 && (
           <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-4">
             {filteredMissions.map((mission) => (
