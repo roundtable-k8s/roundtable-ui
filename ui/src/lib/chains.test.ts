@@ -82,6 +82,7 @@ describe('chain WS updates', () => {
     const u = parseChainUpdate({ name: 'doc-sweep', namespace: 'roundtable' }, { op: 'delete' })!
     expect(applyChainUpdate(chains, u).map(c => c.name)).toEqual(['pr-pipeline'])
     expect(parseChainUpdate(null)).toBeNull()
+    expect(parseChainUpdate(function demo() {})).toBeNull()
     expect(parseChainUpdate({ phase: 'x' })).toBeNull()
   })
 })
@@ -313,11 +314,12 @@ describe('nextRunClock and scheduleSummary details', () => {
   })
   it('formats a 2-digit hour and minute in the chain zone, defaulting to UTC', () => {
     const utc = nextRunClock(mk({ nextScheduledAt: '2026-11-26T09:05:00Z' }))
-    expect(utc).toMatch(/^09:05(?!:)/)
+    const fmt = (zone: string) => new Date('2026-11-26T09:05:00Z').toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', timeZone: zone })
+    expect(utc).toBe(`${fmt('UTC')} UTC`)
     expect(utc.endsWith(' UTC')).toBe(true)
     expect(nextRunClock(mk({ nextScheduledAt: '2026-11-26T09:05:00Z', timeZone: 'UTC' }))).toBe(utc)
     const tokyo = nextRunClock(mk({ nextScheduledAt: '2026-11-26T09:05:00Z', timeZone: 'Asia/Tokyo' }))
-    expect(tokyo).toMatch(/^06:05|^18:05/)
+    expect(tokyo).toBe(`${fmt('Asia/Tokyo')} Asia/Tokyo`)
     expect(tokyo.endsWith(' Asia/Tokyo')).toBe(true)
   })
   it('falls back to the zone name when the zone is invalid', () => {
