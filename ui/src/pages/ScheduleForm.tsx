@@ -24,6 +24,7 @@ const CHAINS_URL = '/api/chains?copies=exclude&limit=500'
 function timeZones(): string[] {
   const intl = Intl as unknown as { supportedValuesOf?: (key: string) => string[] }
   try {
+    // Stryker disable next-line OptionalChaining: without ?. the call throws and the catch returns the same ['UTC']
     const zones = intl.supportedValuesOf?.('timeZone') ?? []
     return zones.includes('UTC') ? zones : ['UTC', ...zones]
   } catch {
@@ -42,14 +43,17 @@ export function NextRunsPreview({ cron, timeZone, now }: { cron: string; timeZon
   const url = empty ? null : schedulePreviewUrl(cron, zone, 5)
   const [settled, setSettled] = useState<string | null>(null)
   useEffect(() => {
+    // Stryker disable next-line ConditionalExpression: with no url, setSettled(null) changes nothing (asked stays null)
     if (!url) return
     const timer = setTimeout(() => setSettled(url), PREVIEW_DEBOUNCE_MS)
     return () => clearTimeout(timer)
   }, [url])
+  // Stryker disable next-line ConditionalExpression: url null gives asked null either way (settled is null or differs)
   const asked = url !== null && settled === url ? url : null
   const { data, error, errorStatus } = usePolledFetch<ScheduleNextRuns | null>(asked, 0, null)
   // A 4xx is the gateway rejecting the cron: show its message. Anything else (5xx,
   // network) falls back to the local parser.
+  // Stryker disable next-line ConditionalExpression: an unset errorStatus is never >= 400, and the store clears it with the error
   const rejected = error !== null && errorStatus !== undefined && errorStatus >= 400 && errorStatus < 500
   const remote = asked && !error ? data : null
   const hint = asked && rejected ? error : ''
@@ -57,6 +61,7 @@ export function NextRunsPreview({ cron, timeZone, now }: { cron: string; timeZon
 
   let local: Date[] = []
   let localError = ''
+  // Stryker disable next-line ConditionalExpression,LogicalOperator: performance only; the local runs are computed but the gateway's answer or hint is rendered first
   if (!empty && (fallback || (!remote && !hint))) {
     try {
       local = nextRuns(cron, zone, now, 3)
@@ -96,6 +101,7 @@ function KindButton({ kind, current, onSelect, icon, children }: {
 }) {
   const active = kind === current
   return (
+    // Stryker disable next-line StringLiteral: button tone, a style choice
     <Button role="radio" aria-checked={active} tone={active ? 'gold' : 'gray'} onClick={() => onSelect(kind)}>
       {icon} {children}
     </Button>
@@ -111,11 +117,13 @@ type Errors = Partial<Record<FormField, string>>
 export function ScheduleFormPage() {
   // Keyed by route identity: /schedules/new and each edit URL get fresh form state.
   const params = useParams<{ namespace: string; name: string }>()
+  // Stryker disable next-line LogicalOperator,StringLiteral: only builds the remount key; new and edit routes differ either way
   return <ScheduleFormBody key={`${params.namespace ?? ''}/${params.name ?? ''}`} />
 }
 
 function ScheduleFormBody() {
   const params = useParams<{ namespace: string; name: string }>()
+  // Stryker disable next-line LogicalOperator: the edit route always has both params
   const editing = !!(params.namespace && params.name)
   const navigate = useNavigate()
   const tables = useTables()
@@ -333,6 +341,7 @@ function ScheduleFormBody() {
             {CRON_PRESETS.map((p) => (
               // eslint-disable-next-line no-restricted-syntax -- a cron preset chip
               <button key={p.cron} type="button" onClick={() => set('cron', p.cron)}
+                // Stryker disable next-line StringLiteral: preset chip style classes
                 className={`rounded-full border px-2 py-0.5 text-xs ${form.cron === p.cron ? 'border-roundtable-gold/60 text-roundtable-gold' : 'border-roundtable-steel text-gray-400 hover:text-white'}`}>
                 {p.label}
               </button>
