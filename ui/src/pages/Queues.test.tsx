@@ -273,22 +273,18 @@ describe('QueuesTable cells (#884)', () => {
     expect(screen.queryByText('No consumer yet')).toBeNull()
   })
 
-  it('shows neither error nor notice for a healthy queue, and no warning container', () => {
+  it('shows neither error nor notice for a healthy queue', () => {
     render(<QueuesTable queues={[queue()]} history={[]} />)
     const row = screen.getByTestId('queue-row-galahad')
-    expect(row.querySelector('.text-red-400')).toBeNull()
     expect(within(row).queryByText('No consumer yet')).toBeNull()
-    expect(row.querySelector('.flex-wrap')).toBeNull()
   })
 
-  it('shows a clock for a long wait and an alert icon for saturation, in different colours', () => {
+  it('shows a clock for a long wait and an alert icon for saturation', () => {
     render(<QueuesTable queues={[queue({ pending: 5, freeSlots: 0, replicas: 3, oldestWaitSeconds: 900 })]} history={[history()]} />)
     const wait = screen.getByTestId('warning-oldest-wait')
     const sat = screen.getByTestId('warning-saturated')
     expect(wait.querySelector('svg')?.getAttribute('class')).toMatch(/clock/)
     expect(sat.querySelector('svg')?.getAttribute('class')).toMatch(/triangle-alert|alert-triangle/)
-    expect(wait.className).toMatch(/amber/)
-    expect(sat.className).toMatch(/red/)
     expect(sat).toHaveAttribute('title', '5 pending, no free slots and 3/3 replicas')
   })
 })

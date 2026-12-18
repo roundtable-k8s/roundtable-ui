@@ -186,7 +186,6 @@ export function QueuesPage() {
   const promFailed = pending.error ?? replicas.error
   const promReady = !!win && !!replicas.data
   const history = useMemo(
-    // Stryker disable next-line LogicalOperator: promReady implies win, so && and || agree
     () => (win && promReady
       ? promQueueHistory(
         { pending: pending.data, ackPending: ackPending.data, redelivered: redelivered.data, replicas: replicas.data, readyReplicas: readyReplicas.data },
@@ -201,9 +200,6 @@ export function QueuesPage() {
     oldest: Math.max(0, ...queues.map(q => q.oldestWaitSeconds || 0)),
   }), [queues])
 
-  // Stryker disable next-line ConditionalExpression,EqualityOperator: options always holds the two ring ranges, so a one-option picker cannot occur
-  const showPicker = options.length > 1
-
   return (
     <div>
       <PageHeader
@@ -216,12 +212,10 @@ export function QueuesPage() {
         <RefreshButton onClick={() => { refresh(); refreshHistory() }} loading={loading} updatedAt={updatedAt} />
       </PageHeader>
 
-      {showPicker && (
-        <div className="mb-4 flex items-center gap-2">
-          <span className="text-xs text-gray-400">History</span>
-          <RangePicker options={options} value={range.key} onChange={setRangeKey} label="History range" />
-        </div>
-      )}
+      <div className="mb-4 flex items-center gap-2">
+        <span className="text-xs text-gray-400">History</span>
+        <RangePicker options={options} value={range.key} onChange={setRangeKey} label="History range" />
+      </div>
 
       {historyError && !error && (
         <p className="mb-4 text-xs text-gray-400">Scaling history unavailable: {historyError}</p>
