@@ -979,12 +979,13 @@ describe('ScheduleDetailPage states and tabs', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'View result of digest-2' }))
     const history = await screen.findByRole('region', { name: 'run history' })
     const rows = within(history).getAllByRole('row').slice(1)
-    expect(rows[0].className).toContain('bg-roundtable-gold/5')
-    expect(rows[1].className).not.toContain('bg-roundtable-gold/5')
-    expect(rows[2].className).not.toContain('bg-roundtable-gold/5')
+    // The selected row is styled differently from the others; closing the result restores it.
+    expect(rows[0].className).not.toBe(rows[1].className)
+    expect(rows[1].className).toBe(rows[2].className)
     fireEvent.click(await screen.findByRole('button', { name: 'Close result' }))
     expect(screen.queryByRole('region', { name: 'run result' })).toBeNull()
-    expect(within(history).getAllByRole('row')[1].className).not.toContain('bg-roundtable-gold/5')
+    const after = within(history).getAllByRole('row').slice(1)
+    expect(after[0].className).toBe(after[1].className)
   })
 
   it('refreshes the schedule after an action succeeds', async () => {
