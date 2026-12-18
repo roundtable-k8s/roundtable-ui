@@ -43,7 +43,9 @@ const MAX_STORED = 20
 function loadStored(): DispatchedTask[] {
   try {
     const raw = sessionStorage.getItem(STORAGE_KEY)
+    // Stryker disable next-line ArrayDeclaration: any placeholder element is dropped by the shape filter below
     const parsed: unknown = raw ? JSON.parse(raw) : []
+    // Stryker disable next-line ConditionalExpression: a non-array makes .filter throw, and the catch below returns the same empty list
     if (!Array.isArray(parsed)) return []
     return parsed
       .filter((r): r is DispatchedTask => !!r && typeof r.taskId === 'string' && typeof r.knight === 'string')
@@ -114,11 +116,13 @@ function UsageLine({ r }: { r: DispatchedTask }) {
     const req = r.model && r.requestedModel && r.model !== r.requestedModel ? ` (requested ${sanitizeText(r.requestedModel)})` : ''
     parts.push(<span key="model" className="font-mono">{m}{req}</span>)
   }
+  // Stryker disable next-line ConditionalExpression: mergeTask's ?? never lets a null cost through, the null check only narrows the type
   if (r.cost !== undefined && r.cost !== null) {
     parts.push(<CostTag key="cost" costUSD={String(r.cost)} notional={r.billing === 'subscription'} />)
   }
   if (r.tokens) parts.push(<span key="tokens">{tokensText({ input: r.tokens.input ?? 0, output: r.tokens.output ?? 0 })}</span>)
   if (r.turns) parts.push(<span key="turns">{r.turns} {r.turns === 1 ? 'turn' : 'turns'}</span>)
+  // Stryker disable next-line ConditionalExpression: mergeTask's ?? never lets a null count through, the null check only narrows the type
   if (r.toolCalls !== undefined && r.toolCalls !== null) parts.push(<span key="tools">{r.toolCalls} tool {r.toolCalls === 1 ? 'call' : 'calls'}</span>)
   if (r.durationMs) parts.push(<span key="dur">{formatSecondsLadder(r.durationMs / 1000)}</span>)
   if (parts.length === 0) return null
@@ -137,6 +141,7 @@ function PullRequests({ prs }: { prs?: PullRequestRef[] }) {
         const href = safeUrl(pr.url)
         const label = sanitizeText(prLabel(pr))
         return (
+          // Stryker disable next-line ConditionalExpression,LogicalOperator: a React key; no visible difference
           <li key={pr.url || i}>
             {/^https?:/i.test(href) ? (
               <a href={href} target="_blank" rel="noopener noreferrer" className="text-roundtable-gold hover:underline">{label}</a>
@@ -153,6 +158,7 @@ function PullRequests({ prs }: { prs?: PullRequestRef[] }) {
 export function DispatchPage() {
   const { knights, error: fleetError } = useFleet(60000)
   const { addToast } = useToast()
+  // Stryker disable next-line StringLiteral: transient; the effect below replaces it with the effective knight
   const [knight, setKnight] = useState('')
   const [task, setTask] = useState('')
   const [dispatching, setDispatching] = useState(false)
@@ -168,6 +174,7 @@ export function DispatchPage() {
   // The chosen knight, or the first one when the fleet no longer lists it
   const effective = knights.some((k) => k.name === knight) ? knight : knights[0]?.name ?? ''
   useEffect(() => {
+    // Stryker disable next-line ConditionalExpression: setting the state to the value it already has bails out, so forcing the call changes nothing
     if (effective !== knight) setKnight(effective)
   }, [effective, knight])
 
@@ -341,6 +348,7 @@ export function DispatchPage() {
           >
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 min-w-0">
+                {/* Stryker disable all: the colour classes of the label, whose text is tested */}
                 <span className={
                   r.type === 'task'
                     ? 'text-xs bg-blue-500/20 text-blue-300 px-2 py-0.5 rounded'
@@ -348,6 +356,7 @@ export function DispatchPage() {
                       ? 'text-xs bg-green-500/20 text-green-400 px-2 py-0.5 rounded'
                       : 'text-xs bg-red-500/20 text-red-300 px-2 py-0.5 rounded'
                 }>
+                {/* Stryker restore all */}
                   {r.type === 'task' ? 'task' : r.success ? 'done' : 'failed'}
                 </span>
                 {r.knight && <span className="font-medium text-white capitalize">{r.knight}</span>}
