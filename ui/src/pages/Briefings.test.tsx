@@ -151,4 +151,145 @@ describe('BriefingsPage', () => {
     expect(screen.getByRole('button', { name: 'Newer briefing' })).toBeEnabled()
     expect(screen.getByRole('button', { name: 'Older briefing' })).toBeDisabled()
   })
+
+  it('asks the briefings endpoint for the list', async () => {
+    apiGet.mockResolvedValue(entries)
+    render(<BriefingsPage />)
+    await screen.findByRole('button', { name: /2024-01-05/ })
+    expect(apiGet).toHaveBeenCalledWith('/api/briefings', expect.anything())
+  })
+
+  it('shows a loading state, not an empty one, while the first list load is pending', async () => {
+    const pending = deferred<unknown>()
+    apiGet.mockReturnValue(pending.promise)
+    render(<BriefingsPage />)
+    expect(screen.getByText('Loading...')).toBeInTheDocument()
+    expect(screen.queryByText('No briefings yet')).not.toBeInTheDocument()
+    expect(screen.queryByText(/Configure a morning chain/)).not.toBeInTheDocument()
+    expect(screen.getByText('0 briefings available')).toBeInTheDocument()
+    await act(async () => { pending.resolve(entries) })
+    expect(await screen.findByRole('button', { name: /2024-01-05/ })).toBeInTheDocument()
+    expect(screen.queryByText('Loading...')).not.toBeInTheDocument()
+    expect(screen.queryByText('No briefings yet')).not.toBeInTheDocument()
+  })
+
+  it('shows no loading text and a full empty state when the list is empty or failed', async () => {
+    apiGet.mockResolvedValue([])
+    const { unmount } = render(<BriefingsPage />)
+    expect(await screen.findByText(/Configure a morning chain/)).toBeInTheDocument()
+    expect(screen.queryByText('Loading...')).not.toBeInTheDocument()
+    expect(screen.queryByText(/briefings available/)).not.toBeInTheDocument()
+    unmount()
+    resetPolledStore()
+    apiGet.mockRejectedValue(new Error('HTTP 500'))
+    render(<BriefingsPage />)
+    await screen.findByText(/Failed to load briefings/)
+    expect(screen.queryByText('Loading...')).not.toBeInTheDocument()
+  })
+
+  it('keeps the list on screen when a refresh fails', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    apiGet.mockResolvedValueOnce(entries).mockRejectedValue(new Error('HTTP 503'))
+    render(<BriefingsPage />)
+    await screen.findByRole('button', { name: /2024-01-05/ })
+    await act(async () => { await vi.advanceTimersByTimeAsync(60_000) })
+    expect(apiGet).toHaveBeenCalledTimes(2)
+    expect(screen.getByRole('button', { name: /2024-01-05/ })).toBeInTheDocument()
+    expect(screen.queryByText(/Failed to load briefings/)).not.toBeInTheDocument()
+  })
+
+  it('clamps to the new last entry when a refresh drops the oldest open one', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    apiGet.mockResolvedValueOnce(entries).mockResolvedValue(entries.slice(0, 2))
+    render(<BriefingsPage />)
+    const older = await screen.findByRole('button', { name: 'Older briefing' })
+    await userEvent.click(older)
+    await userEvent.click(older)
+    expect(await screen.findByRole('heading', { name: /January 1, 2024/ })).toBeInTheDocument()
+
+    await act(async () => { await vi.advanceTimersByTimeAsync(60_000) })
+
+    expect(await screen.findByRole('heading', { name: /January 2, 2024/ })).toBeInTheDocument()
+  })
+
+  it('omits the query string for an entry without a directory', async () => {
+    apiGet.mockResolvedValue([{ name: '2024-01-05.md', dir: '' }])
+    apiGetText.mockResolvedValue('Body')
+    render(<BriefingsPage />)
+    await screen.findByText('Body')
+    expect(apiGetText).toHaveBeenCalledWith('/api/briefings/2024-01-05', expect.anything())
+    expect(screen.queryByTitle('Source directory')).not.toBeInTheDocument()
+  })
+
+  it('labels rows by date without the extension', async () => {
+    apiGet.mockResolvedValue(entries)
+    render(<BriefingsPage />)
+    expect(await screen.findByText('📜 2024-01-05')).toBeInTheDocument()
+    expect(screen.getByText('📜 2024-01-02')).toBeInTheDocument()
+    expect(screen.getByText('📜 2024-01-01')).toBeInTheDocument()
+  })
+
+  it('shows word count and reading time for the body', async () => {
+    apiGet.mockResolvedValue([entries[0]])
+    apiGetText.mockResolvedValue('  one   two\nthree\tfour  ')
+    render(<BriefingsPage />)
+    expect(await screen.findByText(/^4 words$/)).toBeInTheDocument()
+    expect(screen.getByText('1 min read')).toBeInTheDocument()
+  })
+
+  it('rounds the reading time up at 200 words per minute', async () => {
+    apiGet.mockResolvedValue([entries[0]])
+    apiGetText.mockResolvedValue(Array.from({ length: 201 }, () => 'w').join(' '))
+    render(<BriefingsPage />)
+    expect(await screen.findByText('2 min read')).toBeInTheDocument()
+    expect(screen.getByText(/201 words/)).toBeInTheDocument()
+  })
+
+  it('shows a spinner and no metadata while the body loads, and neither for an empty body', async () => {
+    apiGet.mockResolvedValue([entries[0]])
+    const body = deferred<string>()
+    apiGetText.mockReturnValue(body.promise)
+    render(<BriefingsPage />)
+    expect(await screen.findByRole('status', { name: 'Loading' })).toBeInTheDocument()
+    expect(screen.queryByText(/words/)).not.toBeInTheDocument()
+    await act(async () => { body.resolve('') })
+    await waitFor(() => expect(screen.queryByRole('status', { name: 'Loading' })).not.toBeInTheDocument())
+    expect(screen.queryByText(/words/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/min read/)).not.toBeInTheDocument()
+  })
+
+  it('shows no metadata when the body failed to load', async () => {
+    apiGet.mockResolvedValue([entries[0]])
+    apiGetText.mockRejectedValue(new ApiError(500, 'HTTP 500'))
+    render(<BriefingsPage />)
+    await screen.findByText(/Failed to load briefing: HTTP 500/)
+    expect(screen.queryByText(/words/)).not.toBeInTheDocument()
+    expect(screen.queryByRole('status', { name: 'Loading' })).not.toBeInTheDocument()
+  })
+
+  it('shows a spinner, not the error, while a retry is in flight, and the error again if it fails', async () => {
+    apiGet.mockResolvedValue([entries[0]])
+    const second = deferred<string>()
+    apiGetText
+      .mockRejectedValueOnce(new ApiError(500, 'HTTP 500'))
+      .mockReturnValueOnce(second.promise)
+    render(<BriefingsPage />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Retry' }))
+    expect(await screen.findByRole('status', { name: 'Loading' })).toBeInTheDocument()
+    expect(screen.queryByText(/Failed to load briefing/)).not.toBeInTheDocument()
+    await act(async () => { second.resolve('Late body') })
+    expect(await screen.findByText('Late body')).toBeInTheDocument()
+  })
+
+  it('shows the error again when the retry fails too', async () => {
+    apiGet.mockResolvedValue([entries[0]])
+    apiGetText
+      .mockRejectedValueOnce(new ApiError(500, 'HTTP 500'))
+      .mockRejectedValueOnce(new ApiError(502, 'HTTP 502'))
+    render(<BriefingsPage />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Retry' }))
+    expect(await screen.findByText(/Failed to load briefing: HTTP 502/)).toBeInTheDocument()
+    expect(screen.queryByRole('status', { name: 'Loading' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument()
+  })
 })
