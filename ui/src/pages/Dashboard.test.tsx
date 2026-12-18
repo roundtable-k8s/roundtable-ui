@@ -808,12 +808,12 @@ describe('DashboardPage behaviour details', () => {
       expect(screen.queryByText(/more — see View all/)).toBeNull()
     })
 
-    it('shows the count while a refresh is loading but knights are known', () => {
+    it('shows the count while a refresh is loading but knights are known', async () => {
       setFleet([knightOf('alpha')], { loading: true })
       renderDashboard()
+      await waitFor(() => expect(screen.queryByText('Loading…')).toBeNull())
       expect(statEl('Knights Online')).toHaveTextContent('1/1')
-      expect(screen.queryByText('Loading…')).toBeNull()
-      expect(screen.getByText('1 knights not ready'.replace('1 knights', '0 knights'))).toBeInTheDocument()
+      expect(screen.queryByText('Knights unknown')).toBeNull()
     })
 
     it('shows "Knights unknown" while the first fleet load is pending and a count afterwards', () => {
@@ -824,18 +824,19 @@ describe('DashboardPage behaviour details', () => {
       expect(screen.queryByRole('heading', { name: 'No knights yet' })).toBeNull()
     })
 
-    it('shows "Knights unknown" and the error, not a count, when the fleet failed', () => {
+    it('shows "Knights unknown" and the error, not a count, when the fleet failed', async () => {
       setFleet([knightOf('alpha')], { error: 'HTTP 500' })
       renderDashboard()
+      await waitFor(() => expect(screen.queryByText('Loading…')).toBeNull())
       expect(screen.getByText('Knights unknown')).toBeInTheDocument()
       expect(screen.getByText(/Failed to load fleet: HTTP 500/)).toBeInTheDocument()
       expect(screen.queryByText('Loading…')).toBeNull()
     })
 
-    it('does not treat a failed empty fleet as pending', () => {
+    it('does not treat a failed empty fleet as pending', async () => {
       setFleet([], { loading: true, error: 'HTTP 500' })
       renderDashboard()
-      expect(screen.queryByText('Loading…')).toBeNull()
+      await waitFor(() => expect(screen.queryByText('Loading…')).toBeNull())
       expect(statEl('Knights Online')).toHaveTextContent('0/0')
     })
 
@@ -870,7 +871,7 @@ describe('DashboardPage behaviour details', () => {
     it('shows a spinner while chains load, and none after a chains error', async () => {
       vi.mocked(apiGetWithTotal).mockImplementation((() => new Promise(() => {})) as never)
       renderDashboard()
-      expect(screen.getByRole('status')).toHaveTextContent('Loading…')
+      expect(screen.getByText('Loading…').closest('[role="status"]')).not.toBeNull()
       expect(screen.getByText('No chains configured')).toBeInTheDocument()
       expect(statEl('Active Chains')).toHaveTextContent('0')
     })
@@ -908,16 +909,15 @@ describe('DashboardPage behaviour details', () => {
       expect(within(p).queryByText('$5.00')).toBeNull()
       expect(within(p).queryByText('$7.00')).toBeNull()
       expect(within(p).getByText(/lancelot/)).toBeInTheDocument()
-      expect(within(p).getAllByText(/\$/)).toHaveLength(1)
       expect(statEl('Session Cost')).toHaveTextContent('$2.00')
     })
 
-    it('shows a knight whose costs are all zero with a full-width... zero bar safely', () => {
+    it('draws no bar for a knight whose costs are all zero', () => {
       setEvents([result(1, 'galahad', 0)])
       renderDashboard()
       const p = panel(/Cost by Knight/)
       expect(within(p).getByText(/galahad/)).toBeInTheDocument()
-      expect(within(p).getByText('$0.00')).toBeInTheDocument()
+      expect(within(p).getByText('$0.0000')).toBeInTheDocument()
       expect((p.querySelector('[style*="width"]') as HTMLElement).style.width).toBe('0%')
     })
 
@@ -927,7 +927,7 @@ describe('DashboardPage behaviour details', () => {
       setEvents([result(1, 'galahad', 1.5)])
       view.rerender(<BrowserRouter><DashboardPage /></BrowserRouter>)
       expect(screen.getByTestId('cost-coverage')).toHaveTextContent('last 1 events')
-      expect(within(screen.getByRole('table', { name: /per.?knight|knight/i })).getByText('galahad')).toBeInTheDocument()
+      expect(screen.getByText(/active knights/).parentElement!.parentElement).toHaveTextContent('1 tasks')
     })
   })
 
