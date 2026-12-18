@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen, fireEvent, act } from '@testing-library/react'
+import { render, screen, fireEvent, act, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { ToastProvider, useToast } from './Toast'
 
@@ -29,6 +29,20 @@ describe('Toast', () => {
     expect(region).toHaveAttribute('aria-live', 'polite')
     expect(region).toContainElement(screen.getByRole('alert'))
     expect(screen.getByRole('button', { name: 'Dismiss notification' })).toBeInTheDocument()
+  })
+
+  // The item's root element is the parent of its message text.
+  const itemOf = (text: string) => screen.getByText(text).parentElement as HTMLElement
+
+  it('slides a new toast in from below, then to its resting place once mounted', async () => {
+    render(<ToastProvider><ToastTrigger message="Slide" type="info" /></ToastProvider>)
+    fireEvent.click(screen.getByText('Show Toast'))
+    expect(itemOf('Slide')).toHaveClass('translate-y-4', 'opacity-0')
+    expect(itemOf('Slide')).not.toHaveClass('translate-x-full')
+    await waitFor(() => expect(itemOf('Slide')).toHaveClass('translate-x-0', 'opacity-100'))
+    expect(itemOf('Slide')).not.toHaveClass('translate-y-4')
+    // Pointer events are re-enabled on the toast so its dismiss button can be clicked.
+    expect(itemOf('Slide')).toHaveClass('pointer-events-auto')
   })
 
   it.each(['success', 'info', 'warning'] as const)('shows a %s message without an alert role', async (type) => {
@@ -90,6 +104,29 @@ describe('Toast', () => {
       expect(screen.getByText('Bye soon')).toBeInTheDocument()
       act(() => { vi.advanceTimersByTime(100 + 300) })
       expect(screen.queryByText('Bye soon')).toBeNull()
+    })
+
+    it('slides out only the toast whose dismiss button was clicked', () => {
+      render(<ToastProvider><Many /></ToastProvider>)
+      fireEvent.click(screen.getByText('Add'))
+      fireEvent.click(screen.getByText('Add'))
+      fireEvent.click(screen.getAllByRole('button', { name: 'Dismiss notification' })[0])
+      expect(itemOf('Toast 1')).toHaveClass('translate-x-full', 'opacity-0')
+      expect(itemOf('Toast 2')).not.toHaveClass('translate-x-full')
+    })
+
+    it('cancels pending toast timers when the provider unmounts', () => {
+      const setSpy = vi.spyOn(globalThis, 'setTimeout')
+      const clearSpy = vi.spyOn(globalThis, 'clearTimeout')
+      const { unmount } = render(<ToastProvider><ToastTrigger message="Pending" type="info" /></ToastProvider>)
+      fireEvent.click(screen.getByText('Show Toast'))
+      const autoDismissIndex = setSpy.mock.calls.findIndex(([, ms]) => ms === 5000)
+      const handle = setSpy.mock.results[autoDismissIndex].value
+      unmount()
+      // forEach passes (value, key, set), so compare the first argument of each call.
+      expect(clearSpy.mock.calls.map(([timer]) => timer)).toContain(handle)
+      setSpy.mockRestore()
+      clearSpy.mockRestore()
     })
 
     it('removes a toast when its dismiss button is clicked', () => {

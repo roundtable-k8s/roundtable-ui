@@ -19,6 +19,7 @@ const ToastContext = createContext<ToastContextValue | null>(null)
 
 const MAX_TOASTS = 5
 
+// Stryker disable StringLiteral,ObjectLiteral: border, background and text colour classes are styling only; the kind of toast is asserted through its role and text.
 const typeStyles: Record<ToastType, string> = {
   success: 'border-green-500/40 bg-green-900/30',
   info: 'border-blue-500/40 bg-blue-900/30',
@@ -32,6 +33,7 @@ const typeTextColors: Record<ToastType, string> = {
   warning: 'text-yellow-300',
   error: 'text-red-300',
 }
+// Stryker restore StringLiteral,ObjectLiteral
 
 export function useToast() {
   const ctx = useContext(ToastContext)
@@ -45,13 +47,20 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   const timers = useRef(new Set<ReturnType<typeof setTimeout>>())
 
   const later = useCallback((fn: () => void, ms: number) => {
+    // Stryker disable next-line CallExpression: clearTimeout on an already-fired timer does nothing, so the set only grows; no user-visible effect.
     const t = setTimeout(() => { timers.current.delete(t); fn() }, ms)
     timers.current.add(t)
+    // Stryker disable next-line ArrayDeclaration: later reads only refs and setState, which never change identity, so the deps list is constant either way.
   }, [])
 
   useEffect(() => {
     const pending = timers.current
-    return () => { pending.forEach(clearTimeout); pending.clear() }
+    return () => {
+      pending.forEach(clearTimeout)
+      // Stryker disable next-line CallExpression: pending is a local set that the unmounted component never reads again.
+      pending.clear()
+    }
+    // Stryker disable next-line ArrayDeclaration: the effect runs once on mount either way; a constant dependency changes nothing.
   }, [])
 
   const dismiss = useCallback((id: number) => {
@@ -59,15 +68,19 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
     later(() => {
       setToasts(prev => prev.filter(t => t.id !== id))
     }, 300)
+  // Stryker disable next-line ArrayDeclaration: later is stable (useCallback with no deps), so the deps list is constant either way.
   }, [later])
 
   const addToast = useCallback((message: string, type: ToastType) => {
+    // Stryker disable next-line UpdateOperator: ids only need to be unique; counting down keeps them unique and nothing shows the sign.
     const id = nextId.current++
     setToasts(prev => {
       const next = [...prev, { id, message, type, dismissing: false }]
+      // Stryker disable next-line EqualityOperator: at exactly MAX_TOASTS the slice keeps every toast, so >= changes nothing.
       return next.length > MAX_TOASTS ? next.slice(next.length - MAX_TOASTS) : next
     })
     later(() => dismiss(id), 5000)
+    // Stryker disable next-line ArrayDeclaration: dismiss and later never change identity, so the deps list is constant either way.
   }, [dismiss, later])
 
   return (
@@ -93,6 +106,7 @@ function ToastItem({ toast, onDismiss }: { toast: Toast; onDismiss: (id: number)
 
   useEffect(() => {
     requestAnimationFrame(() => setMounted(true))
+    // Stryker disable next-line ArrayDeclaration: the effect runs once on mount either way; a constant dependency changes nothing.
   }, [])
 
   const animClass = toast.dismissing
@@ -106,6 +120,7 @@ function ToastItem({ toast, onDismiss }: { toast: Toast; onDismiss: (id: number)
       role={toast.type === 'error' ? 'alert' : undefined}
       className={`pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-lg border backdrop-blur-sm shadow-lg transition-all duration-300 max-w-sm ${typeStyles[toast.type]} ${animClass}`}
     >
+      {/* Stryker disable next-line StringLiteral: size, flex and text colour classes are styling only; the message text is asserted. */}
       <span className={`text-sm flex-1 ${typeTextColors[toast.type]}`}>{toast.message}</span>
       <Button tone="ghost" size="icon" onClick={() => onDismiss(toast.id)} aria-label="Dismiss notification" className="flex-shrink-0">
         <X className="w-3.5 h-3.5" aria-hidden="true" />
