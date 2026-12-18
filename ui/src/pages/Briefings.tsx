@@ -36,6 +36,15 @@ const entryKey = (b: BriefingEntry) => `${b.dir}/${b.name}`
 const sortNewestFirst = (entries: BriefingEntry[]) =>
   [...entries].sort((a, b) => a.name.localeCompare(b.name) || a.dir.localeCompare(b.dir)).reverse()
 
+// Stryker disable StringLiteral,ConditionalExpression,EqualityOperator: the selected-row highlight is styling only; the repo's lint forbids asserting class names and the row has no other selected state
+const rowClass = (selected: BriefingEntry | null, b: BriefingEntry) =>
+  `w-full text-left px-3 py-2 rounded-lg text-sm transition-colors ${
+    selected && entryKey(selected) === entryKey(b)
+      ? 'bg-roundtable-gold/10 text-roundtable-gold'
+      : 'text-gray-400 hover:text-white hover:bg-roundtable-steel/50'
+  }`
+// Stryker restore StringLiteral,ConditionalExpression,EqualityOperator
+
 export function BriefingsPage() {
   const list = usePolledFetch<BriefingEntry[] | null>('/api/briefings', LIST_REFRESH_MS, null)
   const briefings = useMemo(() => (list.data ? sortNewestFirst(list.data) : []), [list.data])
@@ -73,11 +82,14 @@ export function BriefingsPage() {
   const [retrying, setRetrying] = useState(false)
   // Stryker disable next-line StringLiteral: a non-empty fallback is hidden by the loading or error branch, which are the only states with no data
   const content = briefing.data ?? ''
-  // Stryker disable next-line ConditionalExpression,EqualityOperator: no url means no selection, and then the content pane is not rendered; once data is there loading and retrying are both false
-  const contentLoading = contentUrl !== null && briefing.data === null && (briefing.loading || retrying)
-  // Stryker disable next-line ConditionalExpression,LogicalOperator,EqualityOperator: error and data never coexist for this once-fetched url, so the guards are redundant
+  // Stryker disable next-line ConditionalExpression,EqualityOperator: no url means no selection, and then the content pane is not rendered
+  const hasUrl = contentUrl !== null
+  // Stryker disable next-line ConditionalExpression,EqualityOperator: once data is there loading and retrying are both false, and error and data never coexist for this once-fetched url
+  const noData = briefing.data === null
+  const contentLoading = hasUrl && noData && (briefing.loading || retrying)
+  // Stryker disable next-line LogicalOperator: when there is no error the loading branch already takes precedence, so && versus || on the guards is not visible
   const contentError: ContentError | null =
-    briefing.data === null && briefing.error && !retrying
+    noData && briefing.error && !retrying
       ? { notFound: briefing.errorStatus === 404, message: briefing.error }
       : null
   const { refresh: refreshContent } = briefing
@@ -89,7 +101,7 @@ export function BriefingsPage() {
   // The list is newest first, so "older" is the next index and "newer" the previous one.
   // Stryker disable next-line UnaryOperator: the index is only used while an entry is selected
   const selectedIndex = selected ? briefings.findIndex((b) => entryKey(b) === selectedKey) : -1
-  // Stryker disable next-line ConditionalExpression: the selected entry is always in the list, so the index is never negative here
+  // Stryker disable next-line ConditionalExpression: the index is -1 for one render after a refresh drops the open entry, and the effect reselects before anything is shown, so the wrong neighbour is never visible
   const older = selectedIndex >= 0 ? briefings[selectedIndex + 1] : undefined
   // Stryker disable next-line ConditionalExpression,EqualityOperator: briefings[-1] is undefined, the same as no newer entry
   const newer = selectedIndex > 0 ? briefings[selectedIndex - 1] : undefined
@@ -98,6 +110,8 @@ export function BriefingsPage() {
   const selectedDate = selected ? selected.name.replace('.md', '') : ''
   const wordCount = content ? countWords(content) : 0
   // Stryker disable next-line StringLiteral: the reading time is only rendered with content
+  // Stryker disable next-line OptionalChaining: the metadata bar renders only when an entry is selected
+  const sourceDir = selected?.dir
   const readingTime = content ? calculateReadingTime(content) : ''
 
   return (
@@ -119,13 +133,7 @@ export function BriefingsPage() {
                 <button
                   key={entryKey(b)}
                   onClick={() => setSelected(b)}
-                  // Stryker disable StringLiteral,ConditionalExpression,EqualityOperator: the selected-row highlight is styling only; the repo's lint forbids asserting class names and the row has no other selected state
-                  className={`w-full text-left px-3 py-2 rounded-lg text-sm transition-colors ${
-                    selected && entryKey(selected) === entryKey(b)
-                      ? 'bg-roundtable-gold/10 text-roundtable-gold'
-                      : 'text-gray-400 hover:text-white hover:bg-roundtable-steel/50'
-                  }`}
-                  // Stryker restore StringLiteral,ConditionalExpression,EqualityOperator
+                  className={rowClass(selected, b)}
                 >
                   <span>📜 {b.name.replace('.md', '')}</span>
                   <span className="block text-xs text-gray-400 truncate" title={b.dir}>{b.dir}</span>
@@ -195,8 +203,7 @@ export function BriefingsPage() {
                     <Clock className="w-3 h-3" />
                     {readingTime}
                   </span>
-                  {/* Stryker disable next-line OptionalChaining: this block renders only when an entry is selected */}
-                  {selected?.dir && <span title="Source directory">📁 {selected.dir}</span>}
+                  {sourceDir && <span title="Source directory">📁 {sourceDir}</span>}
                 </div>
               )}
 

@@ -267,7 +267,7 @@ describe('BriefingsPage', () => {
     expect(screen.queryByRole('status', { name: 'Loading' })).not.toBeInTheDocument()
   })
 
-  it('shows a spinner, not the error, while a retry is in flight, and the error again if it fails', async () => {
+  it('shows a spinner, not the error, while a retry is in flight, and then the body', async () => {
     apiGet.mockResolvedValue([entries[0]])
     const second = deferred<string>()
     apiGetText
