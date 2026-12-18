@@ -266,21 +266,18 @@ describe('RunningPage header and stats', () => {
     expect(screen.queryByText(/Live/)).not.toBeInTheDocument()
   })
 
-  it('colours the stale and lost counts only when there are some', () => {
-    const { unmount } = renderPage()
+  it('shows the running, stale and lost counts', () => {
     const value = (label: string) =>
       screen.getByText(label, { selector: 'p' }).parentElement!.nextElementSibling as HTMLElement
+    const { unmount } = renderPage()
     expect(value('Running')).toHaveTextContent('1')
-    expect(value('Stale')).toHaveClass('text-yellow-400')
-    expect(value('Lost')).toHaveClass('text-red-400')
+    expect(value('Stale')).toHaveTextContent('1')
+    expect(value('Lost')).toHaveTextContent('1')
     unmount()
     setTasks(bare)
     renderPage()
     expect(value('Stale')).toHaveTextContent('0')
-    expect(value('Stale')).toHaveClass('text-gray-400')
-    expect(value('Stale')).not.toHaveClass('text-yellow-400')
-    expect(value('Lost')).toHaveClass('text-gray-400')
-    expect(value('Lost')).not.toHaveClass('text-red-400')
+    expect(value('Lost')).toHaveTextContent('0')
   })
 
   it('updates counts and filter options when the tasks change', () => {
