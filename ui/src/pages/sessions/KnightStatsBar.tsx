@@ -49,6 +49,7 @@ export function KnightStatsBar({ stats, selectedKnight, knights, config, onFleet
           Totals across {stats.respondedPods ?? stats.pods!.length}/{stats.podCount ?? stats.pods!.length} pods:
         </span>
         {stats.pods!.map(p => (
+          // Stryker disable next-line StringLiteral: Tailwind class string only (styling, no behaviour); lint bans asserting class names
           <span key={p.pod} className={`px-2 py-1 rounded-full border ${p.ok ? 'border-roundtable-steel text-gray-300' : 'border-red-500/30 text-red-400'}`}>
             <span className="font-mono">{p.pod}</span>
             {p.ok
