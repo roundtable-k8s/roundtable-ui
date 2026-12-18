@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { isFinalStatus, knightKey, mergeTurn, type ChatTurn } from './chat'
+import { isFinalStatus, knightKey, mergeTurn, parseKnights, type ChatTurn } from './chat'
 
 describe('isFinalStatus', () => {
   it('is true only for succeeded and failed', () => {
@@ -18,6 +18,31 @@ describe('knightKey', () => {
   it('is the bare name without a namespace', () => {
     expect(knightKey({ name: 'galahad' })).toBe('galahad')
     expect(knightKey({ name: 'galahad', namespace: '' })).toBe('galahad')
+  })
+})
+
+describe('parseKnights', () => {
+  it('reads the {knights:[...]} envelope and a bare array alike', () => {
+    expect(parseKnights({ knights: ['galahad'] })).toStrictEqual([{ name: 'galahad' }])
+    expect(parseKnights(['galahad'])).toStrictEqual([{ name: 'galahad' }])
+  })
+  it('returns nothing for data that is not a knight list', () => {
+    expect(parseKnights(null)).toStrictEqual([])
+    expect(parseKnights({ knights: 'galahad' })).toStrictEqual([])
+  })
+  it('skips entries without a usable name, including null entries', () => {
+    expect(parseKnights({ knights: [null, '', 42, { namespace: 'fleet' }, { name: '' }, 'lancelot'] }))
+      .toStrictEqual([{ name: 'lancelot' }])
+  })
+  it('keeps the namespace only when it is a non-empty string', () => {
+    expect(parseKnights([{ name: 'a', namespace: 'fleet' }])).toStrictEqual([{ name: 'a', namespace: 'fleet' }])
+    expect(parseKnights([{ name: 'a' }])).toStrictEqual([{ name: 'a' }])
+    expect(parseKnights([{ name: 'a', namespace: '' }])).toStrictEqual([{ name: 'a' }])
+    expect(parseKnights([{ name: 'a', namespace: 7 }])).toStrictEqual([{ name: 'a' }])
+  })
+  it('drops duplicates by key and sorts by key', () => {
+    expect(parseKnights(['b', 'a', { name: 'a' }, { name: 'a', namespace: 'z' }]))
+      .toStrictEqual([{ name: 'a' }, { name: 'b' }, { name: 'a', namespace: 'z' }])
   })
 })
 
@@ -69,5 +94,18 @@ describe('mergeTurn', () => {
   })
   it('takes a trace id that arrives later', () => {
     expect(mergeTurn(turn, { taskId: 't1', traceId: 'def456' }).traceId).toBe('def456')
+  })
+  it('ignores token totals that lack input or output, and a null token value', () => {
+    expect(mergeTurn(turn, { taskId: 't1', tokens: { output: 300 } as unknown as { input: number; output: number } }).tokens).toBeUndefined()
+    expect(mergeTurn(turn, { taskId: 't1', tokens: { input: 1200 } as unknown as { input: number; output: number } }).tokens).toBeUndefined()
+    expect(mergeTurn(turn, { taskId: 't1', tokens: null as unknown as { input: number; output: number } }).tokens).toBeUndefined()
+  })
+  it('keeps the old billing, duration, turns and usage-limit values when the poll omits them or sends the wrong type', () => {
+    const old: ChatTurn = { ...turn, billing: 'sub', durationMs: 5000, turns: 2, usageLimited: true }
+    expect(mergeTurn(old, { taskId: 't1' })).toMatchObject({ billing: 'sub', durationMs: 5000, turns: 2, usageLimited: true })
+    expect(mergeTurn(old, {
+      taskId: 't1', billing: 42 as unknown as string, durationMs: '9' as unknown as number,
+      turns: '3' as unknown as number, usageLimited: 'no' as unknown as boolean,
+    })).toMatchObject({ billing: 'sub', durationMs: 5000, turns: 2, usageLimited: true })
   })
 })
