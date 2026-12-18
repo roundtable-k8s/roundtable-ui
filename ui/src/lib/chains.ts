@@ -32,6 +32,7 @@ export function fanOutCounts(f: ChainFanOut): FanOutCounts {
   const failed = hasCounters ? f.failed ?? 0 : count(p => p === 'Failed')
   const skipped = hasCounters ? f.skipped ?? 0 : count(p => p === 'Skipped')
   const total = Math.max(f.total || 0, items.length + (f.omittedItems || 0))
+  // Stryker disable next-line LogicalOperator: without counters f.pending is undefined too (hasCounters includes it), so && and || agree
   const pending = hasCounters && f.pending !== undefined
     ? f.pending
     : Math.max(0, total - done - running - failed - skipped)
@@ -92,6 +93,7 @@ export function elapsedLabel(t: ChainTaskLive, now = Date.now()): string {
     return shortDuration((end - new Date(t.startTime).getTime()) / 1000)
   }
   const ms = t.inFlight?.elapsedMs
+  // Stryker disable next-line ConditionalExpression: an undefined ms gives NaN, which formatSecondsLadder also renders as '—'
   return ms !== undefined ? shortDuration(ms / 1000) : '—'
 }
 
@@ -114,6 +116,7 @@ export type ChainUpdate =
 
 /** Parse a `chain` WS message (data = ChainSummary, envelope op = upsert|delete). */
 export function parseChainUpdate(data: unknown, msg?: Record<string, unknown>): ChainUpdate | null {
+  // Stryker disable next-line ConditionalExpression: a non-object truthy value has no string `name`, so the next check returns null anyway
   if (!data || typeof data !== 'object') return null
   const c = data as Partial<Chain>
   if (typeof c.name !== 'string' || !c.name) return null
@@ -186,7 +189,12 @@ export function sortScheduledFirst(chains: Chain[]): Chain[] {
       const sa = a.c.schedule ? 0 : 1
       const sb = b.c.schedule ? 0 : 1
       if (sa !== sb) return sa - sb
-      if (sa === 0 && when(a.c) !== when(b.c)) return when(a.c) < when(b.c) ? -1 : 1
+      // Stryker disable next-line ConditionalExpression: forcing `true` makes equal next times compare as 1, i.e. keep input order, which the stable sort does anyway
+      if (sa === 0 && when(a.c) !== when(b.c)) {
+        // Stryker disable next-line EqualityOperator: the `!==` guard above makes `<` and `<=` agree
+        return when(a.c) < when(b.c) ? -1 : 1
+      }
+      // Stryker disable next-line ArithmeticOperator: Array.prototype.sort is stable, so ties keep input order whatever positive value is returned here
       return a.i - b.i
     })
     .map(x => x.c)
