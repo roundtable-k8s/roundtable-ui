@@ -35,10 +35,13 @@ const stateStyle: Record<string, string> = {
   resolved: 'bg-gray-500/20 text-gray-400',
 }
 
+// Stryker disable next-line StringLiteral: the key is only an identity for Maps and React keys; the mutated parts still differ per taskId
 const entryKey = (d: DeadLetter) => `${d.table ?? ''}/${d.taskId}`
 
 export function DeadLettersView({ entries, loading, error, onRetry, onLoadDetail, onLoadEntry }: Props) {
+  // Stryker disable next-line StringLiteral: a stale initial selection is normalised to '' by the effects below, so the initial value is unobservable
   const [knightSel, setKnight] = useState('')
+  // Stryker disable next-line StringLiteral: as above
   const [reasonSel, setReason] = useState('')
   const [selected, setSelected] = useState<DeadLetter | null>(null)
   const [detail, setDetail] = useState<DeadLetter | null>(null)
@@ -63,11 +66,12 @@ export function DeadLettersView({ entries, loading, error, onRetry, onLoadDetail
   // Set on unmount so a running bulk retry stops adding new retries.
   // Stryker disable next-line BooleanLiteral: the effect below sets it to false on mount anyway
   const unmounted = useRef(false)
+  // Stryker disable ArrayDeclaration: re-arming the flag on every render has the same effect as once
   useEffect(() => {
     unmounted.current = false
     return () => { unmounted.current = true }
-    // Stryker disable next-line ArrayDeclaration: re-arming the flag on every render has the same effect as once
   }, [])
+  // Stryker restore ArrayDeclaration
 
   // Earlier attempts of the selected entry, following retryOf at most MAX_EARLIER_ATTEMPTS steps.
   // Runs once per selection; a 404 (entry expired from the store) just ends the walk.
@@ -110,7 +114,9 @@ export function DeadLettersView({ entries, loading, error, onRetry, onLoadDetail
   // A selection whose option vanished (a refresh dropped its last row) counts as "All".
   const knight = knights.includes(knightSel) ? knightSel : ''
   const reason = reasons.includes(reasonSel) ? reasonSel : ''
+  // Stryker disable next-line ConditionalExpression: equivalent; setting state to its current value is a no-op
   useEffect(() => { if (knightSel !== knight) setKnight(knight) }, [knightSel, knight])
+  // Stryker disable next-line ConditionalExpression: equivalent; setting state to its current value is a no-op
   useEffect(() => { if (reasonSel !== reason) setReason(reason) }, [reasonSel, reason])
   const rows = entries.filter((e) => (!knight || e.knight === knight) && (!reason || e.reason === reason))
 
