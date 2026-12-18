@@ -31,17 +31,21 @@ function PromChart({ title, query, win, chain, table, pick }: {
  */
 export function ChainTrends({ chain, table, now = Date.now() }: { chain: string; table?: string; now?: number }) {
   const { index } = useHistoryIndex()
+  // Stryker disable next-line StringLiteral: an unknown key falls back to options[0], which is the 7-day option, so '' behaves the same
   const [rangeKey, setRangeKey] = useState('7d')
   const options = useMemo(() => rangeOptions(index?.limits).filter((o) => o.key !== '24h'), [index?.limits])
   const range = options.find((o) => o.key === rangeKey) ?? options[0]
   // Without the history index the limits are the server's defaults, so usage still gets a window.
   const win = useMemo(() => historyWindow(range, now, index?.limits, true), [index?.limits, range, now])
+  // Stryker disable next-line ArrayDeclaration,BlockStatement: the deps list is constant either way, and an empty catch block returns undefined like the explicit return
   const tz = useMemo(() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone } catch { return undefined } }, [])
   const usageUrl = chainUsageUrl(win, chain, table, tz)
   const usage = usePolledFetch<UsageResponse | null>(usageUrl, 0, null)
   const usageOk = usage.data != null && !usage.error
   const cost = useMemo(() => chainCostSeries(usage.data, chain), [usage.data, chain])
 
+  // Stryker disable next-line StringLiteral: the no-op query returns only this chain's series and the label is overwritten with 'no-op', so the label key is unobservable
+  const pickNoop = (d: Parameters<typeof labelSeries>[0]) => labelSeries(d, 'chain').map((s) => ({ ...s, label: 'no-op' }))
   const showRuns = queryListed(index, 'chain-runs')
   const showNoop = queryListed(index, 'chain-noop-runs')
   const showSteps = queryListed(index, 'chain-step-duration')
@@ -59,7 +63,7 @@ export function ChainTrends({ chain, table, now = Date.now() }: { chain: string;
       </div>
       <div className="space-y-4 bg-roundtable-navy/40 border border-roundtable-steel/50 rounded-lg p-3">
         {showRuns && <PromChart title="Runs per day, by outcome" query="chain-runs" win={win} chain={chain} table={table} pick={(d) => labelSeries(d, 'status')} />}
-        {showNoop && <PromChart title="No-op runs per day" query="chain-noop-runs" win={win} chain={chain} table={table} pick={(d) => labelSeries(d, 'chain').map((s) => ({ ...s, label: 'no-op' }))} />}
+        {showNoop && <PromChart title="No-op runs per day" query="chain-noop-runs" win={win} chain={chain} table={table} pick={pickNoop} />}
         {showSteps && <PromChart title="Step duration p50" query="chain-step-duration" win={win} chain={chain} table={table} pick={(d) => stepQuantileSeries(d, '0.5')} />}
         {showSteps && <PromChart title="Step duration p95" query="chain-step-duration" win={win} chain={chain} table={table} pick={(d) => stepQuantileSeries(d, '0.95')} />}
         {usageOk && (
