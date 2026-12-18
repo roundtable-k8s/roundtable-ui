@@ -21,6 +21,7 @@ export function TreeNodeView({ node, depth = 0 }: { node: SessionTreeNode & { ch
   return (
     <div>
       <div
+        // Stryker disable next-line StringLiteral: the class string is styling only; the row's expand state and keyboard handling are asserted through aria-expanded and Enter
         className={`flex items-center gap-2 py-1 pr-2 rounded hover:bg-roundtable-steel/30 cursor-pointer text-sm ${FOCUS_RING}`}
         {...activatable(() => setExpanded(e => !e), hasChildren ? expanded : undefined)}
       >
@@ -42,6 +43,7 @@ export function TreeNodeView({ node, depth = 0 }: { node: SessionTreeNode & { ch
       </div>
       {expanded && hasChildren && (
         <div>
+          {/* Stryker disable next-line OptionalChaining: this block renders only when hasChildren is true, so node.children is defined */}
           {node.children?.map(child => (
             <TreeNodeView key={child.id} node={child as SessionTreeNode & { children?: SessionTreeNode[] }} depth={depth + 1} />
           ))}
