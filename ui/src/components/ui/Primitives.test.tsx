@@ -121,7 +121,7 @@ describe('Badge', () => {
 })
 
 describe('ProgressBar', () => {
-  it('defaults to a gold fill, h-2 track and clamps the width', () => {
+  it('clamps the fill width to 0-100%', () => {
     const { container, rerender } = render(<ProgressBar percent={50} />)
     const track = container.firstElementChild as HTMLElement
     const fill = track.firstElementChild as HTMLElement
