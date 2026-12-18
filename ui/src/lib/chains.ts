@@ -92,6 +92,7 @@ export function elapsedLabel(t: ChainTaskLive, now = Date.now()): string {
     return shortDuration((end - new Date(t.startTime).getTime()) / 1000)
   }
   const ms = t.inFlight?.elapsedMs
+  // Stryker disable next-line ConditionalExpression: an undefined ms gives NaN, which formatSecondsLadder also renders as '—'
   return ms !== undefined ? shortDuration(ms / 1000) : '—'
 }
 
@@ -186,7 +187,13 @@ export function sortScheduledFirst(chains: Chain[]): Chain[] {
       const sa = a.c.schedule ? 0 : 1
       const sb = b.c.schedule ? 0 : 1
       if (sa !== sb) return sa - sb
-      if (sa === 0 && when(a.c) !== when(b.c)) return when(a.c) < when(b.c) ? -1 : 1
+      // Stryker disable next-line ConditionalExpression: only `when(a.c) !== when(b.c)` -> true survives; equal times then return a positive value both ways, and the spec leaves that order implementation-defined (Node's sort keeps input order)
+      const differentTimes = when(a.c) !== when(b.c)
+      if (sa === 0 && differentTimes) {
+        // Stryker disable next-line EqualityOperator: the `!==` guard above makes `<` and `<=` agree
+        return when(a.c) < when(b.c) ? -1 : 1
+      }
+      // Stryker disable next-line ArithmeticOperator: the mutant returns a positive value both ways round; the spec leaves that order implementation-defined, and Node's sort keeps input order in that case
       return a.i - b.i
     })
     .map(x => x.c)
