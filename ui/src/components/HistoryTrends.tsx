@@ -21,12 +21,15 @@ interface ChartSpec {
  */
 function DailyTrends({ heading, charts, now }: { heading: string; charts: ChartSpec[]; now: number }) {
   const { index } = useHistoryIndex()
+  // Stryker disable next-line StringLiteral: an empty key matches no option, so the fallback is options[0], which is 7d (24h is filtered out below)
   const [rangeKey, setRangeKey] = useState('7d')
   const options = useMemo(() => rangeOptions(index?.limits).filter((o) => o.key !== '24h'), [index?.limits])
   const range = options.find((o) => o.key === rangeKey) ?? options[0]
   const win = useMemo(() => (index ? historyWindow(range, now, index.limits, true) : null), [index, range, now])
   const shown = charts.filter((c) => queryListed(index, c.query))
-  if (!index || !win || shown.length === 0) return null
+  // Stryker disable next-line ConditionalExpression,LogicalOperator: win is null only when index is, and the next line returns null without an index (queryListed is false), so these mutants behave alike
+  if (!index || !win) return null
+  if (shown.length === 0) return null
   return (
     <section aria-label={heading}>
       <div className="flex items-center justify-between mb-3">
