@@ -18,6 +18,15 @@ describe('TalkPage', () => {
     expect(screen.getByRole('tab', { name: 'Dispatch' }).getAttribute('aria-selected')).toBe('true')
   })
 
+  it('shows only the selected panel, Chat by default', () => {
+    render(<MemoryRouter initialEntries={['/talk']}><TalkPage /></MemoryRouter>)
+    expect(screen.getByLabelText('draft')).toBeVisible()
+    expect(screen.getByText('dispatch body')).not.toBeVisible()
+    fireEvent.click(screen.getByRole('tab', { name: 'Dispatch' }))
+    expect(screen.getByText('dispatch body')).toBeVisible()
+    expect(screen.getByLabelText('draft')).not.toBeVisible()
+  })
+
   it('keeps the conversation when switching tabs and back', () => {
     render(<MemoryRouter initialEntries={['/talk']}><TalkPage /></MemoryRouter>)
     fireEvent.change(screen.getByLabelText('draft'), { target: { value: 'hello' } })
