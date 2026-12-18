@@ -20,7 +20,10 @@ const PAD = {
  * caller's own and are passed as children (rendered inside <tbody>).
  */
 export function DataTable({
-  label, columns, density = 'comfortable', size = 'sm', framed = true, hideHeader = false,
+  label, columns, density = 'comfortable',
+  // Stryker disable next-line StringLiteral: the default is never read as a value; only size === 'xs' is checked, so '' renders text-sm like 'sm'
+  size = 'sm',
+  framed = true, hideHeader = false,
   describedBy, testId, className, footer, children,
 }: {
   /** Accessible name of the table (aria-label). */
