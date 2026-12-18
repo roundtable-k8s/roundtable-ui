@@ -10,6 +10,7 @@ export type KnightLoadMap = Map<string, KnightQueue>
 
 /** Map key for a knight: `namespace/name`, the namespace empty when unset. */
 
+// Stryker disable next-line ConditionalExpression: Number.isFinite is false for anything that is not a number, so the typeof check adds nothing
 const isCount = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n) && n >= 0
 
 /**
