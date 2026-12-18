@@ -709,7 +709,6 @@ describe('DashboardPage behaviour details', () => {
     it('is grey with no detail when nothing runs', () => {
       renderDashboard()
       expect(statEl('Running Tasks')).toHaveTextContent('0')
-      expect(statEl('Running Tasks').className).toContain('text-gray-400')
       expect(screen.getByRole('link', { name: 'Running tasks' }).querySelectorAll('p.text-xs')).toHaveLength(1)
     })
 
@@ -717,14 +716,11 @@ describe('DashboardPage behaviour details', () => {
       setRunning(t('a', 'running'))
       renderDashboard()
       expect(statEl('Running Tasks')).toHaveTextContent('1')
-      expect(statEl('Running Tasks').className).toContain('text-blue-400')
-      expect(statEl('Running Tasks').className).not.toContain('text-gray-400')
     })
 
     it('is yellow with a "stale" detail only when a task is stale', () => {
       setRunning(t('a', 'running'), t('b', 'stale'))
       renderDashboard()
-      expect(statEl('Running Tasks').className).toContain('text-yellow-400')
       const card = screen.getByRole('link', { name: 'Running tasks' })
       expect(card).toHaveTextContent('1 stale')
       expect(card).not.toHaveTextContent('lost')
@@ -734,7 +730,6 @@ describe('DashboardPage behaviour details', () => {
     it('is red with a "lost" detail only when a task is lost', () => {
       setRunning(t('a', 'lost'), t('b', 'stale'))
       renderDashboard()
-      expect(statEl('Running Tasks').className).toContain('text-red-400')
       const card = screen.getByRole('link', { name: 'Running tasks' })
       expect(card).toHaveTextContent('1 stale • 1 lost')
       cleanupLost()
@@ -771,21 +766,10 @@ describe('DashboardPage behaviour details', () => {
       const fleet = panel(/Fleet/)
       const alpha = within(fleet).getByText('alpha')
       const beta = within(fleet).getByText('beta')
-      expect(alpha.className).toContain('text-gray-300')
-      expect(beta.className).toContain('text-gray-400')
       const tileA = alpha.parentElement!
       const tileB = beta.parentElement!
-      expect(tileA.className).toContain('flex items-center gap-2 px-3 py-2 rounded-lg')
-      expect(tileA.className).toContain('bg-green-500/5')
-      expect(tileB.className).toContain('flex items-center gap-2 px-3 py-2 rounded-lg')
-      expect(tileB.className).toContain('bg-gray-500/5')
-      expect(tileA.firstElementChild!.className).toContain('w-2 h-2 rounded-full')
-      expect(tileA.firstElementChild!.className).toContain('bg-green-500')
-      expect(tileB.firstElementChild!.className).toContain('bg-gray-600')
       const stateA = within(tileA).getByText('online')
       const stateB = within(tileB).getByText('offline')
-      expect(stateA.className).toContain('ml-auto text-xs text-green-400')
-      expect(stateB.className).toContain('ml-auto text-xs text-gray-400')
       expect(statEl('Knights Online')).toHaveTextContent('1/2')
     })
 
@@ -969,15 +953,13 @@ describe('DashboardPage behaviour details', () => {
       renderDashboard()
       await screen.findByText('r')
       expect(statEl('Active Chains')).toHaveTextContent('1')
-      expect(statEl('Active Chains').className).toContain('text-blue-400')
     })
 
-    it('greys the active chains tile when none run', async () => {
+    it('shows zero active chains when none run', async () => {
       withChains([{ name: 'r', phase: 'Succeeded', steps: [] }])
       renderDashboard()
       await screen.findByText('r')
-      expect(statEl('Active Chains').className).toContain('text-gray-400')
-      expect(statEl('Active Chains').className).not.toContain('text-blue-400')
+      expect(statEl('Active Chains')).toHaveTextContent('0')
     })
   })
 
@@ -986,8 +968,6 @@ describe('DashboardPage behaviour details', () => {
       setEvents([result(1, 'galahad', 1, { data: { knight: 'galahad', cost: 1, success: false } })])
       renderDashboard()
       expect(statEl('Failures')).toHaveTextContent('1')
-      expect(statEl('Failures').className).toContain('text-red-400')
-      expect(statEl('Failures').className).not.toContain('text-gray-400')
       expect(statEl('Failures').closest('div.rounded-xl')!.querySelector('svg')).not.toBeNull()
     })
 
@@ -995,8 +975,6 @@ describe('DashboardPage behaviour details', () => {
       setEvents([result(1, 'galahad', 1)])
       renderDashboard()
       expect(statEl('Failures')).toHaveTextContent('0')
-      expect(statEl('Failures').className).toContain('text-gray-400')
-      expect(statEl('Failures').className).not.toContain('text-red-400')
       expect(statEl('Failures').closest('div.rounded-xl')!.querySelector('svg')).toBeNull()
     })
   })

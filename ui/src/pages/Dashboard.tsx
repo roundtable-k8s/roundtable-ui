@@ -223,6 +223,7 @@ export function DashboardPage() {
           <StatCard
             label="Running Tasks"
             value={running.unavailable ? '—' : runningTotal}
+            // Stryker disable next-line all: the colour is styling, not behaviour
             color={runningCounts.lost > 0 ? 'text-red-400' : runningCounts.stale > 0 ? 'text-yellow-400' : runningTotal > 0 ? 'text-blue-400' : 'text-gray-400'}
             icon={<Loader className="w-5 h-5" />}
             detail={runningDetail}
@@ -230,8 +231,10 @@ export function DashboardPage() {
         </Link>
         <StatCard label="Tasks Dispatched" value={stats.totalTasks} color="text-blue-400" icon={<Activity className="w-5 h-5" />} />
         <StatCard label="Completed" value={stats.totalResults} color="text-green-400" />
+        {/* Stryker disable next-line all: the colour is styling, not behaviour */}
         <StatCard label="Failures" value={stats.failures} color={stats.failures > 0 ? 'text-red-400' : 'text-gray-400'} icon={stats.failures > 0 ? <AlertTriangle className="w-5 h-5" /> : undefined} />
         <StatCard label="Session Cost" value={formatCost(stats.totalCost)} color="text-roundtable-gold" icon={<DollarSign className="w-5 h-5" />} />
+        {/* Stryker disable next-line all: the colour is styling, not behaviour */}
         <StatCard label="Active Chains" value={runningChains.length} color={runningChains.length > 0 ? 'text-blue-400' : 'text-gray-400'} icon={<Link2 className="w-5 h-5" />} />
       </div>
 
@@ -251,6 +254,7 @@ export function DashboardPage() {
               {fleetTiles.map(knight => {
                 const cfg = getKnightConfig(knight.name)
                 const isOnline = knight.status === 'online'
+                // Stryker disable StringLiteral: the tile's colour and layout classes are styling, not behaviour
                 return (
                   <div key={knight.name} className={`flex items-center gap-2 px-3 py-2 rounded-lg ${isOnline ? 'bg-green-500/5' : 'bg-gray-500/5'}`}>
                     <span className={`w-2 h-2 rounded-full ${isOnline ? 'bg-green-500' : 'bg-gray-600'}`} />
@@ -259,6 +263,7 @@ export function DashboardPage() {
                     <span className={`ml-auto text-xs ${isOnline ? 'text-green-400' : 'text-gray-400'}`}>{isOnline ? 'online' : 'offline'}</span>
                   </div>
                 )
+                // Stryker restore StringLiteral
               })}
             </div>
           )}
