@@ -53,6 +53,7 @@ export const PHASE_COLORS: Record<string, PhaseStyle> = {
  *  A phase not in PHASE_COLORS is returned as given. */
 export function phaseLabel(phase: string): string {
   if (!Object.prototype.hasOwnProperty.call(PHASE_COLORS, phase)) return phase
+  // Stryker disable next-line ArrayDeclaration: unreachable fallback; every PHASE_COLORS key starts with a capital letter, so match() never returns null here
   const words = phase.match(/[A-Z][a-z0-9]*/g) ?? [phase]
   return words.map((w, i) => (i === 0 ? w : w.toLowerCase())).join(' ')
 }
@@ -99,9 +100,11 @@ export function knightDisplayStatus(k: { status: string; phase?: string; suspend
   const phaseAdds = (label: string) =>
     !!k.phase && k.phase !== 'Suspended' && k.phase.toLowerCase() !== label.toLowerCase()
   if (k.suspended) {
+    // Stryker disable next-line StringLiteral: label text colour and weight are styling only; the label and the phase pill are asserted
     return { label: 'Suspended', dot: 'bg-red-500', pulse: false, showPhase: phaseAdds('Suspended'), text: 'text-red-400 font-semibold' }
   }
   if (k.status === 'scaled-to-zero') {
+    // Stryker disable next-line StringLiteral: label text colour is styling only; the label, dot and phase pill are asserted
     return { label: 'Scaled to zero', dot: KNIGHT_STATUS_DOT['scaled-to-zero'], pulse: false, showPhase: phaseAdds('Scaled to zero'), text: 'text-gray-400' }
   }
   const label = k.status ? k.status.charAt(0).toUpperCase() + k.status.slice(1) : 'Unknown'
@@ -112,6 +115,7 @@ export function knightDisplayStatus(k: { status: string; phase?: string; suspend
     // "Ready" beside "Online"/"Busy" repeats the status line.
     showPhase: !!k.phase && k.phase.toLowerCase() !== k.status.toLowerCase()
       && !(k.phase === 'Ready' && (k.status === 'online' || k.status === 'busy')),
+    // Stryker disable next-line StringLiteral: label text colour is styling only; the label is asserted
     text: 'text-gray-400',
   }
 }

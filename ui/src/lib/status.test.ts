@@ -78,4 +78,48 @@ describe('knightDisplayStatus phase pill', () => {
     expect(knightDisplayStatus({ status: 'online', phase: 'Degraded' }).showPhase).toBe(true)
     expect(knightDisplayStatus({ status: 'offline', phase: 'Ready' }).showPhase).toBe(true)
   })
+
+  it('hides a phase that only repeats the status, whatever its case', () => {
+    expect(knightDisplayStatus({ status: 'offline', phase: 'offline' }).showPhase).toBe(false)
+    expect(knightDisplayStatus({ status: 'offline', phase: 'Offline' }).showPhase).toBe(false)
+  })
+})
+
+describe('knightDisplayStatus dot colour and label', () => {
+  it.each([
+    ['online', 'bg-green-500'],
+    ['offline', 'bg-red-500'],
+    ['starting', 'bg-yellow-500'],
+    ['busy', 'bg-blue-500'],
+    ['scaled-to-zero', 'bg-gray-500'],
+  ])('status %s has its own dot colour (%s)', (status, dot) => {
+    expect(knightDisplayStatus({ status }).dot).toBe(dot)
+  })
+
+  it('an unrecognised status gets the grey dot and its name capitalised', () => {
+    expect(knightDisplayStatus({ status: 'weird' })).toMatchObject({ label: 'Weird', dot: 'bg-gray-500', pulse: false })
+  })
+
+  it('an empty status reads Unknown with the grey dot', () => {
+    expect(knightDisplayStatus({ status: '' })).toMatchObject({ label: 'Unknown', dot: 'bg-gray-500' })
+  })
+})
+
+describe('knightDisplayStatus phase pill for suspended and scaled-to-zero knights', () => {
+  it('a suspended knight shows a phase that adds information', () => {
+    expect(knightDisplayStatus({ status: 'online', phase: 'Degraded', suspended: true }).showPhase).toBe(true)
+  })
+
+  it('a suspended knight does not repeat its label as the phase, whatever the case', () => {
+    expect(knightDisplayStatus({ status: 'online', phase: 'suspended', suspended: true }).showPhase).toBe(false)
+  })
+
+  it('a scaled-to-zero knight shows a phase that adds information', () => {
+    expect(knightDisplayStatus({ status: 'scaled-to-zero', phase: 'Provisioning' }).showPhase).toBe(true)
+  })
+
+  it('a scaled-to-zero knight does not repeat its label as the phase, whatever the case', () => {
+    expect(knightDisplayStatus({ status: 'scaled-to-zero', phase: 'Scaled to zero' }).showPhase).toBe(false)
+    expect(knightDisplayStatus({ status: 'scaled-to-zero', phase: 'SCALED TO ZERO' }).showPhase).toBe(false)
+  })
 })
