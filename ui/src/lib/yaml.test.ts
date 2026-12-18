@@ -62,4 +62,168 @@ describe('toYaml', () => {
     const keys = ['b', 'a10', 'a2', 'B', '_x', 'a']
     expect([...keys].sort((x, y) => (keyLess(x, y) ? -1 : keyLess(y, x) ? 1 : 0))).toEqual(['_x', 'B', 'a', 'a2', 'a10', 'b'])
   })
+
+  const one = (v: string) => toYaml({ a: v })
+  const dq = (v: string) => `a: "${v}"\n`
+
+  it.each([
+    '', '~', 'null', 'Null', 'NULL', 'y', 'Y', 'yes', 'Yes', 'YES', 'n', 'N', 'no', 'No', 'NO',
+    'true', 'True', 'TRUE', 'false', 'False', 'FALSE', 'on', 'On', 'ON', 'off', 'Off', 'OFF',
+    '.nan', '.NaN', '.NAN', '.inf', '.Inf', '.INF', '+.inf', '+.Inf', '+.INF', '-.inf', '-.Inf', '-.INF',
+  ])('double-quotes the word %j that would read back as a non-string', (w) => {
+    expect(one(w)).toBe(dq(w))
+  })
+
+  it.each(['nulls', 'yess', 'Tru', 'maybe', 'nan', 'inf', '.nanx'])('writes the string %j as is', (w) => {
+    expect(one(w)).toBe(`a: ${w}\n`)
+  })
+
+  it.each([
+    '1', '-1', '+1', '0', '00', '08', '0x1F', '0X1f', '0b101', '0B1', '0o17', '0O7', '017', '1_000', '-0x10', '+0b1',
+    '1.5', '.5', '5.', '1e3', '1E-3', '1e+3', '-.5', '+.5', '-5.', '1.5e10', '-1_0.5_0',
+  ])('double-quotes the number %j', (n) => {
+    expect(one(n)).toBe(dq(n))
+  })
+
+  it.each(['1.5.3', '1e', '1e+', 'x1', '0x', '0b2', '12abc', '+', '.', '--1', '+-1', '-+1', '1-', '1..5', '..5', '1.e', '.e1', '9z', '0b', '1e1.5'])(
+    'does not quote %j as a number', (n) => {
+      expect(one(n)).toBe(`a: ${n}\n`)
+    },
+  )
+
+  it('single-quotes a lone dash, which would start a sequence entry', () => {
+    expect(one('-')).toBe("a: '-'\n")
+  })
+
+  it.each(['1:30', '1:30:15.5', '190:20:30.15', '-1:30', '+1:30', '1_0:30', '1:30.', '12:5', '1:05:09', '1:59', '1:6'])(
+    'double-quotes the sexagesimal number %j', (n) => {
+      expect(one(n)).toBe(dq(n))
+    },
+  )
+
+  it.each(['1:60', '1:3a', ':30', 'a1:30', '1:30x', '1:300'])('does not quote %j as sexagesimal', (n) => {
+    expect(one(n)).toBe(`a: ${n}\n`)
+  })
+
+  it.each([
+    '2001-12-14', '2001-1-2', '2000-02-29', '2001-02-28', '2001-12-31', '2001-01-01', '2004-04-30', '2001-11-30', '2001-01-31', '2001-03-31',
+    '2001-12-14t21:59:43.10-05:00', '2001-12-14T21:59:43Z', '2001-12-14T1:2:3Z', '2001-12-14 21:59:43.10', '2001-12-14 21:59:43',
+    '2001-12-14T23:59:59Z', '2001-12-14 23:59:59', '2001-12-14T00:00:00Z', '2001-12-14 0:0:0', '2001-12-14T21:59:43+05:00',
+    '2001-12-14T21:59:43.1Z', '2001-12-14T21:59:43-05:00', '2001-12-14T21:59:43.123456789Z', '2001-12-14 21:59:43.1',
+  ])('double-quotes the timestamp %j', (t) => {
+    expect(one(t)).toBe(dq(t))
+  })
+
+  it.each([
+    '2001-0-14', '2001-00-14', '2001-13-14', '2001-12-0', '2001-12-00', '2001-12-32', '2001-02-29', '2001-02-30', '2000-02-30',
+    '2001-04-31', '2001-06-31', '2001-01-32', '2001-11-31', '2001-09-31',
+    '2001-12-14T24:00:00Z', '2001-12-14T23:60:00Z', '2001-12-14T23:59:60Z', '2001-12-14 24:00:00', '2001-12-14 23:60:00', '2001-12-14 23:59:60',
+    'x2001-12-14', '2001-12-14x', '2001-12-14T21:59:43', '201-12-14', '20011-12-14', '2001-12-141', '2001-123-14', '2001-12-14T21:59:43.Z',
+    '2001-12-14T21:59:43+0500', '2001-12-14 21:59', '2001-12-14 21:59:43.', '2001-12-14T21:59:43.1+5:00', '2001-12-14T21:59:43z',
+    '2001-12-14T21:59:43Zx', '2001-12-14 21:59:43x', '2001-12-14T21:59Z', '2001-12-14T21::43Z', '2001-12-14T123:59:43Z', '2001-12-14T21:123:43Z',
+    '2001-12-14T21:59:123Z', '2001-12-14 123:59:43', '2001-12-14 21:123:43', '2001-12-14 21:59:123', '2001-12-14T21:59:43+05:0',
+    '2001-12-14 21:59:43Z', '2001-12-14T 21:59:43Z',
+  ])('does not quote %j as a timestamp', (t) => {
+    expect(one(t)).toBe(`a: ${t}\n`)
+  })
+
+  it.each([
+    ['CR', 'a\rb', 'a: "a\\rb"\n'],
+    ['NEL', 'a\u0085b', 'a: "a\\Nb"\n'],
+    ['tab', 'a\tb', 'a: "a\\tb"\n'],
+    ['leading tab', '\ta', 'a: "\\ta"\n'],
+    ['trailing tab', 'a\t', 'a: "a\\t"\n'],
+    ['C1 control', 'a\u009fb', 'a: "a\\x9Fb"\n'],
+    ['DEL', '\u007f', 'a: "\\x7F"\n'],
+    ['NUL', '\u0000', 'a: "\\0"\n'],
+    ['SOH', '\u0001', 'a: "\\x01"\n'],
+    ['ESC', '\u001b', 'a: "\\e"\n'],
+    ['bell, BS, VT, FF', '\u0007\u0008\u000b\u000c', 'a: "\\a\\b\\v\\f"\n'],
+    ['BOM', '\ufeff', 'a: "\\uFEFF"\n'],
+    ['U+FFFE', '\ufffe', 'a: "\\uFFFE"\n'],
+    ['U+FFFF', '\uffff', 'a: "\\uFFFF"\n'],
+    ['astral', '\u{1F600}', 'a: "\\U0001F600"\n'],
+    ['space then newline', 'a \nb', 'a: "a \\nb"\n'],
+    ['quote and backslash in a double-quoted scalar', '\t"\\', 'a: "\\t\\"\\\\"\n'],
+  ])('escapes %s', (_n, v, out) => {
+    expect(one(v)).toBe(out)
+  })
+
+  it.each([
+    ['U+00A1', '\u00a1'], ['U+D7FF', '\ud7ff'], ['U+E000', '\ue000'], ['U+FFFD', '\ufffd'], ['é', 'é'],
+  ])('writes the printable %s as is', (_n, v) => {
+    expect(one(v)).toBe(`a: ${v}\n`)
+  })
+
+  it('writes the printable line separators as single-quoted line breaks', () => {
+    expect(one('a\u2028b')).toBe("a: 'a\n  b'\n")
+    expect(one('a\u2029b')).toBe("a: 'a\n  b'\n")
+    expect(one('a\u2028\u2028b')).toBe("a: 'a\n\n  b'\n")
+    expect(one('\u2028')).toBe("a: '\n'\n")
+    expect(one('\u2028a')).toBe("a: '\n  a'\n")
+    expect(one('a\u2028')).toBe("a: 'a\n'\n")
+  })
+
+  it.each([
+    ['---', "'---'"], ['...', "'...'"], ['--- x', "'--- x'"], ['...x', "'...x'"],
+    ['--', '--'], ['-- x', '-- x'], ['..', '..'], ['.. x', '.. x'], ['-.-', '-.-'], ['a---', 'a---'],
+    ['#a', "'#a'"], ['a #b', "'a #b'"], ['a#b', 'a#b'], ['a: b', "'a: b'"], ['a:b', 'a:b'], ['a:', "'a:'"], ['1:', "'1:'"], ['1:30:', "'1:30:'"],
+    [': a', "': a'"], [':a', ':a'], ['? a', "'? a'"], ['?a', '?a'], ['?', "'?'"], ['- a', "'- a'"], ['-a', '-a'], ['- ', "'- '"],
+    ['a ', "'a '"], [' a', "' a'"], [' ', "' '"], ['a b', 'a b'], ['a  b', 'a  b'], ['a?', 'a?'], ['a-', 'a-'], ['a- b', 'a- b'],
+    [',a', "',a'"], ['[a', "'[a'"], [']a', "']a'"], ['{a', "'{a'"], ['}a', "'}a'"], ['&a', "'&a'"], ['*a', "'*a'"], ['!a', "'!a'"],
+    ['|a', "'|a'"], ['>a', "'>a'"], ["'a", "'''a'"], ['"a', "'\"a'"], ['%a', "'%a'"], ['@a', "'@a'"], ['`a', "'`a'"],
+    ["a'b", "a'b"], ['a"b', 'a"b'], ['a\\b', 'a\\b'], ['a,b', 'a,b'], ['a[b]{c}&*!|>%@`', 'a[b]{c}&*!|>%@`'],
+    ['a :b', 'a :b'], ['a # b', "'a # b'"], ['a:\tb', '"a:\\tb"'], ['a', 'a'], ['ab', 'ab'], ['--a', '--a'], ['..a', '..a'],
+  ])('writes %j as %s', (v, out) => {
+    expect(one(v)).toBe(`a: ${out}\n`)
+  })
+
+  it('writes literal blocks for line breaks in the right shapes', () => {
+    expect(one('a\nb')).toBe('a: |-\n  a\n  b\n')
+    expect(one('a\n b')).toBe('a: |-\n  a\n   b\n')
+    expect(one('\na')).toBe('a: |2-\n\n  a\n')
+    expect(one('\n')).toBe('a: |2+\n\n')
+    expect(one('a\n\nb')).toBe('a: |-\n  a\n\n  b\n')
+    expect(one('a\n')).toBe('a: |\n  a\n')
+    expect(one('a\n\n')).toBe('a: |+\n  a\n\n')
+    expect(one('\n\n')).toBe('a: |2+\n\n\n')
+    expect(one(' a\nb')).toBe('a: |2-\n   a\n  b\n')
+    expect(one('a\nb ')).toBe('a: "a\\nb "\n')
+    expect(one('a \nb')).toBe('a: "a \\nb"\n')
+    expect(one('a\n b\n')).toBe('a: |\n  a\n   b\n')
+    expect(one('a\r\nb')).toBe('a: "a\\r\\nb"\n')
+  })
+
+  it('writes keys with line breaks, empty keys and long keys', () => {
+    expect(toYaml({ 'a\nb': 1 })).toBe('? |-\n  a\n  b\n: 1\n')
+    expect(toYaml({ 'a\u2028b': 1 })).toBe('? \'a\n  b\'\n: 1\n')
+    expect(toYaml({ '': 1 })).toBe('"": 1\n')
+    expect(toYaml({ '-': 1 })).toBe("'-': 1\n")
+    expect(toYaml({ true: 1 })).toBe('"true": 1\n')
+    expect(toYaml({ ['k'.repeat(128)]: 1 })).toBe(`${'k'.repeat(128)}: 1\n`)
+    expect(toYaml({ ['é'.repeat(65)]: 1 })).toBe(`? ${'é'.repeat(65)}\n: 1\n`)
+    expect(toYaml({ ['é'.repeat(64)]: 1 })).toBe(`${'é'.repeat(64)}: 1\n`)
+  })
+
+  it('writes top-level scalars and empty collections', () => {
+    expect(toYaml('x')).toBe('x\n')
+    expect(toYaml('')).toBe('""\n')
+    expect(toYaml(null)).toBe('null\n')
+    expect(toYaml(true)).toBe('true\n')
+    expect(toYaml(false)).toBe('false\n')
+    expect(toYaml(5)).toBe('5\n')
+    expect(toYaml([])).toBe('[]\n')
+    expect(toYaml({})).toBe('{}\n')
+    expect(toYaml({ a: undefined })).toBe('{}\n')
+    expect(toYaml({ a: { b: undefined } })).toBe('a: {}\n')
+    expect(toYaml([1, 'a'])).toBe('- 1\n- a\n')
+  })
+
+  it('writes numbers like Go does', () => {
+    expect(toYaml({ a: 0, b: -3, c: 1.5, d: 1e21, e: 1e-7, f: 123456, g: 1234567.5, h: 0.0001, i: 0.00001, j: 1.5e-10 })).toBe(
+      'a: 0\nb: -3\nc: 1.5\nd: 1e+21\ne: 1e-07\nf: 123456\ng: 1.2345675e+06\nh: 0.0001\ni: 1e-05\nj: 1.5e-10\n',
+    )
+    expect(() => toYaml(NaN)).toThrow('YAML: non-finite number')
+    expect(() => toYaml({ a: Infinity })).toThrow('non-finite')
+  })
 })
