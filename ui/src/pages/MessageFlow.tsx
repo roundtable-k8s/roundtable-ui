@@ -80,6 +80,7 @@ export function MessageFlowPage() {
       const parsed = parseEvent(event, fleetDomains)
       if (filterDomain) {
         // Results carry no domain — fall back to the knight's configured domain
+        // Stryker disable next-line StringLiteral: no domain filter value is '', so any other fallback string is dropped the same way
         const domain = parsed.domain || (parsed.knight ? (fleetKnights.find(k => k.name === parsed.knight)?.domain || getKnightConfig(parsed.knight).domain) : '')
         if (domain !== filterDomain) return false
       }
@@ -144,6 +145,7 @@ export function MessageFlowPage() {
         const comms: Record<string, number> = {}
         for (const event of filteredEvents.slice(0, 100)) {
           const parsed = parseEvent(event, fleetDomains)
+          // Stryker disable next-line StringLiteral: a missing sender resolves to no knight whatever the fallback string is
           const from = knightNameForDomain((parsed.data.from as string) || '')
           const to = parsed.knight
           if (from && to && from !== to) {
@@ -247,23 +249,36 @@ function EventCard({ event, expanded, onToggle, onOpenActivity }: {
   const durationMs = typeof data.duration_ms === 'number' ? data.duration_ms : undefined
   const toolCalls = typeof data.tool_calls === 'number' ? data.tool_calls : undefined
 
+  // Stryker disable StringLiteral,ConditionalExpression: styling only
+  const cardClass = `rounded-lg border transition-colors ${
+    isTask ? 'bg-blue-500/5 border-blue-500/10' : 'bg-green-500/5 border-green-500/10'
+  } ${expanded ? 'ring-1 ring-roundtable-gold/30' : ''}`
+  // Stryker restore StringLiteral,ConditionalExpression
+
   return (
     <div
-      className={`rounded-lg border transition-colors ${
-        isTask ? 'bg-blue-500/5 border-blue-500/10' : 'bg-green-500/5 border-green-500/10'
-      } ${expanded ? 'ring-1 ring-roundtable-gold/30' : ''}`}
+      className={cardClass}
     >
       <div className="flex items-center gap-2 text-xs px-3 py-2">
         {/* eslint-disable-next-line no-restricted-syntax -- a disclosure header that expands the event row */}
         <button type="button" onClick={onToggle} aria-expanded={expanded}
+          // Stryker disable next-line StringLiteral,ConditionalExpression: styling only
           className={`flex items-center gap-2 flex-1 min-w-0 text-left cursor-pointer ${FOCUS_RING}`}>
-        <span className={isTask ? 'text-blue-400' : 'text-green-400'}>{isTask ? '📤' : '📥'}</span>
-        <span className={`font-medium ${isTask ? 'text-blue-400' : 'text-green-400'}`}>
+        <span className={
+          // Stryker disable next-line StringLiteral,ConditionalExpression: styling only
+          isTask ? 'text-blue-400' : 'text-green-400'}>
+          {isTask ? '📤' : '📥'}
+        </span>
+        <span className={
+          // Stryker disable next-line StringLiteral,ConditionalExpression: styling only
+          `font-medium ${isTask ? 'text-blue-400' : 'text-green-400'}`}>
           {isTask ? 'TASK' : 'RESULT'}
         </span>
         {cfg && <span className={cfg.color}>{cfg.emoji} {knight}</span>}
         {!isTask && success !== undefined && (
+          // Stryker disable next-line StringLiteral,ConditionalExpression: styling only
           <span className={`px-1.5 py-0.5 rounded text-[10px] font-semibold ${
+            // Stryker disable next-line StringLiteral,ConditionalExpression: styling only
             success ? 'bg-green-500/20 text-green-400' : 'bg-red-500/20 text-red-300'
           }`}>
             {success ? 'OK' : 'FAIL'}
@@ -303,7 +318,9 @@ function EventCard({ event, expanded, onToggle, onOpenActivity }: {
         onClick={onToggle}
         onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onToggle() } }}
       >
-        <p className={`text-xs text-gray-400 ${expanded ? '' : 'line-clamp-2'}`}>{taskText}</p>
+        <p className={
+          // Stryker disable next-line StringLiteral,ConditionalExpression: styling only
+          `text-xs text-gray-400 ${expanded ? '' : 'line-clamp-2'}`}>{taskText}</p>
       </div>
       {expanded && (
         <div className="px-3 pb-3 border-t border-roundtable-steel/30 mt-1 pt-2">
