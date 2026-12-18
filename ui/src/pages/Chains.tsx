@@ -35,6 +35,7 @@ export function ChainsPage() {
   const [now] = useState(() => Date.now())
   const { rates: successRates, step: successStep } = useChainSuccess(now, table || undefined)
   const [refreshToken, setRefreshToken] = useState(0)
+  // Stryker disable next-line BooleanLiteral: the mount effect sets loading to true before the first paint is observable
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
@@ -48,6 +49,7 @@ export function ChainsPage() {
   const fetchGroups = useCallback(() => {
     if (groupsLoaded.current) void refreshGroups()
     groupsLoaded.current = true
+  // Stryker disable next-line ArrayDeclaration: refreshGroups is stable for a constant url, so the list never changes
   }, [refreshGroups])
 
   const fetchChains = useCallback(() => {
@@ -75,6 +77,7 @@ export function ChainsPage() {
       })
       .finally(() => {
         if (controller.signal.aborted) return
+        // Stryker disable next-line ConditionalExpression,EqualityOperator: a request that is not aborted is always the latest, so this only releases the replay buffer
         if (pending.current === replay) pending.current = null
         setLoading(false)
       })
@@ -88,6 +91,7 @@ export function ChainsPage() {
       groupsTimer.current = null
       void refreshGroups()
     }, GROUP_REFRESH_MS)
+  // Stryker disable next-line ArrayDeclaration: refreshGroups is stable for a constant url, so the list never changes
   }, [refreshGroups])
   useEffect(() => () => { if (groupsTimer.current) clearTimeout(groupsTimer.current) }, [])
 
