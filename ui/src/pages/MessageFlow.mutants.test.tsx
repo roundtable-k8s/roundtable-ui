@@ -312,10 +312,11 @@ describe('summary stats', () => {
       result(3, { knight: 'kay', success: false, result: 'bad', cost: 0.5 }),
       result(5, { knight: 'kay', success: false, result: 'worse' }),
       result(4, { knight: 'kay', success: true, cost: '7' }),
+      result(6, { knight: 'kay', success: true }),
     ]
     render(ui())
     expect(stat('Tasks')).toBe('1')
-    expect(stat('Results')).toBe('4')
+    expect(stat('Results')).toBe('5')
     expect(stat('Failures')).toBe('2')
     expect(stat('Cost')).toBe('$2.00')
   })
