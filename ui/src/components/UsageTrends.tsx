@@ -42,6 +42,7 @@ function Summary({ total, resp, days }: { total: number; resp: UsageResponse | n
  */
 export function UsageTrends({ now = Date.now() }: { now?: number }) {
   const { table } = useTableFilter()
+  // Stryker disable next-line StringLiteral: an empty key finds no range and falls back to the first, which is also 7d
   const [rangeKey, setRangeKey] = useState('7d')
   const [knight, setKnight] = useState('')
   const range = USAGE_RANGES.find((r) => r.key === rangeKey) ?? USAGE_RANGES[0]
