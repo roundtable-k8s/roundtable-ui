@@ -35,6 +35,7 @@ export function useCards(): CardsState {
     if (!connected && fetched.current) return
     fetched.current = true
     const controller = new AbortController()
+    // Stryker disable next-line ArrayDeclaration: the placeholder is a non-push value, which applyCardPush turns into a delete of 'undefined.undefined', a no-op
     const replay: CardPush[] = []
     pending.current = replay
     setLoading(true)
@@ -45,7 +46,9 @@ export function useCards(): CardsState {
         setUnavailable(false)
       })
       .catch((e) => {
-        if (controller.signal.aborted || (e as Error)?.name === 'AbortError') return
+        if (controller.signal.aborted) return
+        // Stryker disable next-line ConditionalExpression,StringLiteral: an error named AbortError is never an ApiError, so only the 404 branch below changes state and this guard has no observable effect
+        if ((e as Error)?.name === 'AbortError') return
         if (e instanceof ApiError && e.status === 404) setUnavailable(true)
       })
       .finally(() => {
