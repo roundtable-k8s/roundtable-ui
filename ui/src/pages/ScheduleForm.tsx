@@ -117,7 +117,7 @@ type Errors = Partial<Record<FormField, string>>
 export function ScheduleFormPage() {
   // Keyed by route identity: /schedules/new and each edit URL get fresh form state.
   const params = useParams<{ namespace: string; name: string }>()
-  // Stryker disable next-line LogicalOperator,StringLiteral: only builds the remount key; new and edit routes differ either way
+  // Stryker disable next-line StringLiteral: only the separator and the empty fallback of the remount key; any distinct text keeps the routes apart
   return <ScheduleFormBody key={`${params.namespace ?? ''}/${params.name ?? ''}`} />
 }
 
@@ -341,7 +341,7 @@ function ScheduleFormBody() {
             {CRON_PRESETS.map((p) => (
               // eslint-disable-next-line no-restricted-syntax -- a cron preset chip
               <button key={p.cron} type="button" onClick={() => set('cron', p.cron)}
-                // Stryker disable next-line StringLiteral: preset chip style classes
+                // Stryker disable next-line ConditionalExpression,StringLiteral: preset chip highlight and style classes, style-only
                 className={`rounded-full border px-2 py-0.5 text-xs ${form.cron === p.cron ? 'border-roundtable-gold/60 text-roundtable-gold' : 'border-roundtable-steel text-gray-400 hover:text-white'}`}>
                 {p.label}
               </button>

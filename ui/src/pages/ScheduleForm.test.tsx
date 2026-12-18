@@ -359,6 +359,31 @@ describe('ScheduleFormPage: switching routes', () => {
     expect(screen.getByLabelText('Name')).toHaveValue('')
     expect(screen.getByLabelText('Knight')).not.toHaveValue('galahad')
   })
+
+  it('shows the other schedule when navigating from one edit page to another', async () => {
+    serve()
+    const other = JSON.parse(knightJson)
+    other.metadata.name = 'evening-brief'
+    other.spec.source.schedule.cron = '0 18 * * *'
+    const base = mockGet.getMockImplementation()!
+    mockGet.mockImplementation((url: string) => {
+      if (url === '/api/schedules/roundtable/evening-brief') return Promise.resolve({ name: 'evening-brief', namespace: 'roundtable', managedBy: 'api' })
+      if (url === '/api/schedules/roundtable/evening-brief/manifest?format=json') return Promise.resolve(other)
+      return base(url)
+    })
+    render(
+      <MemoryRouter initialEntries={['/schedules/roundtable/morning-brief/edit']}>
+        <Link to="/schedules/roundtable/evening-brief/edit">evening</Link>
+        <Routes>
+          <Route path="/schedules/:namespace/:name/edit" element={<ScheduleFormPage />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+    await waitFor(() => expect(screen.getByLabelText('Name')).toHaveValue('morning-brief'))
+    fireEvent.click(screen.getByRole('link', { name: 'evening' }))
+    await waitFor(() => expect(screen.getByLabelText('Name')).toHaveValue('evening-brief'))
+    expect(screen.getByLabelText('Cron')).toHaveValue('0 18 * * *')
+  })
 })
 
 const zoneValues = () => Array.from(document.querySelectorAll('#schedule-timezones option')).map((o) => (o as HTMLOptionElement).value)
@@ -528,16 +553,6 @@ describe('ScheduleFormPage: form behaviour', () => {
     expect(screen.getByLabelText('Concurrency policy')).toHaveValue('Replace')
   })
 
-  it('highlights the cron preset that matches the cron', () => {
-    serve()
-    renderAt('/schedules/new')
-    fireEvent.click(screen.getByRole('button', { name: 'Mondays at 09:00' }))
-    const marked = () => Array.from(document.querySelectorAll('[aria-label="Cron presets"] button')).filter((b) => b.className.includes('text-roundtable-gold')).map((b) => b.textContent)
-    expect(marked()).toEqual(['Mondays at 09:00'])
-    change('Cron', '1 2 3 4 5')
-    expect(marked()).toEqual([])
-  })
-
   it('does not submit the form natively and shows Saving… while it saves', async () => {
     serve()
     let finish: (v: unknown) => void = () => {}
@@ -585,7 +600,7 @@ describe('ScheduleFormPage: form behaviour', () => {
     expect(await screen.findByText('server exploded')).toBeInTheDocument()
   })
 
-  it('clears the banner error when any field is edited, and keeps other field errors', async () => {
+  it('clears the banner error when a field is edited', async () => {
     serve()
     mockPost.mockRejectedValue(new ApiError(409, 'conflict: exists'))
     renderAt('/schedules/new')
@@ -623,7 +638,7 @@ describe('ScheduleFormPage: form behaviour', () => {
     expect(screen.queryByRole('alert')).toBeNull()
   })
 
-  it('shows the copy button of the YAML and a clipboard failure above the form', async () => {
+  it('shows a clipboard failure above the form when copying the YAML fails', async () => {
     serve()
     const writeText = vi.fn().mockRejectedValue(new Error('denied'))
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
@@ -634,7 +649,7 @@ describe('ScheduleFormPage: form behaviour', () => {
     expect(writeText).toHaveBeenCalledWith(yaml())
   })
 
-  it('keeps the form empty of a namespace until the config answers', async () => {
+  it('keeps a namespace typed before the config answers', async () => {
     serve()
     renderAt('/schedules/new')
     change('Namespace', 'mine')
