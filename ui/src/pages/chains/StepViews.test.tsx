@@ -186,6 +186,13 @@ describe('LoopRounds', () => {
     expect(within(table).getByRole('link', { name: /activity/ })).toHaveAttribute('href', '/live?task=x1')
   })
 
+  it('keeps the loop body column headers for screen readers', () => {
+    renderIn(<LoopRounds loop={loop()} />)
+    const table = screen.getAllByRole('table', { name: 'Loop body steps' })[0]
+    const headers = within(table).getAllByRole('columnheader', { hidden: true }).map(h => h.textContent)
+    expect(headers).toEqual(['Step', 'Phase', 'Pod', 'Elapsed', 'Heartbeat', 'Activity'])
+  })
+
   it('lists past rounds newest first with a failed marker, errors and output summaries', () => {
     const l = loop({
       iteration: 3,
