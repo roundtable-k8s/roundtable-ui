@@ -44,4 +44,13 @@ describe('SkillFilter', () => {
     expect(screen.queryByText(/knights$/)).toBeNull()
     expect(screen.getByRole('button', { name: /Clear/ })).toBeInTheDocument()
   })
+
+  it('omits the count when only one of shown/total is given', () => {
+    const { unmount } = render(<SkillFilter tags={[]} value={{ text: 'scan' }} onChange={vi.fn()} shown={2} />)
+    expect(screen.queryByText(/knights/)).toBeNull()
+    unmount()
+
+    render(<SkillFilter tags={[]} value={{ text: 'scan' }} onChange={vi.fn()} total={5} />)
+    expect(screen.queryByText(/knights/)).toBeNull()
+  })
 })
