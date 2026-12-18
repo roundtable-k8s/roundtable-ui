@@ -1018,8 +1018,7 @@ describe('ChainsPage fetching, polling and live updates (#890)', () => {
       const { unmount } = renderPage('/chains?chain=doc-sweep')
       await screen.findByText('doc-sweep')
       const names = screen.getAllByText(/^(doc-sweep|pr-pipeline)$/).map(e => e.textContent)
-      expect(names[0]).toBe('doc-sweep')
-      expect(names).toContain('pr-pipeline')
+      expect(names).toEqual(['doc-sweep', 'pr-pipeline'])
       unmount()
 
       serve({ [CHAINS_LIST_URL]: [fanOutChain(), prPipelineChain()], [chainDetailUrl('doc-sweep')]: fanOutChain() })
