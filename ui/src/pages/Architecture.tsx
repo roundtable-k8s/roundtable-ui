@@ -30,15 +30,17 @@ export function ArchitecturePage() {
   const loadedOnce = !loading
   const failure = rtFetch.error ?? msFetch.error
   const error = failure
-  const apiStatus: 'checking' | 'connected' | 'unreachable' =
-    rtFetch.updatedAt || msFetch.updatedAt ? 'connected'
-      // Stryker disable next-line StringLiteral: 'checking' only holds while no endpoint has data, when ListState shows the spinner; no card can display it
-      : loading ? 'checking'
-      : 'unreachable'
+  let apiStats = 'Unreachable'
+  if (rtFetch.updatedAt || msFetch.updatedAt) apiStats = 'Connected'
+  // Stryker disable next-line ConditionalExpression,StringLiteral: this 'Checking…' state only holds while no endpoint has data, when ListState shows the spinner instead of the cards, so no card can display it
+  else if (loading) apiStats = 'Checking…'
 
-  const fetchData = useCallback(() => Promise.all([rtFetch.refresh(), msFetch.refresh()]),
+  const rtRefresh = rtFetch.refresh
+  const msRefresh = msFetch.refresh
+  const fetchData = useCallback(() => {
+    return Promise.all([rtRefresh(), msRefresh()])
     // Stryker disable next-line ArrayDeclaration: usePolledFetch's refresh depends only on fixed urls, so it never changes and an empty list never leaves a stale closure
-    [rtFetch.refresh, msFetch.refresh])
+  }, [rtRefresh, msRefresh])
 
   const knightCount = knights.length
   const onlineKnights = knights.filter(k => k.status === 'online').length
@@ -68,10 +70,7 @@ export function ArchitecturePage() {
       // Stryker disable next-line StringLiteral: Tailwind colour classes are styling only
       color: 'text-green-400 border-green-500/30 bg-green-500/10', 
       connections: ['nats', 'k8s'],
-      stats: apiStatus === 'connected' ? 'Connected'
-        // Stryker disable next-line ConditionalExpression,StringLiteral: the 'checking' branch is unreachable in the cards; the page shows the spinner while it holds
-        : apiStatus === 'checking' ? 'Checking…'
-        : 'Unreachable'
+      stats: apiStats
     },
     { 
       id: 'k8s', 
@@ -137,35 +136,41 @@ export function ArchitecturePage() {
         count={cardCount}
         emptyTitle="No architecture data.">
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6 mb-8">
-          {COMPONENTS.map(comp => (
-            <Card key={comp.id} link={comp.link}
-              // Stryker disable next-line StringLiteral: Tailwind class names are styling only
-              className={`rounded-xl border p-5 block ${comp.color} transition-all hover:scale-[1.02] ${comp.link ? 'cursor-pointer' : ''} ${FOCUS_RING}`}
-            >
-              <div className="flex items-center gap-3 mb-3">
-                {comp.icon}
-                <h2 className="text-lg font-bold">{comp.label}</h2>
+          {COMPONENTS.map(comp => {
+            // Stryker disable next-line LogicalOperator: every card has non-empty stats, and `||` would render the same text without the chip wrapper (styling only)
+            const statsChip = comp.stats && (
+              <div className="mb-3">
+                <span className="text-xs px-2 py-1 rounded bg-white/10 border border-white/20 font-mono">
+                  {comp.stats}
+                </span>
               </div>
-              <p className="text-sm mb-3">{comp.description}</p>
-              {/* Stryker disable next-line LogicalOperator: every card has non-empty stats, and `||` would render the same text without the chip wrapper (styling only) */}
-              {comp.stats && (
-                <div className="mb-3">
-                  <span className="text-xs px-2 py-1 rounded bg-white/10 border border-white/20 font-mono">
-                    {comp.stats}
-                  </span>
+            )
+            // Stryker disable next-line ConditionalExpression,EqualityOperator: every card lists at least one connection, so the guard is always true today
+            const connectionChips = comp.connections.length > 0 && (
+              <div className="flex flex-wrap gap-1">
+                {comp.connections.map(c => {
+                  const target = COMPONENTS.find(x => x.id === c)
+                  // Stryker disable next-line OptionalChaining: every connection id names a card in COMPONENTS, so target is never undefined
+                  const name = target?.label.split('(')[0].trim() || c
+                  return <span key={c} className="text-xs px-2 py-0.5 rounded-full bg-white/5 border border-white/10">→ {name}</span>
+                })}
+              </div>
+            )
+            return (
+              <Card key={comp.id} link={comp.link}
+                // Stryker disable next-line StringLiteral: Tailwind class names are styling only
+                className={`rounded-xl border p-5 block ${comp.color} transition-all hover:scale-[1.02] ${comp.link ? 'cursor-pointer' : ''} ${FOCUS_RING}`}
+              >
+                <div className="flex items-center gap-3 mb-3">
+                  {comp.icon}
+                  <h2 className="text-lg font-bold">{comp.label}</h2>
                 </div>
-              )}
-              {/* Stryker disable next-line ConditionalExpression,EqualityOperator: every card lists at least one connection, so the guard is always true today */}
-              {comp.connections.length > 0 && (
-                <div className="flex flex-wrap gap-1">
-                  {comp.connections.map(c => {
-                    const target = COMPONENTS.find(x => x.id === c)
-                    return <span key={c} className="text-xs px-2 py-0.5 rounded-full bg-white/5 border border-white/10">→ {target?.label.split('(')[0].trim() || c}</span>
-                  })}
-                </div>
-              )}
-            </Card>
-          ))}
+                <p className="text-sm mb-3">{comp.description}</p>
+                {statsChip}
+                {connectionChips}
+              </Card>
+            )
+          })}
         </div>
       </ListState>
       <div className="bg-roundtable-slate border border-roundtable-steel rounded-xl p-6">
