@@ -76,6 +76,7 @@ export const TextInput = forwardRef<HTMLInputElement, TextInputProps>(function T
   { error, errorId, tone, size, className = '', ...rest }, ref,
 ) {
   return <input ref={ref} {...controlProps(rest.id, { error, errorId })} {...rest}
+    // Stryker disable next-line BooleanLiteral: invalid is only tested for truthiness and error is a string, so passing error for !!error gives the same class
     className={`${inputClass({ invalid: !!error, tone, size })} ${className}`.trim()} />
 })
 
@@ -85,6 +86,7 @@ export const TextArea = forwardRef<HTMLTextAreaElement, TextAreaProps>(function 
   { error, errorId, tone, size, className = '', ...rest }, ref,
 ) {
   return <textarea ref={ref} {...controlProps(rest.id, { error, errorId })} {...rest}
+    // Stryker disable next-line BooleanLiteral: invalid is only tested for truthiness and error is a string, so passing error for !!error gives the same class
     className={`${inputClass({ invalid: !!error, tone, size })} ${className}`.trim()} />
 })
 
@@ -94,5 +96,6 @@ export const SelectInput = forwardRef<HTMLSelectElement, SelectInputProps>(funct
   { error, errorId, tone, size, className = '', ...rest }, ref,
 ) {
   return <select ref={ref} {...controlProps(rest.id, { error, errorId })} {...rest}
+    // Stryker disable next-line BooleanLiteral: invalid is only tested for truthiness and error is a string, so passing error for !!error gives the same class
     className={`${inputClass({ invalid: !!error, tone, size })} ${className}`.trim()} />
 })
