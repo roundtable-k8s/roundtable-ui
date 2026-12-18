@@ -38,6 +38,7 @@ export function QueueSparkline({ knight, samples, events }: {
 
   const onMove = (e: React.MouseEvent<SVGSVGElement>) => {
     const rect = e.currentTarget.getBoundingClientRect()
+    // Stryker disable next-line ConditionalExpression,EqualityOperator: with a zero-width box x is NaN, ±Infinity or 0, and each of those picks the first sample, so width >= 0 and width > 0 -> true behave the same
     const x = rect.width > 0 ? ((e.clientX - rect.left) / rect.width) * W : 0
     let best = 0
     for (let i = 1; i < g.pending.length; i++) {
@@ -46,6 +47,7 @@ export function QueueSparkline({ knight, samples, events }: {
     setHover(best)
   }
 
+  // Stryker disable next-line ConditionalExpression: samples[null] is undefined, which renders nothing, the same as null
   const hs = hover != null ? samples[hover] : null
   const last = samples[samples.length - 1]
 
@@ -71,6 +73,7 @@ export function QueueSparkline({ knight, samples, events }: {
 
         {/* scale events: vertical rule across both charts + direction marker */}
         {g.events.map(({ x, event }, i) => (
+          // Stryker disable next-line StringLiteral: the React key is never in the DOM; it only helps reconciliation
           <g key={`${event.t}-${i}`} data-testid="scale-event">
             <title>{eventLabel(event)}</title>
             <line x1={x} x2={x} y1={0} y2={totalH} className="stroke-gray-500" strokeWidth={1} strokeDasharray="2 2" />
