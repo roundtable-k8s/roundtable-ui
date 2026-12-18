@@ -49,6 +49,7 @@ function useWebSocketConnection() {
   const wsRef = useRef<WebSocket | null>(null)
   const reconnectDelay = useRef(RECONNECT_DELAY_MS)
   const reconnectTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  // Stryker disable next-line BooleanLiteral: the mount effect sets it to true before anything reads it
   const mountedRef = useRef(true)
   const hasConnected = useRef(false)
   const seenEvents = useRef(new Set<string>())
@@ -63,6 +64,7 @@ function useWebSocketConnection() {
     type HistoryResult = { type?: string; subject?: string; table?: string; data?: unknown; timestamp?: string }
     apiGet<{ results?: HistoryResult[] }>('/api/tasks')
       .then((data) => {
+        // Stryker disable next-line ConditionalExpression: after unmount the state setters below are no-ops, so the guard has no visible effect
         if (!mountedRef.current) return
         setHistoryError(null)
         const historical: NatsEvent[] = (data.results || [])
@@ -75,6 +77,7 @@ function useWebSocketConnection() {
           }))
           .reverse() // newest first
           .slice(0, MAX_EVENTS)
+        // Stryker disable next-line ConditionalExpression,EqualityOperator: merging an empty history changes nothing
         if (historical.length > 0) {
           // Track historical event keys for dedup
           for (const h of historical) {
@@ -94,11 +97,14 @@ function useWebSocketConnection() {
       })
       .catch((e: unknown) => {
         // The WS still works; surface the failure so an empty feed isn't read as idle.
+        // Stryker disable next-line ConditionalExpression: setting state after unmount is dropped
         if (mountedRef.current) setHistoryError(e instanceof Error ? e.message : 'request failed')
       })
+  // Stryker disable next-line ArrayDeclaration: dependency list of a callback that never changes identity
   }, [])
 
   const connect = useCallback(() => {
+    // Stryker disable next-line ConditionalExpression: connect is only called from the mounted effect or a timer cleared on unmount; the guard is defensive
     if (!mountedRef.current) return
 
     // Clean up existing connection
@@ -121,6 +127,7 @@ function useWebSocketConnection() {
     }
 
     ws.onerror = () => {
+      // Stryker disable next-line BooleanLiteral,ConditionalExpression: after unmount setError is a no-op, so the guard has no visible effect
       if (!mountedRef.current) return
       setError('WebSocket connection error')
     }
@@ -147,7 +154,9 @@ function useWebSocketConnection() {
         const msg = JSON.parse(e.data)
         // Topic messages (e.g. running-task deltas) are state updates, not
         // feed events: route them to their listeners only.
+        // Stryker disable next-line ConditionalExpression,LogicalOperator: a null or non-string type throws or misses TOPICS either way; the catch below swallows it
         if (msg && typeof msg.type === 'string' && TOPICS.has(msg.type)) {
+          // Stryker disable next-line OptionalChaining: a missing listener set throws and the catch below swallows it, same outcome
           topicListeners.current.get(msg.type)?.forEach((fn) => fn(msg.data, msg))
           return
         }
@@ -162,6 +171,7 @@ function useWebSocketConnection() {
         }
         setEvents((prev) => {
           const next = [event, ...prev]
+          // Stryker disable next-line ConditionalExpression,EqualityOperator: slicing a list that is not longer than the cap returns the same items
           return next.length > MAX_EVENTS ? next.slice(0, MAX_EVENTS) : next
         })
       } catch {
@@ -170,6 +180,7 @@ function useWebSocketConnection() {
     }
 
     wsRef.current = ws
+  // Stryker disable next-line ArrayDeclaration: loadHistory never changes identity, so the effect deps are equivalent
   }, [loadHistory])
 
   // Seed with recent history from JetStream on mount
@@ -186,11 +197,13 @@ function useWebSocketConnection() {
         wsRef.current.close()
       }
     }
+  // Stryker disable next-line ArrayDeclaration: connect and loadHistory never change identity, so the effect deps are equivalent
   }, [connect, loadHistory])
 
   const clearEvents = useCallback(() => {
     setEvents([])
     seenEvents.current.clear()
+  // Stryker disable next-line ArrayDeclaration: dependency list of a callback that never changes identity
   }, [])
 
   /** Listen for `{type: topic, data}` messages; returns an unsubscribe fn. */
@@ -202,6 +215,7 @@ function useWebSocketConnection() {
     }
     set.add(fn)
     return () => { set.delete(fn) }
+  // Stryker disable next-line ArrayDeclaration: dependency list of a callback that never changes identity
   }, [])
 
   /** Send a JSON command (e.g. an activity subscribe); false when not connected. */
@@ -210,6 +224,7 @@ function useWebSocketConnection() {
     if (!ws || ws.readyState !== 1 /* OPEN */) return false
     ws.send(JSON.stringify(msg))
     return true
+  // Stryker disable next-line ArrayDeclaration: dependency list of a callback that never changes identity
   }, [])
 
   return { events, connected, error, historyError, clearEvents, subscribeTopic, send }

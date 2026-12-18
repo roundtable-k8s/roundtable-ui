@@ -189,6 +189,7 @@ describe('useWebSocket reconnect timing', () => {
     for (const d of [3000, 6000, 12000, 24000, 30000, 30000]) closeAndExpectDelay(d)
     act(() => FakeWS.last.onopen!())
     closeAndExpectDelay(3000)
+    expect(FakeWS.all).toHaveLength(8)
   })
 
   it('applies -25% jitter at the low end and +25% at the high end', () => {
@@ -199,6 +200,7 @@ describe('useWebSocket reconnect timing', () => {
     act(() => FakeWS.last.onopen!())
     rnd.mockReturnValue(1)
     closeAndExpectDelay(3750)
+    expect(FakeWS.all).toHaveLength(3)
   })
 
   it('closes the previous socket, without its close handler, when reconnecting', () => {
