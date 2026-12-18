@@ -1,8 +1,40 @@
 import { describe, it, expect } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter, useLocation } from 'react-router-dom'
+import { MemoryRouter, useLocation, useSearchParams } from 'react-router-dom'
 import { useUrlParam } from './useUrlParam'
+
+function Dyn({ name, def, allowed }: { name: string; def: string; allowed?: readonly string[] }) {
+  const [v, set] = useUrlParam(name, def, allowed)
+  const [, setSp] = useSearchParams()
+  const loc = useLocation()
+  return (
+    <div>
+      <span data-testid="v">{v}</span>
+      <span data-testid="loc">{loc.search}</span>
+      <button onClick={() => set('x')}>set</button>
+      <button
+        onClick={() =>
+          setSp((prev) => {
+            const p = new URLSearchParams(prev)
+            p.set('table', 'prod')
+            return p
+          })
+        }
+      >
+        table
+      </button>
+    </div>
+  )
+}
+
+function App(props: { name: string; def: string; allowed?: readonly string[] }) {
+  return (
+    <MemoryRouter initialEntries={['/p?f=x']}>
+      <Dyn {...props} />
+    </MemoryRouter>
+  )
+}
 
 function Probe({ allowed }: { allowed?: readonly string[] }) {
   const [v, set] = useUrlParam('f', 'all', allowed)
@@ -42,5 +74,34 @@ describe('useUrlParam', () => {
   it('falls back to the default for a value outside allowed', () => {
     renderAt('/p?f=bogus', ['all', 'x'])
     expect(screen.getByTestId('v')).toHaveTextContent('all')
+  })
+
+  it('uses a new default when defaultValue changes', () => {
+    const { rerender } = render(<App name="g" def="a" />)
+    expect(screen.getByTestId('v')).toHaveTextContent('a')
+    rerender(<App name="g" def="b" />)
+    expect(screen.getByTestId('v')).toHaveTextContent('b')
+  })
+
+  it('applies a new allowed list when it changes', () => {
+    const { rerender } = render(<App name="f" def="all" allowed={['all']} />)
+    expect(screen.getByTestId('v')).toHaveTextContent('all')
+    rerender(<App name="f" def="all" allowed={['all', 'x']} />)
+    expect(screen.getByTestId('v')).toHaveTextContent('x')
+  })
+
+  it('writes to the new name when name changes', async () => {
+    const { rerender } = render(<App name="f" def="all" />)
+    rerender(<App name="g" def="all" />)
+    await userEvent.click(screen.getByText('set'))
+    expect(screen.getByTestId('loc')).toHaveTextContent('?f=x&g=x')
+  })
+
+  it('keeps params changed elsewhere after mount when setting', async () => {
+    render(<App name="f" def="all" />)
+    await userEvent.click(screen.getByText('table'))
+    expect(screen.getByTestId('loc')).toHaveTextContent('?f=x&table=prod')
+    await userEvent.click(screen.getByText('set'))
+    expect(screen.getByTestId('loc')).toHaveTextContent('?f=x&table=prod')
   })
 })
