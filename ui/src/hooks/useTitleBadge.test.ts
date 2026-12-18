@@ -114,7 +114,7 @@ describe('useTitleBadge', () => {
     )
     setHidden(true)
     rerender({ events: [makeResult(true)] })
-    setHidden(true)
+    act(() => setHidden(true))
     expect(result.current.count).toBe(1)
   })
 
@@ -130,19 +130,19 @@ describe('useTitleBadge', () => {
     removeSpy.mockRestore()
   })
 
-  it('still counts each recent event once after the seen set has been trimmed', () => {
+  it('does not recount recent events when the seen set is trimmed', () => {
     const { result, rerender } = renderHook(
       ({ events }: { events: NatsEvent[] }) => useTitleBadge(events),
       { initialProps: { events: [] as NatsEvent[] } },
     )
-    // The app passes at most 200 events (MAX_EVENTS in useWebSocket.tsx); stream past the seen-key cap.
-    const stream = Array.from({ length: 1100 }, () => makeResult(true))
+    // The app passes at most 200 events (MAX_EVENTS in useWebSocket.tsx). Stream up to the
+    // seen-key cap (1000), which trims the set, then hide and re-present the newest 200.
+    const stream = Array.from({ length: 1001 }, () => makeResult(true))
     for (let i = 1; i <= stream.length; i++) {
       rerender({ events: stream.slice(Math.max(0, i - 200), i) })
     }
-    setHidden(true)
-    const recent = stream.slice(-200)
-    rerender({ events: [...recent, makeResult(true)] })
+    act(() => setHidden(true))
+    rerender({ events: [...stream.slice(-200), makeResult(true)] })
     expect(result.current.count).toBe(1)
   })
 })
