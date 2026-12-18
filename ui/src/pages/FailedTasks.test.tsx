@@ -249,3 +249,144 @@ describe('FailedTasksPage detail loaders and forced retry', () => {
     expect(await screen.findByText('Retried as retry-c1')).toBeInTheDocument()
   })
 })
+
+describe('FailedTasksPage behaviour behind the mutants', () => {
+  const refreshButton = () => screen.getByRole('button', { name: /refresh/i })
+
+  it('lists the state options with their labels and values', async () => {
+    renderPage()
+    await screen.findAllByTestId('dead-letter-row')
+    const options = within(screen.getByLabelText('State')).getAllByRole('option')
+    expect(options.map((o) => [o.getAttribute('value'), o.textContent])).toEqual([
+      ['all', 'All states'], ['open', 'open'], ['retried', 'retried'], ['resolved', 'resolved'],
+    ])
+  })
+
+  it('shows a zero count for an empty list', async () => {
+    apiGet.mockResolvedValue({ deadLetters: [] })
+    renderPage()
+    expect(await screen.findByText('No failed or lost tasks')).toBeInTheDocument()
+    expect(screen.getByText('0 failed tasks')).toBeInTheDocument()
+  })
+
+  it('shows no count while the first load is pending', async () => {
+    apiGet.mockImplementation(() => new Promise(() => {}))
+    renderPage()
+    await waitFor(() => expect(apiGet).toHaveBeenCalledTimes(1))
+    expect(screen.queryByText(/failed task/)).not.toBeInTheDocument()
+  })
+
+  it('shows no count when the first load fails', async () => {
+    apiGet.mockRejectedValue(new Error('gateway unreachable'))
+    renderPage()
+    expect(await screen.findByText(/gateway unreachable/)).toBeInTheDocument()
+    expect(screen.queryByText(/failed task/)).not.toBeInTheDocument()
+  })
+
+  it('keeps the count when a refresh fails', async () => {
+    renderPage()
+    await screen.findAllByTestId('dead-letter-row')
+    apiGet.mockRejectedValueOnce(new Error('gateway down'))
+    await userEvent.click(refreshButton())
+    expect(await screen.findByText(/gateway down/)).toBeInTheDocument()
+    expect(screen.getByText('2 failed tasks')).toBeInTheDocument()
+  })
+
+  it('shows the full cap note for a full list without a total', async () => {
+    apiGet.mockResolvedValue({ deadLetters: Array.from({ length: 100 }, (_, i) => dl({ taskId: `t${i}` })) })
+    renderPage()
+    expect(await screen.findByTestId('dead-letters-cap')).toHaveTextContent(
+      'Showing the newest 100 (the list is capped, there may be more). Narrow with the state filter to see the rest.')
+  })
+
+  it('shows no cap note for a short list without a total', async () => {
+    apiGet.mockResolvedValue({ deadLetters: letters })
+    renderPage()
+    await screen.findAllByTestId('dead-letter-row')
+    expect(screen.queryByTestId('dead-letters-cap')).not.toBeInTheDocument()
+  })
+
+  it('shows the refresh spinner only while a refresh is pending', async () => {
+    renderPage()
+    await screen.findAllByTestId('dead-letter-row')
+    expect(refreshButton().querySelector('.animate-spin')).toBeNull()
+    let resolveRefresh!: (v: unknown) => void
+    apiGet.mockImplementationOnce(() => new Promise((r) => { resolveRefresh = r }))
+    await userEvent.click(refreshButton())
+    await waitFor(() => expect(refreshButton().querySelector('.animate-spin')).not.toBeNull())
+    await act(async () => { resolveRefresh({ deadLetters: letters }) })
+    await waitFor(() => expect(refreshButton().querySelector('.animate-spin')).toBeNull())
+  })
+
+  it('does not mark rows stale during a same-state refresh', async () => {
+    renderPage()
+    await screen.findAllByTestId('dead-letter-row')
+    const box = screen.getByTestId('dead-letters-rows')
+    apiGet.mockImplementationOnce(() => new Promise(() => {}))
+    await userEvent.click(refreshButton())
+    await waitFor(() => expect(apiGet).toHaveBeenCalledTimes(2))
+    expect(box).toHaveAttribute('aria-busy', 'false')
+    expect(box.className).not.toContain('opacity-50')
+    expect(screen.queryByTestId('dead-letters-stale')).not.toBeInTheDocument()
+  })
+
+  it('does not label the rows stale when a same-state refresh fails', async () => {
+    renderPage()
+    await screen.findAllByTestId('dead-letter-row')
+    apiGet.mockRejectedValueOnce(new Error('gateway down'))
+    await userEvent.click(refreshButton())
+    expect(await screen.findByText(/gateway down/)).toBeInTheDocument()
+    expect(screen.queryByTestId('dead-letters-stale')).not.toBeInTheDocument()
+    expect(screen.getByTestId('dead-letters-rows')).toHaveAttribute('aria-busy', 'false')
+  })
+
+  it('does not dim or label the rows after a successful state switch', async () => {
+    renderPage()
+    await screen.findAllByTestId('dead-letter-row')
+    apiGet.mockResolvedValueOnce({ deadLetters: [dl({ taskId: 'o1', error: 'open-only-error', state: 'open' })] })
+    await userEvent.selectOptions(screen.getByLabelText('State'), 'open')
+    expect(await screen.findByText('open-only-error')).toBeInTheDocument()
+    expect(screen.queryByTestId('dead-letters-stale')).not.toBeInTheDocument()
+    expect(screen.getByTestId('dead-letters-rows')).toHaveAttribute('aria-busy', 'false')
+  })
+
+  it('dims the rows but does not label them while a state switch is pending', async () => {
+    renderPage()
+    await screen.findAllByTestId('dead-letter-row')
+    apiGet.mockImplementationOnce(() => new Promise(() => {}))
+    await userEvent.selectOptions(screen.getByLabelText('State'), 'open')
+    await waitFor(() => expect(screen.getByTestId('dead-letters-rows')).toHaveAttribute('aria-busy', 'true'))
+    expect(screen.queryByTestId('dead-letters-stale')).not.toBeInTheDocument()
+  })
+
+  it('shows the rows of the last loaded state, not the first, after a failed switch', async () => {
+    apiGet.mockImplementation((url: string) => Promise.resolve(url.includes('state=open')
+      ? { deadLetters: [dl({ taskId: 'o1', error: 'open-only-error', state: 'open' })] }
+      : { deadLetters: letters }))
+    renderPage()
+    await screen.findAllByTestId('dead-letter-row')
+    await userEvent.selectOptions(screen.getByLabelText('State'), 'open')
+    expect(await screen.findByText('open-only-error')).toBeInTheDocument()
+    apiGet.mockRejectedValueOnce(new Error('gateway down'))
+    await userEvent.selectOptions(screen.getByLabelText('State'), 'resolved')
+    expect(await screen.findByTestId('dead-letters-stale')).toHaveTextContent('Showing open from the last successful load')
+    expect(screen.getByText('open-only-error')).toBeInTheDocument()
+    expect(screen.queryByText('deadline exceeded')).not.toBeInTheDocument()
+  })
+})
+
+describe('FailedTasksPage first load and total edge cases', () => {
+  it('does not dim the rows after a failed first load in the all-states view', async () => {
+    apiGet.mockRejectedValue(new Error('gateway unreachable'))
+    renderPage()
+    expect(await screen.findByText(/gateway unreachable/)).toBeInTheDocument()
+    expect(screen.getByTestId('dead-letters-rows')).toHaveAttribute('aria-busy', 'false')
+  })
+
+  it('shows no cap note when the total equals a full list', async () => {
+    apiGet.mockResolvedValue({ deadLetters: Array.from({ length: 100 }, (_, i) => dl({ taskId: `t${i}` })), total: 100 })
+    renderPage()
+    expect(await screen.findByText('100 failed tasks')).toBeInTheDocument()
+    expect(screen.queryByTestId('dead-letters-cap')).not.toBeInTheDocument()
+  })
+})
