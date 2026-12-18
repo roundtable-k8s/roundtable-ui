@@ -930,7 +930,9 @@ describe('ChainsPage fetching, polling and live updates (#890)', () => {
     serve({ [CHAINS_LIST_URL]: [fanOutChain()] })
     renderPage('/chains')
     await screen.findByText('doc-sweep')
+    const before = [lists(), groupCalls()]
     expect(() => act(() => listeners.get('chain')?.forEach(fn => fn(null, { type: 'chain', op: 'upsert' })))).not.toThrow()
+    expect([lists(), groupCalls()]).toEqual(before)
     expect(screen.getByText('doc-sweep')).toBeInTheDocument()
   })
 

@@ -35,7 +35,7 @@ export function ChainsPage() {
   const [now] = useState(() => Date.now())
   const { rates: successRates, step: successStep } = useChainSuccess(now, table || undefined)
   const [refreshToken, setRefreshToken] = useState(0)
-  // Stryker disable next-line BooleanLiteral: the mount effect sets loading to true before the first paint is observable
+  // Stryker disable next-line BooleanLiteral: the mount effect starts the first fetch and sets loading to true before any test can observe a render; only the first browser frame differs, which tests cannot see
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
