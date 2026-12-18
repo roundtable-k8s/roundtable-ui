@@ -120,6 +120,7 @@ export function historyWindow(range: RangeOption, nowMs: number, limits?: Histor
       to = from + (Math.floor((nowSec - from) / step) + 1) * step
     }
     let start = from + step
+  // Stryker disable next-line EqualityOperator: at to - start == maxRangeSeconds the clamp sets start to the same value, so > and >= behave alike
     if (limits && to - start > limits.maxRangeSeconds) {
       start = to - limits.maxRangeSeconds
       from = start - step
@@ -156,6 +157,7 @@ export function queryListed(index: HistoryIndex | null | undefined, name: string
   return !!q && q.available !== false
 }
 
+// Stryker disable next-line ObjectLiteral: the fallback label is the same p50 / p95 for these two quantiles, so an empty map changes nothing
 const QUANTILE_LABELS: Record<string, string> = { '0.5': 'p50', '0.95': 'p95' }
 
 /**
@@ -232,6 +234,7 @@ export function chainSuccessRates(resp: HistoryResponse | null | undefined, noop
     if (!chain) continue
     const byT = sums.get(chain) ?? new Map<number, { ok: number; all: number }>()
     sums.set(chain, byT)
+    // Stryker disable next-line ArrayDeclaration: a fake point gives a NaN bucket that the all > 0 filter drops
     for (const p of s.points ?? []) {
       const t = p.t - (resp.step || 0)
       const cur = byT.get(t) ?? { ok: 0, all: 0 }
@@ -240,10 +243,13 @@ export function chainSuccessRates(resp: HistoryResponse | null | undefined, noop
       byT.set(t, cur)
     }
   }
+  // Stryker disable next-line ArrayDeclaration: a fake series has no chain label, so it is skipped
   for (const s of noop?.series ?? []) {
     const byT = s.labels?.chain ? sums.get(s.labels.chain) : undefined
     if (!byT) continue
+    // Stryker disable next-line ArrayDeclaration: a fake point has no bucket in the map, so it is skipped
     for (const p of s.points ?? []) {
+      // Stryker disable next-line OptionalChaining: noop is never null inside its loop
       const cur = byT.get(p.t - (noop?.step || 0))
       if (!cur) continue
       cur.all = Math.max(0, cur.all - p.v)
@@ -280,6 +286,7 @@ export function chainUsageUrl(w: Pick<HistoryWindow, 'from' | 'to'>, chain: stri
 
 /** Cost per day and cost per run from usage rows of one chain. Cost per run skips days without runs. */
 export function chainCostSeries(resp: UsageResponse | null | undefined, chain: string): { cost: TrendSeries[]; perRun: TrendSeries[] } {
+  // Stryker disable next-line ArrayDeclaration: a fake row has no group, so the chain filter drops it
   const rows = (resp?.rows ?? []).filter((r) => r.group?.chain === chain && Number.isFinite(Date.parse(r.bucket)))
   const t = (r: UsageRow) => Math.floor(Date.parse(r.bucket) / 1000)
   const cost = rows.filter((r) => Number.isFinite(r.costUSD)).map((r) => ({ t: t(r), v: r.costUSD as number }))
