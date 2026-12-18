@@ -76,6 +76,7 @@ export function ChatPage() {
     if (!knight || !text || sending) return
     setSending(true)
     setError(null)
+    // Stryker disable next-line UpdateOperator: ids only need to be unique within the page; counting down is just as unique
     const id = nextId.current++
     const gen = generation.current
     try {
@@ -103,9 +104,11 @@ export function ChatPage() {
 
   function pick(key: string) {
     const k = knights.find((x) => knightKey(x) === key)
+    // Stryker disable next-line UpdateOperator: the value only has to differ from the one a late response captured; down differs as well
     generation.current++
     staleTimers.current.forEach(clearTimeout)
     staleTimers.current.clear()
+    // Stryker disable next-line ArrayDeclaration,CallExpression: turn ids are never reused, so a leftover stale id matches no later turn
     setStaleIds(new Set())
     setTurns([])
     setSending(false)
