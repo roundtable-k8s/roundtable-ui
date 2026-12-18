@@ -364,7 +364,7 @@ describe('empty and total answers', () => {
 
   it('apiGetWithTotal returns X-Total-Count only when it is a positive number', async () => {
     const cases: Array<[string | null, number | null]> = [
-      [null, null], ['0', null], ['-3', null], ['abc', null], ['', null], ['7', 7],
+      [null, null], ['0', null], ['-3', null], ['abc', null], ['Infinity', null], ['', null], ['7', 7],
     ]
     for (const [header, want] of cases) {
       const headers = header === null ? {} : { 'X-Total-Count': header }
