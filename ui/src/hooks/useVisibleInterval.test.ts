@@ -95,6 +95,83 @@ describe('useVisibleInterval', () => {
     expect(fn).toHaveBeenCalledTimes(1)
   })
 
+  it('jitters the wait after an immediate call, and keeps a failed immediate call on the exact back-off', async () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0) // -10 %
+    const fn = vi.fn()
+    renderHook(() => useVisibleInterval(fn, 1000, true, { immediate: true }))
+    expect(fn).toHaveBeenCalledTimes(1)
+    await vi.advanceTimersByTimeAsync(899)
+    expect(fn).toHaveBeenCalledTimes(1)
+    await vi.advanceTimersByTimeAsync(1)
+    expect(fn).toHaveBeenCalledTimes(2)
+  })
+
+  it('does not jitter the back-off after a failed immediate call', async () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0) // would cut 10 % if jittered
+    const results: Array<() => Promise<unknown>> = [() => Promise.reject(new ApiError(503, 'down')), () => Promise.resolve('ok')]
+    const fn = vi.fn(() => results.shift()!())
+    renderHook(() => useVisibleInterval(fn, 1000, true, { immediate: true }))
+    await vi.advanceTimersByTimeAsync(1999)
+    expect(fn).toHaveBeenCalledTimes(1)
+    await vi.advanceTimersByTimeAsync(1)
+    expect(fn).toHaveBeenCalledTimes(2)
+  })
+
+  it('jitters only the first wait, not the plain interval after it', async () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0) // -10 %
+    const fn = vi.fn()
+    renderHook(() => useVisibleInterval(fn, 1000))
+    await vi.advanceTimersByTimeAsync(900)
+    expect(fn).toHaveBeenCalledTimes(1)
+    await vi.advanceTimersByTimeAsync(999)
+    expect(fn).toHaveBeenCalledTimes(1)
+    await vi.advanceTimersByTimeAsync(1)
+    expect(fn).toHaveBeenCalledTimes(2)
+  })
+
+  it('jitters the first wait again after the tab shows again', async () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0) // -10 %, and no visibility delay
+    const fn = vi.fn()
+    renderHook(() => useVisibleInterval(fn, 1000))
+    await vi.advanceTimersByTimeAsync(900)
+    expect(fn).toHaveBeenCalledTimes(1)
+    setHidden(true)
+    setHidden(false)
+    await vi.advanceTimersByTimeAsync(900) // the call at once, then the jittered wait
+    expect(fn).toHaveBeenCalledTimes(3)
+  })
+
+  it('treats a non-promise return value as a finished call', async () => {
+    const fn = vi.fn(() => 42 as unknown as void)
+    renderHook(() => useVisibleInterval(fn, 1000))
+    await vi.advanceTimersByTimeAsync(3000)
+    expect(fn).toHaveBeenCalledTimes(3)
+  })
+
+  it('backs off after a call that throws synchronously and keeps ticking', async () => {
+    const results: Array<() => unknown> = [() => { throw new ApiError(503, 'down') }, () => 'ok']
+    const fn = vi.fn(() => results.shift()!())
+    renderHook(() => useVisibleInterval(fn, 1000))
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(fn).toHaveBeenCalledTimes(1)
+    await vi.advanceTimersByTimeAsync(1999)
+    expect(fn).toHaveBeenCalledTimes(1)
+    await vi.advanceTimersByTimeAsync(1) // 2x after the synchronous failure
+    expect(fn).toHaveBeenCalledTimes(2)
+  })
+
+  it('does not schedule another call when a pending call settles after unmount', async () => {
+    let resolveCall: (v: unknown) => void = () => {}
+    const fn = vi.fn(() => new Promise((resolve) => { resolveCall = resolve }))
+    const { unmount } = renderHook(() => useVisibleInterval(fn, 1000))
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(fn).toHaveBeenCalledTimes(1)
+    unmount()
+    resolveCall(undefined)
+    await vi.advanceTimersByTimeAsync(10_000)
+    expect(fn).toHaveBeenCalledTimes(1)
+  })
+
   it('does not run when disabled', async () => {
     const fn = vi.fn()
     renderHook(() => useVisibleInterval(fn, 1000, false))
