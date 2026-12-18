@@ -84,6 +84,7 @@ export const OLDEST_WAIT_WARN_SECONDS = 5 * 60
 
 /** Compact wait duration: 45s, 3m 20s, 1h 5m; zero or less is "—". */
 export function formatWait(seconds: number | null | undefined): string {
+  // Stryker disable next-line ConditionalExpression,LogicalOperator: null, NaN and Infinity all end as '—' through formatSecondsLadder, so the guard only short-circuits
   if (seconds == null || !Number.isFinite(seconds) || seconds <= 0) return '—'
   return formatSecondsLadder(Math.floor(seconds))
 }
@@ -126,7 +127,13 @@ export function queueWarnings(
       detail: `Oldest task has waited longer than ${formatWait(thresholdSeconds)}`,
     })
   }
-  if (q.pending > 0 && q.freeSlots <= 0 && maxReplicas != null && q.replicas >= maxReplicas) {
+  if (
+    q.pending > 0 &&
+    q.freeSlots <= 0 &&
+    // Stryker disable next-line ConditionalExpression: with maxReplicas undefined, `q.replicas >= maxReplicas` is already false
+    maxReplicas != null &&
+    q.replicas >= maxReplicas
+  ) {
     out.push({
       kind: 'saturated',
       label: 'At max replicas',
@@ -138,10 +145,12 @@ export function queueWarnings(
 
 /** Only allow http(s) links from the API into an href. */
 export function safeExternalUrl(url: string | undefined): string | undefined {
+  // Stryker disable next-line ConditionalExpression: an empty url makes new URL() throw, which also returns undefined
   if (!url) return undefined
   try {
     const u = new URL(url)
     return u.protocol === 'http:' || u.protocol === 'https:' ? u.toString() : undefined
+  // Stryker disable next-line BlockStatement: an empty catch also returns undefined
   } catch {
     return undefined
   }
@@ -258,6 +267,7 @@ export function queueQueriesListed(index: HistoryIndex | null | undefined): bool
  */
 export function queueRangeOptions(index: HistoryIndex | null | undefined): RangeOption[] {
   if (!queueQueriesListed(index)) return RING_RANGES
+  // Stryker disable next-line OptionalChaining: queueQueriesListed is only true for a non-null index
   return [...RING_RANGES, ...rangeOptions(index?.limits)]
 }
 
@@ -274,6 +284,7 @@ export function shortWindow(range: RangeOption, nowMs: number, limits?: HistoryL
 export function ringCovers(ring: KnightQueueHistory[], rangeSeconds: number, nowMs: number): boolean {
   if (rangeSeconds > RING_SECONDS) return false
   const withSamples = ring.filter(h => h.samples.length > 0)
+  // Stryker disable next-line ConditionalExpression: with no samples Math.min() is Infinity, which the isFinite check below rejects too
   if (withSamples.length === 0) return false
   const oldest = Math.min(...withSamples.map(h => Date.parse(h.samples[0].t)))
   return Number.isFinite(oldest) && nowMs - oldest >= rangeSeconds * 1000 * 0.9
@@ -293,6 +304,7 @@ export function promQueueHistory(
   type Row = Partial<Record<keyof typeof QUEUE_HISTORY_QUERIES, number>>
   const byKnight = new Map<string, Map<number, Row>>()
   for (const key of Object.keys(QUEUE_HISTORY_QUERIES) as (keyof typeof QUEUE_HISTORY_QUERIES)[]) {
+    // Stryker disable next-line ArrayDeclaration: a stray element has no labels, so the knight check below skips it
     for (const s of prom[key]?.series ?? []) {
       const knight = s.labels?.knight
       if (!knight) continue
@@ -330,6 +342,7 @@ export function promQueueHistory(
     if (samples.length === 0) continue
     const first = Date.parse(samples[0].t)
     const ringStart = r?.samples.length ? Date.parse(r.samples[0].t) : Infinity
+    // Stryker disable next-line ArrayDeclaration: a stray element has no valid t, so the filter drops it
     const events: ScaleEvent[] = (r?.events ?? []).filter(e => Date.parse(e.t) >= first)
     for (let i = 1; i < samples.length; i++) {
       const prev = samples[i - 1]
@@ -338,6 +351,7 @@ export function promQueueHistory(
       if (cur.replicas === prev.replicas || gap > step * 1.5 || Date.parse(cur.t) >= ringStart) continue
       events.push({
         t: cur.t,
+        // Stryker disable next-line EqualityOperator: equal replica counts were skipped by the check above, so > and >= agree
         direction: cur.replicas > prev.replicas ? 'up' : 'down',
         from: prev.replicas,
         to: cur.replicas,
