@@ -47,11 +47,15 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   const timers = useRef(new Set<ReturnType<typeof setTimeout>>())
 
   const later = useCallback((fn: () => void, ms: number) => {
-    // Stryker disable next-line CallExpression: clearTimeout on an already-fired timer does nothing, so the set only grows; no user-visible effect.
-    const t = setTimeout(() => { timers.current.delete(t); fn() }, ms)
+    const t = setTimeout(() => {
+      // Stryker disable next-line CallExpression: clearTimeout on an already-fired timer does nothing, so the set only grows; no user-visible effect.
+      timers.current.delete(t)
+      fn()
+    }, ms)
     timers.current.add(t)
+  },
     // Stryker disable next-line ArrayDeclaration: later reads only refs and setState, which never change identity, so the deps list is constant either way.
-  }, [])
+    [])
 
   useEffect(() => {
     const pending = timers.current
@@ -60,16 +64,18 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
       // Stryker disable next-line CallExpression: pending is a local set that the unmounted component never reads again.
       pending.clear()
     }
+  },
     // Stryker disable next-line ArrayDeclaration: the effect runs once on mount either way; a constant dependency changes nothing.
-  }, [])
+    [])
 
   const dismiss = useCallback((id: number) => {
     setToasts(prev => prev.map(t => t.id === id ? { ...t, dismissing: true } : t))
     later(() => {
       setToasts(prev => prev.filter(t => t.id !== id))
     }, 300)
-  // Stryker disable next-line ArrayDeclaration: later is stable (useCallback with no deps), so the deps list is constant either way.
-  }, [later])
+  },
+    // Stryker disable next-line ArrayDeclaration: later is stable (useCallback with no deps), so the deps list is constant either way.
+    [later])
 
   const addToast = useCallback((message: string, type: ToastType) => {
     // Stryker disable next-line UpdateOperator: ids only need to be unique; counting down keeps them unique and nothing shows the sign.
@@ -80,8 +86,9 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
       return next.length > MAX_TOASTS ? next.slice(next.length - MAX_TOASTS) : next
     })
     later(() => dismiss(id), 5000)
+  },
     // Stryker disable next-line ArrayDeclaration: dismiss and later never change identity, so the deps list is constant either way.
-  }, [dismiss, later])
+    [dismiss, later])
 
   return (
     <ToastContext.Provider value={{ addToast }}>
@@ -106,8 +113,9 @@ function ToastItem({ toast, onDismiss }: { toast: Toast; onDismiss: (id: number)
 
   useEffect(() => {
     requestAnimationFrame(() => setMounted(true))
+  },
     // Stryker disable next-line ArrayDeclaration: the effect runs once on mount either way; a constant dependency changes nothing.
-  }, [])
+    [])
 
   const phase = toast.dismissing ? 'leaving' : mounted ? 'shown' : 'entering'
   // Stryker disable StringLiteral: animation class names are styling only; the phase is asserted through data-phase.
@@ -125,8 +133,12 @@ function ToastItem({ toast, onDismiss }: { toast: Toast; onDismiss: (id: number)
       // Stryker disable next-line StringLiteral: pointer-events and layout classes are styling only; jsdom applies no CSS.
       className={`pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-lg border backdrop-blur-sm shadow-lg transition-all duration-300 max-w-sm ${typeStyles[toast.type]} ${animClass}`}
     >
-      {/* Stryker disable next-line StringLiteral: size, flex and text colour classes are styling only; the message text is asserted. */}
-      <span className={`text-sm flex-1 ${typeTextColors[toast.type]}`}>{toast.message}</span>
+      <span
+        // Stryker disable next-line StringLiteral: size, flex and text colour classes are styling only; the message text is asserted.
+        className={`text-sm flex-1 ${typeTextColors[toast.type]}`}
+      >
+        {toast.message}
+      </span>
       <Button tone="ghost" size="icon" onClick={() => onDismiss(toast.id)} aria-label="Dismiss notification" className="flex-shrink-0">
         <X className="w-3.5 h-3.5" aria-hidden="true" />
       </Button>

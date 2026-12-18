@@ -84,7 +84,7 @@ describe('Toast', () => {
 
   describe('with fake timers', () => {
     beforeEach(() => { vi.useFakeTimers() })
-    afterEach(() => { vi.useRealTimers() })
+    afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks() })
 
     function Many() {
       const { addToast } = useToast()
@@ -121,8 +121,6 @@ describe('Toast', () => {
       unmount()
       // forEach passes (value, key, set), so compare the first argument of each call.
       expect(clearSpy.mock.calls.map(([timer]) => timer)).toContain(handle)
-      setSpy.mockRestore()
-      clearSpy.mockRestore()
     })
 
     it('removes a toast when its dismiss button is clicked', () => {
