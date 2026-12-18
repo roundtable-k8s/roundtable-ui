@@ -20,6 +20,7 @@ function layoutSteps(steps: ChainStep[]): Map<string, { col: number; row: number
     if (!step || !step.dependsOn || step.dependsOn.length === 0) { columns.set(name, 0); return 0 }
     visiting.add(name)
     const maxParent = Math.max(...step.dependsOn.map(d => getCol(d)))
+    // Stryker disable next-line CallExpression: a finished name is always in columns, and the columns check above returns before visiting is read, so leaving it in visiting changes nothing
     visiting.delete(name)
     const col = maxParent + 1
     columns.set(name, col)
@@ -62,6 +63,7 @@ export function StepDAG({ steps, currentStep }: { steps: ChainStep[]; currentSte
     y: padY + row * (nodeH + gapY),
   })
 
+  // Stryker disable next-line ArrayDeclaration: stepMap is not read by the render, so no output depends on it
   const stepMap = new Map(steps.map(s => [s.name, s]))
 
   return (
@@ -70,12 +72,16 @@ export function StepDAG({ steps, currentStep }: { steps: ChainStep[]; currentSte
         {/* Edges */}
         {steps.map(step => {
           const target = positions.get(step.name)
+          // Stryker disable next-line ConditionalExpression: layoutSteps gives every step a position, so target is never missing
           if (!target) return null
+          // Stryker disable next-line ArrayDeclaration: a step with no dependsOn draws no edge; the fallback name matches no step, so nothing is drawn either
           return (step.dependsOn || []).map(dep => {
             const source = positions.get(dep)
+            // Stryker disable next-line ConditionalExpression: getCol gives every dependency a position, so source is never missing
             if (!source) return null
             const s = pos(source.col, source.row)
             const t = pos(target.col, target.row)
+            // Stryker disable StringLiteral: the key only tells React which edge is which; it never reaches the DOM
             return (
               <line
                 key={`${dep}->${step.name}`}
@@ -84,11 +90,13 @@ export function StepDAG({ steps, currentStep }: { steps: ChainStep[]; currentSte
                 stroke="#4b5563" strokeWidth={2} markerEnd=""
               />
             )
+            // Stryker restore StringLiteral
           })
         })}
         {/* Nodes */}
         {steps.map(step => {
           const p = positions.get(step.name)
+          // Stryker disable next-line ConditionalExpression: layoutSteps gives every step a position, so p is never missing
           if (!p) return null
           const { x, y } = pos(p.col, p.row)
           const cfg = getKnightConfig(step.knight)

@@ -94,4 +94,66 @@ describe('StepDAG', () => {
     expect(other.label.getAttribute('text-decoration')).toBe('none')
     expect(other.g.querySelector('title')).toBeNull()
   })
+
+  it('places a step whose dependsOn is an empty list in the first column', () => {
+    const { container } = render(<StepDAG currentStep="" steps={[step('a', { dependsOn: [] })]} />)
+    expect(node(container, 'a').x).toBe(20)
+  })
+
+  it('keeps a dependency cycle in the columns the walk assigns, and re-lays out when the steps change', () => {
+    const { container, rerender } = render(<StepDAG currentStep="" steps={[
+      step('a', { dependsOn: ['b'] }), step('b', { dependsOn: ['a'] }),
+    ]} />)
+    // b closes the cycle, so it counts as column 0 for that edge: b is column 1, a is column 2.
+    expect(node(container, 'b').x).toBe(260)
+    expect(node(container, 'a').x).toBe(500)
+    rerender(<StepDAG currentStep="" steps={[step('a'), step('c', { dependsOn: ['a'] })]} />)
+    expect(node(container, 'c').x).toBe(260)
+  })
+
+  it('ends each edge at the vertical centre of its target box', () => {
+    const { container } = render(<StepDAG currentStep="" steps={[
+      step('fetch'), step('build', { dependsOn: ['fetch'] }),
+    ]} />)
+    const edge = container.querySelector('line')!
+    expect([edge.getAttribute('x1'), edge.getAttribute('y1')]).toEqual(['200', '52'])
+    expect([edge.getAttribute('x2'), edge.getAttribute('y2')]).toEqual(['260', '52'])
+  })
+
+  it('puts the name, the title and the status lines at fixed offsets inside the box', () => {
+    const { container } = render(<StepDAG currentStep="" steps={[step('a', { phase: 'Succeeded' })]} />)
+    const [name, title, status] = Array.from(node(container, 'a').g.querySelectorAll('text'))
+    expect([name.getAttribute('x'), name.getAttribute('y')]).toEqual(['30', '42'])
+    expect([title.getAttribute('x'), title.getAttribute('y')]).toEqual(['30', '60'])
+    expect([status.getAttribute('x'), status.getAttribute('y')]).toEqual(['30', '74'])
+    expect(status.getAttribute('fill')).toBe('#22c55e')
+  })
+
+  it('greys the name of a skipped step and keeps the name of any other step light', () => {
+    const { container } = render(<StepDAG currentStep="" steps={[
+      step('publish', { phase: 'Skipped', skipReason: 'ChainFailed' }), step('other', { phase: 'Succeeded' }),
+    ]} />)
+    expect(node(container, 'publish').label.getAttribute('fill')).toBe('#6b7280')
+    expect(node(container, 'other').label.getAttribute('fill')).toBe('#e5e7eb')
+  })
+
+  it('draws the running halo 2px outside the box, 4px larger each way', () => {
+    const { container } = render(<StepDAG currentStep="" steps={[step('run', { phase: 'Running' })]} />)
+    const halo = node(container, 'run').halo!
+    expect([halo.getAttribute('x'), halo.getAttribute('y')]).toEqual(['18', '18'])
+    expect([halo.getAttribute('width'), halo.getAttribute('height')]).toEqual(['184', '68'])
+  })
+
+  it('draws the fan-out bar across the bottom of a step that has a fan-out, and none otherwise', () => {
+    const { container } = render(<StepDAG currentStep="" steps={[
+      step('each', { phase: 'Running', fanOut: { total: 4, pending: 1, running: 1, succeeded: 2, failed: 0, skipped: 0, items: [] } as ChainStep['fanOut'] }),
+      step('plain'),
+    ]} />)
+    const track = node(container, 'each').g.querySelector('rect[fill="#334155"]')!
+    expect([track.getAttribute('x'), track.getAttribute('y')]).toEqual(['30', '78'])
+    expect([track.getAttribute('width'), track.getAttribute('height')]).toEqual(['160', '3'])
+    const done = node(container, 'each').g.querySelector('rect[fill="#22c55e"]')!
+    expect([done.getAttribute('x'), done.getAttribute('width')]).toEqual(['30', '80'])
+    expect(node(container, 'plain').g.querySelector('rect[fill="#334155"]')).toBeNull()
+  })
 })
