@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { KnightRecentWork } from './KnightRecentWork'
 
@@ -31,6 +31,7 @@ describe('KnightRecentWork', () => {
     expect(await screen.findByRole('link', { name: 'nightly' })).toHaveAttribute('href', '/schedules/ns/nightly')
     expect(screen.getByText('Suspended')).toBeInTheDocument()
     expect(screen.queryByText('other')).toBeNull()
+    expect(within(screen.getByRole('link', { name: 'nightly' }).closest('li') as HTMLElement).getByText('—')).toBeInTheDocument()
     expect(fetchMock.mock.calls[0][0]).toContain('knight=galahad&limit=10')
   })
 
@@ -47,5 +48,42 @@ describe('KnightRecentWork', () => {
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Failed to load recent tasks'))
     expect(screen.getByText('The gateway is not configured on this dashboard.')).toBeInTheDocument()
     expect(await screen.findByText('No schedules target this knight')).toBeInTheDocument()
+  })
+
+  it('shows a dash for a task without a start time or a cost', async () => {
+    route(
+      () => json({ tasks: [
+        { taskId: 't-nostart', status: 'succeeded', cost: 0.5, durationMs: 1000 },
+        { taskId: 't-nocost', status: 'succeeded', durationMs: 1000, createdAt: new Date().toISOString() },
+      ] }),
+      () => json({ schedules: [] }),
+    )
+    view()
+    const noStart = (await screen.findByRole('link', { name: 't-nostart' })).closest('li') as HTMLElement
+    expect(within(noStart).getByText('—')).toBeInTheDocument()
+    expect(within(noStart).getByText('$0.50')).toBeInTheDocument()
+    const noCost = screen.getByRole('link', { name: 't-nocost' }).closest('li') as HTMLElement
+    expect(within(noCost).getByText('—')).toBeInTheDocument()
+  })
+
+  it('does not show the gateway hint for a tasks error that is not a 503', async () => {
+    route(() => json({ error: 'boom' }, 500), () => json({ schedules: [] }))
+    view()
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Failed to load recent tasks'))
+    expect(screen.queryByText('The gateway is not configured on this dashboard.')).toBeNull()
+  })
+
+  it('shows the gateway hint under schedules only when the schedules call returns 503', async () => {
+    route(() => json({ tasks: [] }), () => json({ error: 'GATEWAY_URL not configured' }, 503))
+    view()
+    expect(await screen.findByText('The gateway is not configured on this dashboard.')).toBeInTheDocument()
+    expect(screen.getByRole('alert')).toHaveTextContent('Failed to load schedules')
+  })
+
+  it('does not show the gateway hint for a schedules error that is not a 503', async () => {
+    route(() => json({ tasks: [] }), () => json({ error: 'boom' }, 500))
+    view()
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Failed to load schedules'))
+    expect(screen.queryByText('The gateway is not configured on this dashboard.')).toBeNull()
   })
 })
