@@ -85,6 +85,7 @@ export function CostDetailsPanel({
                 <div className="space-y-3">
                   {costPanelData.costByKnight.map(({ knight, cost, tasks, failures }) => {
                     const cfg = getKnightConfig(knight)
+                    // Stryker disable next-line OptionalChaining: the list is non-empty inside map, so the guard never fires
                     const barWidth = (cost / (costPanelData.costByKnight[0]?.cost || 1)) * 100
                     return (
                       <div key={knight} className="space-y-1">
@@ -147,9 +148,12 @@ export function CostDetailsPanel({
           key={range}
           onClick={() => onTimeRange(range)}
           aria-pressed={timeRange === range}
+          // Stryker disable next-line StringLiteral: style classes only, no behaviour to check
           className={`px-3 py-1 rounded-lg text-xs font-medium transition-colors ${
             timeRange === range
+              // Stryker disable next-line StringLiteral: style classes only; the active state is asserted through aria-pressed
               ? 'bg-roundtable-gold/20 text-roundtable-gold border border-roundtable-gold/30'
+              // Stryker disable next-line StringLiteral: style classes only; the active state is asserted through aria-pressed
               : 'bg-roundtable-steel/50 text-gray-400 hover:text-gray-300'
           }`}
         >
@@ -161,6 +165,7 @@ export function CostDetailsPanel({
             {chainCostRows.length === 0 ? (
               <EmptyState title="No chain runs in this range" />
             ) : (
+              // Stryker disable next-line BooleanLiteral: the table frame is a style, no behaviour to check
               <DataTable label="Cost by chain" density="compact" framed={false} columns={[
                 { key: 'chain', header: 'Chain' },
                 { key: 'runs', header: 'Runs', align: 'right' },
@@ -197,6 +202,7 @@ export function CostDetailsPanel({
             {costPanelData.topTasks.length === 0 ? (
               <EmptyState title="No task data available" />
             ) : (
+              // Stryker disable next-line BooleanLiteral: the table frame is a style, no behaviour to check
               <DataTable label="Most expensive tasks" density="compact" framed={false} columns={[
                 { key: 'knight', header: 'Knight' },
                 { key: 'task', header: 'Task ID' },
@@ -206,6 +212,8 @@ export function CostDetailsPanel({
               ]}>
                     {(() => { const taskKeys = uniqueKeys(costPanelData.topTasks.map(t => `${t.knight}:${t.taskId}`)); return costPanelData.topTasks.map((task, i) => {
                       const cfg = getKnightConfig(task.knight)
+                      // Stryker disable next-line StringLiteral: badge colours are style classes only; the label is asserted
+                      const badgeClass = task.success ? 'bg-green-500/20 text-green-400' : 'bg-red-500/20 text-red-300'
                       return (
                         <tr key={taskKeys[i]} className="border-b border-roundtable-steel/30 last:border-0">
                           <td className="px-3 py-2">
@@ -224,7 +232,7 @@ export function CostDetailsPanel({
                             <span className="text-roundtable-gold font-medium text-sm">{formatCost(task.cost)}</span>
                           </td>
                           <td className="px-3 py-2 text-center">
-                            <span className={`text-xs px-2 py-0.5 rounded-full ${task.success ? 'bg-green-500/20 text-green-400' : 'bg-red-500/20 text-red-300'}`}>
+                            <span className={`text-xs px-2 py-0.5 rounded-full ${badgeClass}`}>
                               {task.success ? 'Success' : 'Failed'}
                             </span>
                           </td>
