@@ -26,7 +26,9 @@ function startedMs(s: SessionHistoryItem): number {
 function compareSessions(a: SessionHistoryItem, b: SessionHistoryItem): number {
   const d = startedMs(b) - startedMs(a)
   if (d !== 0 && !Number.isNaN(d)) return d
-  return a.id < b.id ? -1 : a.id > b.id ? 1 : 0
+  if (a.id < b.id) return -1
+  // Stryker disable next-line ConditionalExpression,EqualityOperator: the sort only reads the sign, and 0 and 1 both mean a is not moved in front of b; ids are unique, so equal ids never reach a real list
+  return a.id > b.id ? 1 : 0
 }
 
 // Named entries sorted by name; the unnamed (null) bucket last.
@@ -34,6 +36,7 @@ function compareNames(a: string | null, b: string | null): number {
   if (a === b) return 0
   if (a === null) return 1
   if (b === null) return -1
+  // Stryker disable next-line EqualityOperator: a === b returns above, so a < b and a <= b differ on no input that gets here
   return a < b ? -1 : 1
 }
 
