@@ -28,6 +28,7 @@ export function SessionPicker({ sessions, groupedSessions, selectedSession, onSe
         className="bg-roundtable-navy border border-roundtable-steel rounded-lg px-3 py-2 text-white max-w-xl min-w-0 flex-1">
         <option value="live">🟢 Live (active session)</option>
         {groupedSessions.flatMap(run => run.pods.map(pg => (
+          // Stryker disable next-line StringLiteral,LogicalOperator: the key only tells React which group is which; the label is asserted and the key never reaches the DOM
           <optgroup key={`${run.runId ?? ''}|${pg.pod ?? ''}`} label={groupLabel(run.runId, pg.pod)}>
             {pg.sessions.map(s => (
               <option key={sessionHistoryKey(s)} value={sessionHistoryKey(s)}>{sessionLabel(s)}</option>
