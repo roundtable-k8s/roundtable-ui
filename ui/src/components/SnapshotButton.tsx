@@ -25,6 +25,7 @@ export function snapshotErrorMessage(e: unknown): string {
   }
 }
 
+// Stryker disable next-line StringLiteral: a condition key always starts with its status, so the empty key of a missing condition is never compared equal to a real one; `failed` needs a status anyway
 const conditionKey = (c?: Knight['workspaceSnapshotsCondition']) => (c ? `${c.status}|${c.reason ?? ''}` : '')
 
 /** Refreshes the knight detail every 3 s while mounted; the parent unmounts it to stop. */
@@ -50,17 +51,23 @@ export function SnapshotButton({ name, namespace, knight, onDetail }: {
   onDetail: (k: Knight) => void
 }) {
   const [pending, setPending] = useState(false)
+  // Stryker disable next-line StringLiteral: the mount effect below clears message and error before the first paint, so the initial value is never shown
   const [message, setMessage] = useState('')
+  // Stryker disable next-line StringLiteral: the mount effect below clears message and error before the first paint, so the initial value is never shown
   const [error, setError] = useState('')
+  // Stryker disable next-line StringLiteral: take() sets expected before watching starts, and nothing shows it while not watching
   const [expected, setExpected] = useState('')
   const [watching, setWatching] = useState(false)
   const inFlight = useRef(false)
+  // Stryker disable next-line StringLiteral: take() sets the baseline before watching starts; the initial value is only read by the watch checks, which are off until then
   const baseline = useRef<{ names: Set<string>; cond: string }>({ names: new Set(), cond: '' })
 
+  // Stryker disable next-line ArrayDeclaration: a missing list gives one sentinel entry with no name, which no snapshot has, so the baseline matches the empty one
   const names = (knight.workspaceSnapshots ?? []).map((s) => s.name)
   const cond = conditionKey(knight.workspaceSnapshotsCondition)
 
   // The snapshot we are waiting for: the expected name, else any new one
+  // Stryker disable next-line ArrayDeclaration: a missing list gives one sentinel entry with no name; it is not a ready snapshot and the listed flag only shows with an expected name, which an empty list never has
   const target = (knight.workspaceSnapshots ?? []).filter((s) =>
     expected ? s.name === expected : !baseline.current.names.has(s.name))
   const listed = target.length > 0
@@ -74,6 +81,7 @@ export function SnapshotButton({ name, namespace, knight, onDetail }: {
 
   // ...or after 60 s
   useEffect(() => {
+    // Stryker disable next-line ConditionalExpression: when no watch runs the timer only sets watching to false, which it already is; a new watch clears this timer in the cleanup
     if (!watching) return
     const t = setTimeout(() => setWatching(false), WATCH_MS)
     return () => clearTimeout(t)
@@ -81,6 +89,7 @@ export function SnapshotButton({ name, namespace, knight, onDetail }: {
 
   // Another knight: drop the previous one's state
   useEffect(() => {
+    // Stryker disable next-line StringLiteral: the expected name is not shown while not watching, and take() clears it before the next watch, so the reset value is never seen; the message and error resets are asserted by the rename test
     setWatching(false); setMessage(''); setError(''); setExpected('')
   }, [name, namespace])
 
