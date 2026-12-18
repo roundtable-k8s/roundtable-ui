@@ -82,4 +82,31 @@ describe('DataTable', () => {
     const { container } = render(<DataTable label="Things" columns={columns}><tr><td>a</td><td>1</td></tr></DataTable>)
     expect(container.querySelector('tfoot')).toBeNull()
   })
+
+  it('uses comfortable padding and left alignment by default', () => {
+    render(<DataTable label="Things" columns={columns}><tr><td>a</td><td>1</td></tr></DataTable>)
+    expect(screen.getByRole('columnheader', { name: 'Name' }).className).toBe('px-4 py-3 font-medium')
+  })
+
+  it('shows the header row by default', () => {
+    render(<DataTable label="Things" columns={columns}><tr><td>a</td><td>1</td></tr></DataTable>)
+    expect(screen.getByRole('columnheader', { name: 'Name' }).closest('thead')).not.toHaveClass('sr-only')
+  })
+
+  it('right-aligns right columns and leaves the others unaligned', () => {
+    render(<DataTable label="Things" columns={columns}><tr><td>a</td><td>1</td></tr></DataTable>)
+    expect(screen.getByRole('columnheader', { name: 'Count' })).toHaveClass('text-right')
+    expect(screen.getByRole('columnheader', { name: 'Count' })).not.toHaveClass('text-center')
+    expect(screen.getByRole('columnheader', { name: 'Name' })).not.toHaveClass('text-right')
+  })
+
+  it('applies a column className to its header only', () => {
+    render(
+      <DataTable label="Things" columns={[{ key: 'w', header: 'Wide', className: 'w-24' }, { key: 'n', header: 'Narrow' }]}>
+        <tr><td>a</td><td>1</td></tr>
+      </DataTable>,
+    )
+    expect(screen.getByRole('columnheader', { name: 'Wide' })).toHaveClass('w-24')
+    expect(screen.getByRole('columnheader', { name: 'Narrow' })).not.toHaveClass('w-24')
+  })
 })
