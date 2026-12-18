@@ -75,6 +75,7 @@ export function usageUrl(w: UsageWindow, opts: UsageOpts = {}): string {
 /** Whether a day has data: false for days that end before the oldest record the server reports (or when it has none). */
 export function dayHasData(w: UsageWindow, i: number, oldestRecordAt: string | null | undefined): boolean {
   const oldest = oldestRecordAt ? Date.parse(oldestRecordAt) / 1000 : NaN
+  // Stryker disable next-line ConditionalExpression: with no valid oldest record, the comparison below is false anyway (NaN)
   if (!Number.isFinite(oldest)) return false
   const end = i + 1 < w.days.length ? w.days[i + 1] : w.end
   return end > oldest
@@ -85,6 +86,7 @@ function dayIndex(w: UsageWindow, bucket: string): number {
   const t = Date.parse(bucket) / 1000
   if (!Number.isFinite(t) || t >= w.end) return -1
   let found = -1
+  // Stryker disable next-line EqualityOperator: past the last day, w.days[i] is undefined and the comparison is false
   for (let i = 0; i < w.days.length; i++) if (w.days[i] <= t) found = i
   return found
 }
@@ -101,6 +103,7 @@ export function usageSeries(
 ): TrendSeries[] {
   if (!resp) return []
   const sums = new Map<string, number[]>()
+  // Stryker disable next-line ArrayDeclaration: a missing rows list is skipped; a placeholder string has no bucket, so dayIndex returns -1 and it is skipped too
   for (const r of resp.rows ?? []) {
     const i = dayIndex(w, r.bucket)
     if (i < 0) continue
@@ -109,6 +112,7 @@ export function usageSeries(
     arr[i] += pick(r) || 0
     sums.set(k, arr)
   }
+  // Stryker disable next-line MethodExpression: the sort below orders the entries, so only the set of entries matters
   return [...sums.entries()]
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([key, arr]) => ({
@@ -132,6 +136,7 @@ export function totalSeries(resp: UsageResponse | null | undefined, w: UsageWind
 /** One series per token type, summed over the rows given. */
 export function tokenSeries(resp: UsageResponse | null | undefined, w: UsageWindow, knight?: string): TrendSeries[] {
   if (!resp) return []
+  // Stryker disable next-line ArrayDeclaration: a placeholder string never has a group, so the filter drops it, as it drops the empty list
   const rows = knight ? (resp.rows ?? []).filter((r) => r.group?.knight === knight) : resp.rows
   const sub = { ...resp, rows }
   return TOKEN_TYPES.map((t) => usageSeries(sub, w, (r) => r.tokens?.[t] ?? 0, () => TOKEN_LABELS[t])[0] ?? { key: TOKEN_LABELS[t], label: TOKEN_LABELS[t], points: allZero(resp, w) })
@@ -153,13 +158,17 @@ export function isSuccess(status: string): boolean {
 export function successRates(resp: UsageResponse | null | undefined, w: UsageWindow, knight?: string): (number | null)[] {
   const ok = new Array<number>(w.days.length).fill(0)
   const all = new Array<number>(w.days.length).fill(0)
+  // Stryker disable next-line ArrayDeclaration: a placeholder string has no bucket, so dayIndex returns -1 and it is skipped
   for (const r of resp?.rows ?? []) {
     if (knight && r.group?.knight !== knight) continue
     const i = dayIndex(w, r.bucket)
+    // Stryker disable next-line ConditionalExpression: a row outside the window writes to a non-index property (-1) that map never reads
     if (i < 0) continue
     const n = r.tasks ?? 0
     all[i] += n
+    // Stryker disable next-line StringLiteral: an empty status is not a success either way, and the placeholder is not one either
     if (isSuccess(r.group?.status ?? '')) ok[i] += n
   }
+  // Stryker disable next-line OptionalChaining: n > 0 needs a response, so resp is never null when oldestRecordAt is read
   return all.map((n, i) => (n > 0 && dayHasData(w, i, resp?.oldestRecordAt) ? ok[i] / n : null))
 }
