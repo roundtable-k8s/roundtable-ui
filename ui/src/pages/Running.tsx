@@ -134,9 +134,9 @@ export function RunningPage() {
 
       <div className="grid grid-cols-3 gap-4 mb-6 max-w-xl">
         <StatCard label="Running" value={counts.running} color="text-blue-400" />
-        // Stryker disable next-line ConditionalExpression,EqualityOperator,StringLiteral: the colour only dims a zero count, nothing to read
+        {/* Stryker disable next-line ConditionalExpression,EqualityOperator,StringLiteral: the colour only dims a zero count, nothing to read */}
         <StatCard label="Stale" value={counts.stale} color={counts.stale > 0 ? 'text-yellow-400' : 'text-gray-400'} />
-        // Stryker disable next-line ConditionalExpression,EqualityOperator,StringLiteral: the colour only dims a zero count, nothing to read
+        {/* Stryker disable next-line ConditionalExpression,EqualityOperator,StringLiteral: the colour only dims a zero count, nothing to read */}
         <StatCard label="Lost" value={counts.lost} color={counts.lost > 0 ? 'text-red-400' : 'text-gray-400'} />
       </div>
 
@@ -212,7 +212,7 @@ export function RunningPage() {
                   <td className="px-3 py-2"><ChainCell task={t} /></td>
                   <td className="px-3 py-2 text-gray-400">{t.model || '—'}</td>
                   <td className="px-3 py-2 text-gray-300 tabular-nums">{formatRunningAge(t.startedAt, now)}</td>
-                  // Stryker disable next-line StringLiteral: style classes, no behaviour to check
+                  {/* Stryker disable next-line StringLiteral: style classes, no behaviour to check */}
                   <td className={`px-3 py-2 tabular-nums ${STATUS_STYLES[t.status].text}`}>
                     {formatRunningAge(t.lastHeartbeat, now)}
                   </td>

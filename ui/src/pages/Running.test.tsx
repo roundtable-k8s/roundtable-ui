@@ -280,6 +280,15 @@ describe('RunningPage header and stats', () => {
     expect(value('Lost')).toHaveTextContent('0')
   })
 
+  it('renders no stray comment text in the stat grid or table rows', () => {
+    const { container } = renderPage()
+    expect(container.textContent).not.toContain('Stryker')
+    expect(container.textContent).not.toContain('//')
+    for (const tr of container.querySelectorAll('tbody tr')) {
+      expect([...tr.childNodes].every((n) => n.nodeType === Node.ELEMENT_NODE)).toBe(true)
+    }
+  })
+
   it('updates counts and filter options when the tasks change', () => {
     setTasks(bare)
     const ui = () => (
