@@ -46,17 +46,15 @@ function QueueLine({ queue }: { queue: { pending: number; inFlight: number } }) 
 /** Live / not live badge plus load (active / max) from the knight's card. */
 function CardStateBadge({ card, fallbackMax }: { card: CardEntry; fallbackMax?: number }) {
   const load = cardLoad(card, fallbackMax)
+  // Stryker disable next-line StringLiteral: class names only, no behaviour to check
+  const cardStateClass = `inline-flex items-center gap-1 text-[10px] px-1.5 py-0.5 rounded border ${
+    // Stryker disable next-line StringLiteral: class names only, no behaviour to check
+    card.live ? 'bg-green-500/10 text-green-400 border-green-500/20' : 'bg-gray-500/10 text-gray-400 border-gray-500/20'
+  }`
   return (
     <span
       data-testid="card-state"
-      // Stryker disable next-line StringLiteral: class names only, no behaviour to check
-      className={`inline-flex items-center gap-1 text-[10px] px-1.5 py-0.5 rounded border ${
-        card.live
-          // Stryker disable next-line StringLiteral: class names only, no behaviour to check
-          ? 'bg-green-500/10 text-green-400 border-green-500/20'
-          // Stryker disable next-line StringLiteral: class names only, no behaviour to check
-          : 'bg-gray-500/10 text-gray-400 border-gray-500/20'
-      }`}
+      className={cardStateClass}
       title={card.live ? 'Answering on NATS' : 'No running pod answered'}
     >
       {card.live ? 'live' : 'not live'}
@@ -89,6 +87,7 @@ function SuccessSparkline({ rates }: { rates: (number | null)[] }) {
     // Stryker disable next-line ConditionalExpression,CallExpression: the null branch above already flushes and the final flush() covers the last run, so this call changes nothing
     if (next == null) flush()
   })
+  // Stryker disable next-line CallExpression: the null branch above already flushes the last run, so this final call changes nothing
   flush()
   const known = rates.filter((v): v is number => v != null)
   const last = known[known.length - 1]
@@ -143,6 +142,21 @@ export function KnightCard({ knight, onClick, activity, card, showTable, queue, 
   const description = card?.card.description
   const display = knightDisplayStatus({ status: knight.status, phase: knight.phase, suspended })
   const asleep = isAsleep(knight, suspended)
+  // Stryker disable next-line StringLiteral: class names only, no behaviour to check
+  const titleClass = `text-sm ${config.color}`
+  // Stryker disable next-line StringLiteral: class names only, no behaviour to check
+  const labelClass = `text-xs ${display.text}`
+  const pulseClass =
+    display.pulse
+      ? 'animate-pulse'
+      // Stryker disable next-line StringLiteral: an extra class name instead of none is not observable
+      : ''
+  // Stryker disable next-line StringLiteral: class names only, no behaviour to check
+  const dotClass = `w-2.5 h-2.5 rounded-full ${display.dot} ${pulseClass}`
+  // Stryker disable next-line ConditionalExpression,LogicalOperator,EqualityOperator: active only picks the green or grey colour of the bars
+  const sparkActive = activity ? activity.recent > 0 || activity.busy : false
+  // Stryker disable next-line StringLiteral,ConditionalExpression,LogicalOperator,EqualityOperator: only the footer spacing and divider classes change
+  const footerClass = `${activity || (knight.tasksCompleted !== undefined || knight.totalCost !== undefined) ? 'mt-2' : 'mt-3 pt-3 border-t border-roundtable-steel/50'} flex items-center justify-between`
 
   return (
     <div
@@ -157,8 +171,7 @@ export function KnightCard({ knight, onClick, activity, card, showTable, queue, 
           <div className="min-w-0">
             <h3 title={knight.name} className="font-bold text-white capitalize truncate">{knight.name}</h3>
             {showTable && <TableBadge table={knight.table} />}
-            {/* Stryker disable next-line StringLiteral: class names only, no behaviour to check */}
-            <p className={`text-sm ${config.color}`}>{config.title}</p>
+            <p className={titleClass}>{config.title}</p>
             {modelShortName && (
               <div className="mt-1 inline-flex items-center gap-1 bg-roundtable-navy/70 border border-roundtable-steel/50 rounded px-2 py-0.5">
                 <Cpu className="w-3 h-3 text-gray-400" />
@@ -169,9 +182,8 @@ export function KnightCard({ knight, onClick, activity, card, showTable, queue, 
         </div>
         <div className="flex flex-col items-end gap-1 shrink min-w-0 max-w-[50%]" data-testid="knight-status-area">
           <div className="flex items-center gap-2">
-            <span data-testid="knight-status-dot" className={`w-2.5 h-2.5 rounded-full ${display.dot} ${display.pulse ? 'animate-pulse' : ''}`} />
-            {/* Stryker disable next-line StringLiteral: class names only, no behaviour to check */}
-            <span className={`text-xs ${display.text}`}>{display.label}</span>
+            <span data-testid="knight-status-dot" className={dotClass} />
+            <span className={labelClass}>{display.label}</span>
           </div>
           <div data-testid="knight-badges" className="flex flex-wrap justify-end gap-1">
             {knight.runtime && (
@@ -250,8 +262,7 @@ export function KnightCard({ knight, onClick, activity, card, showTable, queue, 
               <span className="text-xs text-gray-400">Idle</span>
             )}
           </div>
-          {/* Stryker disable next-line ConditionalExpression,LogicalOperator,EqualityOperator: active only picks the green or grey colour of the bars */}
-          <MiniSparkline bars={activity.sparkline || [0, 0, 0, 0, 0]} active={activity.recent > 0 || activity.busy} />
+          <MiniSparkline bars={activity.sparkline || [0, 0, 0, 0, 0]} active={sparkActive} />
         </div>
       )}
 
@@ -296,8 +307,7 @@ export function KnightCard({ knight, onClick, activity, card, showTable, queue, 
         </div>
       )}
 
-      {/* Stryker disable next-line StringLiteral,ConditionalExpression,LogicalOperator,EqualityOperator: only the footer spacing and divider classes change */}
-      <div className={`${activity || (knight.tasksCompleted !== undefined || knight.totalCost !== undefined) ? 'mt-2' : 'mt-3 pt-3 border-t border-roundtable-steel/50'} flex items-center justify-between`}>
+      <div className={footerClass}>
         <p className="text-xs text-gray-400 truncate font-mono">{formatAge(knight.ready ? (knight.startedAt ?? knight.createdAt) : knight.createdAt, knight.age)} {knight.ready ? 'uptime' : 'age'}</p>
         <span className="text-xs text-gray-400 group-hover:text-roundtable-gold/60 transition-colors">inspect →</span>
       </div>

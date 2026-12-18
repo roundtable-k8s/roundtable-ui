@@ -240,3 +240,17 @@ describe('KnightCard source comments', () => {
     expect(container.textContent).not.toContain('Stryker')
   })
 })
+
+describe('KnightCard table badge and label', () => {
+  it('labels the card with the knight name', () => {
+    render(<KnightCard knight={base} />)
+    expect(screen.getByLabelText('Open galahad details')).toBeInTheDocument()
+  })
+
+  it('shows the table badge only when showTable is set', () => {
+    const { rerender } = render(<KnightCard knight={{ ...base, table: 'main' }} showTable />)
+    expect(screen.getByTestId('table-badge')).toHaveTextContent('main')
+    rerender(<KnightCard knight={{ ...base, table: 'main' }} />)
+    expect(screen.queryByTestId('table-badge')).not.toBeInTheDocument()
+  })
+})
