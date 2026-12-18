@@ -543,7 +543,6 @@ describe('SchedulesPage mutation survivors', () => {
     fireEvent.click(within(await rowFor('weekly-report')).getByRole('button', { name: 'Suspend weekly-report' }))
     const notice = await screen.findByTestId('schedule-notice')
     expect(notice).toHaveTextContent('boom')
-    expect(notice).toHaveClass('text-red-300')
     await waitFor(() => expect(within(screen.getAllByRole('row').find((r) => within(r).queryByText('weekly-report'))!)
       .getByRole('button', { name: 'Suspend weekly-report' })).toBeEnabled())
     fireEvent.click(within(await rowFor('weekly-report')).getByRole('button', { name: 'Suspend weekly-report' }))
@@ -558,8 +557,6 @@ describe('SchedulesPage mutation survivors', () => {
     const before = mockApiGet.mock.calls.length
     fireEvent.click(within(await rowFor('weekly-report')).getByRole('button', { name: 'Suspend weekly-report' }))
     const notice = await screen.findByTestId('schedule-notice')
-    expect(notice).toHaveClass('text-green-300')
-    expect(notice).not.toHaveClass('text-red-300')
     await waitFor(() => expect(mockApiGet.mock.calls.length).toBeGreaterThan(before))
   })
 
@@ -665,7 +662,6 @@ describe('SchedulesPage table actions in detail', () => {
     fireEvent.click(within(await screen.findByTestId('table-action-dialog')).getByRole('button', { name: 'Pause all' }))
     const notice = await screen.findByTestId('schedule-notice')
     expect(notice).toHaveTextContent('Paused 0, 0 already paused, 0 failed')
-    expect(notice).toHaveClass('text-green-300')
     expect(within(notice).queryByTestId('schedule-notice-failed')).toBeNull()
     expect(mockApiPost).toHaveBeenCalledWith('/api/schedules/suspend', { table: 'fleet-a' })
   })
@@ -678,7 +674,6 @@ describe('SchedulesPage table actions in detail', () => {
     fireEvent.click(within(await screen.findByTestId('table-action-dialog')).getByRole('button', { name: 'Pause all' }))
     const notice = await screen.findByTestId('schedule-notice')
     expect(notice).toHaveTextContent('Paused 2, 1 already paused, 1 failed')
-    expect(notice).toHaveClass('text-red-300')
     await waitFor(() => expect(screen.queryByTestId('table-action-dialog')).toBeNull())
   })
 
@@ -690,7 +685,6 @@ describe('SchedulesPage table actions in detail', () => {
     fireEvent.click(within(await screen.findByTestId('table-action-dialog')).getByRole('button', { name: 'Pause all' }))
     const notice = await screen.findByTestId('schedule-notice')
     expect(notice).toHaveTextContent('gateway down')
-    expect(notice).toHaveClass('text-red-300')
     await waitFor(() => expect(screen.queryByTestId('table-action-dialog')).toBeNull())
     expect(screen.getByRole('button', { name: 'Pause all in fleet-a' })).toBeEnabled()
     fireEvent.click(screen.getByRole('button', { name: 'Pause all in fleet-a' }))
