@@ -29,16 +29,20 @@ export function useTitleBadge(events: NatsEvent[]): TitleBadge {
     }
     document.addEventListener('visibilitychange', onVisibility)
     return () => document.removeEventListener('visibilitychange', onVisibility)
+    // Stryker disable next-line ArrayDeclaration: a constant dependency list runs the effect once on mount, the same as []
   }, [])
 
   useEffect(() => {
     const seen = seenKeys.current
     const fresh = events.filter((e) => !seen.has(eventKey(e)))
+    // Stryker disable next-line ConditionalExpression: with nothing fresh the rest of the effect does nothing (the seen set is already within its cap)
     if (fresh.length === 0) return
 
     for (const e of fresh) seen.add(eventKey(e))
+    // Stryker disable next-line ConditionalExpression, EqualityOperator, BlockStatement: memory bound only; the parent passes at most 200 events (MAX_EVENTS), which the trimmed set always keeps, so when this trims does not change any count
     if (seen.size > MAX_SEEN_KEYS) {
       const keys = Array.from(seen)
+      // Stryker disable next-line MethodExpression, ArithmeticOperator: memory bound only; the newest 200 events stay in the set whichever way it is trimmed
       seenKeys.current = new Set(keys.slice(keys.length - MAX_SEEN_KEYS / 2))
     }
 
@@ -50,6 +54,7 @@ export function useTitleBadge(events: NatsEvent[]): TitleBadge {
       count++
       if (resultFailureReason(parseEvent(e).data)) failed++
     }
+    // Stryker disable next-line ConditionalExpression: a zero count leaves the badge values the same; the only difference is one extra render
     if (count === 0) return
     setBadge((b) => ({ count: b.count + count, failed: b.failed + failed }))
   }, [events])

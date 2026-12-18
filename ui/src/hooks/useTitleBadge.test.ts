@@ -106,6 +106,45 @@ describe('useTitleBadge', () => {
     rerender({ events: [{ ...makeResult(true), type: 'task' }] })
     expect(result.current.count).toBe(0)
   })
+
+  it('keeps the count when the tab fires visibilitychange again while still hidden', () => {
+    const { result, rerender } = renderHook(
+      ({ events }: { events: NatsEvent[] }) => useTitleBadge(events),
+      { initialProps: { events: [] as NatsEvent[] } },
+    )
+    setHidden(true)
+    rerender({ events: [makeResult(true)] })
+    setHidden(true)
+    expect(result.current.count).toBe(1)
+  })
+
+  it('removes the visibilitychange listener it added when unmounted', () => {
+    const addSpy = vi.spyOn(document, 'addEventListener')
+    const removeSpy = vi.spyOn(document, 'removeEventListener')
+    const { unmount } = renderHook(() => useTitleBadge([]))
+    const added = addSpy.mock.calls.find(([type]) => type === 'visibilitychange')?.[1]
+    unmount()
+    expect(added).toBeTypeOf('function')
+    expect(removeSpy).toHaveBeenCalledWith('visibilitychange', added)
+    addSpy.mockRestore()
+    removeSpy.mockRestore()
+  })
+
+  it('still counts each recent event once after the seen set has been trimmed', () => {
+    const { result, rerender } = renderHook(
+      ({ events }: { events: NatsEvent[] }) => useTitleBadge(events),
+      { initialProps: { events: [] as NatsEvent[] } },
+    )
+    // The app passes at most 200 events (MAX_EVENTS in useWebSocket.tsx); stream past the seen-key cap.
+    const stream = Array.from({ length: 1100 }, () => makeResult(true))
+    for (let i = 1; i <= stream.length; i++) {
+      rerender({ events: stream.slice(Math.max(0, i - 200), i) })
+    }
+    setHidden(true)
+    const recent = stream.slice(-200)
+    rerender({ events: [...recent, makeResult(true)] })
+    expect(result.current.count).toBe(1)
+  })
 })
 
 describe('badgedTitle', () => {
