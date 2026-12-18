@@ -28,4 +28,27 @@ describe('explainCondition (#851)', () => {
     expect(knightsFromMessage('no list')).toEqual([])
     expect(knightsFromMessage(undefined)).toEqual([])
   })
+
+  it('reads the list only when it ends the message', () => {
+    expect(knightsFromMessage('Knights not ready: [a b] and more')).toEqual([])
+    expect(knightsFromMessage('[a b]x')).toEqual([])
+    expect(knightsFromMessage('Knights not ready: [a b]  ')).toEqual(['a', 'b'])
+  })
+
+  it('drops empty names left by extra spaces or commas', () => {
+    expect(knightsFromMessage('Knights not ready: [ a,  b ]')).toEqual(['a', 'b'])
+  })
+})
+
+describe('explainCondition name lists', () => {
+  it('joins three or more names with commas and "and" before the last', () => {
+    const c = { type: 'KnightsReady', status: 'False', reason: 'AssemblyTimeout', message: 'Knights not ready within 5m0s: [a b c]' }
+    expect(explainCondition(c)).toBe('The mission gave up because knights a, b and c were not ready in time.')
+    expect(explainCondition(c, ['x', 'y', 'z'])).toBe('The mission gave up because knights x, y and z were not ready in time.')
+  })
+
+  it('reads a planner failure only when the message starts with "planning failed"', () => {
+    expect(explainCondition({ type: 'Complete', status: 'True', reason: 'Failed', message: 'Replanning failed: no knights' })).toBeNull()
+    expect(explainCondition({ type: 'Complete', status: 'True', reason: 'Failed', message: 'PLANNING FAILED: no knights' })).toBe('The planner could not make a plan for this mission.')
+  })
 })

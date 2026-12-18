@@ -8,10 +8,12 @@ import type { MissionCondition } from '../hooks/useMissions'
 /** Knight names from an operator message like "Knights not ready within 5m0s: [a b]" (Go's %v of a slice). */
 export function knightsFromMessage(message: string | undefined): string[] {
   const m = message?.match(/\[([^\]]*)\]\s*$/)
+  // Stryker disable next-line Regex: splitting on each single separator adds only empty entries, and filter(Boolean) drops those, so the result is the same
   return m ? m[1].split(/[\s,]+/).filter(Boolean) : []
 }
 
 function nameList(names: string[]): string {
+  // Stryker disable next-line StringLiteral: nameList is only called with one or more names, and a single name is joined without a separator
   if (names.length <= 1) return names.join('')
   return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`
 }
@@ -22,6 +24,7 @@ function nameList(names: string[]): string {
  * statuses); without them the names are read from the condition's message.
  */
 export function explainCondition(c: MissionCondition, notReady: string[] = []): string | null {
+  // Stryker disable next-line StringLiteral: an absent message is only read for a bracketed list or a "planning failed" prefix, and a placeholder text has neither, so the result is the same
   const message = c.message ?? ''
   switch (c.reason) {
     case 'AssemblyTimeout': {
