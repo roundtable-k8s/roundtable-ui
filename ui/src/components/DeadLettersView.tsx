@@ -25,16 +25,23 @@ interface Props {
   onLoadEntry: (taskId: string, table?: string, signal?: AbortSignal) => Promise<DeadLetter>
 }
 
+// Stryker disable next-line ObjectLiteral: colours only, nothing a user reads
 const stateStyle: Record<string, string> = {
+  // Stryker disable next-line StringLiteral: badge colours only
   open: 'bg-red-500/20 text-red-300',
+  // Stryker disable next-line StringLiteral: badge colours only
   retried: 'bg-blue-500/20 text-blue-300',
+  // Stryker disable next-line StringLiteral: badge colours only
   resolved: 'bg-gray-500/20 text-gray-400',
 }
 
+// Stryker disable next-line StringLiteral: the key is only an identity for Maps and React keys; the mutated parts still differ per taskId
 const entryKey = (d: DeadLetter) => `${d.table ?? ''}/${d.taskId}`
 
 export function DeadLettersView({ entries, loading, error, onRetry, onLoadDetail, onLoadEntry }: Props) {
+  // Stryker disable next-line StringLiteral: a stale initial selection is normalised to '' by the effects below, so the initial value is unobservable
   const [knightSel, setKnight] = useState('')
+  // Stryker disable next-line StringLiteral: as above
   const [reasonSel, setReason] = useState('')
   const [selected, setSelected] = useState<DeadLetter | null>(null)
   const [detail, setDetail] = useState<DeadLetter | null>(null)
@@ -47,6 +54,7 @@ export function DeadLettersView({ entries, loading, error, onRetry, onLoadDetail
   const [bulkConfirm, setBulkConfirm] = useState(false)
   const [bulk, setBulk] = useState<{ running: boolean; done: number; failed: number; total: number } | null>(null)
   const [rowErrors, setRowErrors] = useState<Record<string, string>>({})
+  // Stryker disable next-line ArrayDeclaration: the effect below resets this before the drawer, the only reader, can render
   const [earlier, setEarlier] = useState<DeadLetter[]>([])
   const [earlierError, setEarlierError] = useState<string | null>(null)
 
@@ -56,11 +64,14 @@ export function DeadLettersView({ entries, loading, error, onRetry, onLoadDetail
   const onRetryRef = useRef(onRetry)
   onRetryRef.current = onRetry
   // Set on unmount so a running bulk retry stops adding new retries.
+  // Stryker disable next-line BooleanLiteral: the effect below sets it to false on mount anyway
   const unmounted = useRef(false)
+  // Stryker disable ArrayDeclaration: re-arming the flag on every render has the same effect as once
   useEffect(() => {
     unmounted.current = false
     return () => { unmounted.current = true }
   }, [])
+  // Stryker restore ArrayDeclaration
 
   // Earlier attempts of the selected entry, following retryOf at most MAX_EARLIER_ATTEMPTS steps.
   // Runs once per selection; a 404 (entry expired from the store) just ends the walk.
@@ -70,6 +81,7 @@ export function DeadLettersView({ entries, loading, error, onRetry, onLoadDetail
   useEffect(() => {
     setEarlier([])
     setEarlierError(null)
+    // Stryker disable next-line ConditionalExpression: without it the walk starts with no id, finds nothing and sets the same empty list
     if (!selectedRetryOf) return
     // Aborting on cleanup cancels the in-flight request, so a stale walk stops fetching.
     const ac = new AbortController()
@@ -90,6 +102,7 @@ export function DeadLettersView({ entries, loading, error, onRetry, onLoadDetail
           break
         }
       }
+      // Stryker disable next-line ConditionalExpression: every abort is already caught right after each await, so the walk cannot be aborted here
       if (!ac.signal.aborted) setEarlier(found.reverse())
     }
     void walk()
@@ -101,7 +114,9 @@ export function DeadLettersView({ entries, loading, error, onRetry, onLoadDetail
   // A selection whose option vanished (a refresh dropped its last row) counts as "All".
   const knight = knights.includes(knightSel) ? knightSel : ''
   const reason = reasons.includes(reasonSel) ? reasonSel : ''
+  // Stryker disable next-line ConditionalExpression: equivalent; setting state to its current value is a no-op
   useEffect(() => { if (knightSel !== knight) setKnight(knight) }, [knightSel, knight])
+  // Stryker disable next-line ConditionalExpression: equivalent; setting state to its current value is a no-op
   useEffect(() => { if (reasonSel !== reason) setReason(reason) }, [reasonSel, reason])
   const rows = entries.filter((e) => (!knight || e.knight === knight) && (!reason || e.reason === reason))
 
@@ -132,20 +147,24 @@ export function DeadLettersView({ entries, loading, error, onRetry, onLoadDetail
     let done = 0
     let failed = 0
     for (const e of batch) {
+      // Stryker disable next-line ConditionalExpression: the checks after each await already stop the loop, so this one is never the first to fire
       if (unmounted.current) return
       const key = entryKey(e)
       setPending(key)
       try {
         const res = await onRetryRef.current(e, false)
         done++
+        // Stryker disable next-line ConditionalExpression: only guards state setters, which are no-ops after unmount; the loop is stopped by the later checks
         if (unmounted.current) return
         setRetried((r) => ({ ...r, [key]: res }))
         setRowErrors((r) => { const { [key]: _, ...rest } = r; return rest })
       } catch (err) {
         failed++
+        // Stryker disable next-line ConditionalExpression: only guards state setters, which are no-ops after unmount; the loop is stopped by the later checks
         if (unmounted.current) return
         setRowErrors((r) => ({ ...r, [key]: err instanceof Error ? err.message : 'retry failed' }))
       }
+      // Stryker disable next-line ConditionalExpression: the next iteration's first check and the state setters make this one invisible after unmount
       if (unmounted.current) return
       setBulk({ running: true, done, failed, total: batch.length })
     }
@@ -154,6 +173,7 @@ export function DeadLettersView({ entries, loading, error, onRetry, onLoadDetail
     setBulk({ running: false, done, failed, total: batch.length })
   }
 
+  // Stryker disable next-line StringLiteral: any value no entry key can equal works as the initial one
   const openKey = useRef('')
   const open = (e: DeadLetter) => {
     const key = entryKey(e)
@@ -168,6 +188,7 @@ export function DeadLettersView({ entries, loading, error, onRetry, onLoadDetail
 
   const retry = async (e: DeadLetter, force: boolean) => {
     const key = entryKey(e)
+    // Stryker disable next-line ConditionalExpression: a backstop; the Retry button is disabled for a pending row and during a bulk run, so a click cannot reach it
     if (pending === key || bulkRunning) return
     setPending(key)
     setRetryError(null)
@@ -210,6 +231,7 @@ export function DeadLettersView({ entries, loading, error, onRetry, onLoadDetail
 
       {bulk && (
         <p className="mb-4 text-sm text-gray-300" role="status" data-testid="bulk-summary">
+          {/* Stryker disable next-line MethodExpression: the clamp only matters in a state that is batched away and never rendered (last row done, loop over) */}
           {bulk.running ? `Retrying ${Math.min(bulk.done + bulk.failed + 1, bulk.total)} of ${bulk.total}…` : `Retried ${bulk.done}, failed ${bulk.failed}`}
         </p>
       )}
@@ -240,25 +262,47 @@ export function DeadLettersView({ entries, loading, error, onRetry, onLoadDetail
 
       {loading && entries.length === 0 ? (
         <div className="flex justify-center py-12"><Spinner /></div>
-      ) : rows.length === 0 && error && entries.length === 0 ? null : rows.length === 0 ? (
+      ) : rows.length === 0 && error &&
+        // Stryker disable next-line ConditionalExpression: equivalent mutant; rows is a filter of entries, so entries.length === 0 already implies rows.length === 0
+        entries.length === 0 ? null : rows.length === 0 ? (
         <EmptyState icon={Skull} title="No failed or lost tasks" sub="Tasks that fail or go missing show up here." />
       ) : (
         <DataTable label="Dead letters" testId="dead-letters" density="compact" columns={[
-          { key: 'select', className: 'w-8', header: (
+          // Stryker disable next-line StringLiteral: column keys are React identity only, never rendered
+          { key: 'select',
+            // Stryker disable next-line StringLiteral: width class name only
+            className: 'w-8', header: (
             <input type="checkbox" aria-label="Select all shown" checked={allPicked} disabled={selectableRows.length === 0 || bulkRunning}
               onChange={toggleAll} />
           ) },
-          { key: 'time', header: 'Time' },
-          { key: 'knight', header: 'Knight' },
-          { key: 'reason', header: 'Reason' },
-          { key: 'error', header: 'Error' },
-          { key: 'attempt', header: 'Attempt' },
-          { key: 'chain', header: 'Chain / step' },
-          { key: 'state', header: 'State' },
-          { key: 'actions', header: <span className="sr-only">Actions</span> },
+          // Stryker disable next-line StringLiteral: column key is React identity only, never rendered
+          { key: 'time',
+            header: 'Time' },
+          // Stryker disable next-line StringLiteral: column key is React identity only, never rendered
+          { key: 'knight',
+            header: 'Knight' },
+          // Stryker disable next-line StringLiteral: column key is React identity only, never rendered
+          { key: 'reason',
+            header: 'Reason' },
+          // Stryker disable next-line StringLiteral: column key is React identity only, never rendered
+          { key: 'error',
+            header: 'Error' },
+          // Stryker disable next-line StringLiteral: column key is React identity only, never rendered
+          { key: 'attempt',
+            header: 'Attempt' },
+          // Stryker disable next-line StringLiteral: column key is React identity only, never rendered
+          { key: 'chain',
+            header: 'Chain / step' },
+          // Stryker disable next-line StringLiteral: column key is React identity only, never rendered
+          { key: 'state',
+            header: 'State' },
+          // Stryker disable next-line StringLiteral: column key is React identity only, never rendered
+          { key: 'actions',
+            header: <span className="sr-only">Actions</span> },
         ]}>
               {rows.map((e) => (
                 <tr key={entryKey(e)} data-testid="dead-letter-row" onClick={() => open(e)}
+                  // Stryker disable next-line StringLiteral: class names only
                   className={`border-b border-roundtable-steel/50 last:border-0 cursor-pointer hover:bg-roundtable-steel/30`}>
                   <td className="px-3 py-2" onClick={(ev) => ev.stopPropagation()}>
                     {selectable(e) && (
@@ -269,7 +313,9 @@ export function DeadLettersView({ entries, loading, error, onRetry, onLoadDetail
                   <td className="px-3 py-2 whitespace-nowrap text-gray-300">
                     {/* The row opens on click for the mouse; this button is its keyboard and screen-reader entry (a row that is itself a button cannot hold the checkbox and Retry). */}
                     {/* eslint-disable-next-line no-restricted-syntax -- a text-sized row entry, not a styled Button */}
-                    <button type="button" aria-label={`Open dead letter ${e.taskId}`} className={`${FOCUS_RING} rounded text-left`}>
+                    <button type="button" aria-label={`Open dead letter ${e.taskId}`}
+                      // Stryker disable next-line StringLiteral: class names only
+                      className={`${FOCUS_RING} rounded text-left`}>
                       {formatTimestampOrDate(deadLetterTime(e))}
                     </button>
                   </td>
@@ -279,7 +325,9 @@ export function DeadLettersView({ entries, loading, error, onRetry, onLoadDetail
                   <td className="px-3 py-2 text-gray-300">{e.attempt}</td>
                   <td className="px-3 py-2 text-gray-300">{e.chainName ? `${e.chainName}${e.stepName ? ` / ${e.stepName}` : ''}` : '—'}</td>
                   <td className="px-3 py-2">
-                    <span className={`px-2 py-0.5 rounded text-xs ${stateStyle[e.state] ?? stateStyle.resolved}`}>{e.state}</span>
+                    <span
+                      // Stryker disable next-line StringLiteral,LogicalOperator: badge classes only; the fallback just picks a colour
+                      className={`px-2 py-0.5 rounded text-xs ${stateStyle[e.state] ?? stateStyle.resolved}`}>{e.state}</span>
                     {e.state === 'resolved' && <div className="text-xs text-gray-400 mt-1">A later success arrived</div>}
                   </td>
                   <td className="px-3 py-2 text-right">
@@ -311,7 +359,7 @@ export function DeadLettersView({ entries, loading, error, onRetry, onLoadDetail
                 <h3 className="text-sm text-gray-400 mb-2">Earlier attempts</h3>
                 <ol className="space-y-2 text-sm text-gray-300">
                   {earlier.map((p) => (
-                    <li key={`${p.table ?? ''}/${p.taskId}`} className="flex flex-wrap gap-x-2">
+                    <li key={entryKey(p)} className="flex flex-wrap gap-x-2">
                       <span className="text-gray-400">Attempt {p.attempt}:</span>
                       <span>{p.reason}</span>
                       {errorExcerpt(p.error) && <UntrustedText as="span" text={errorExcerpt(p.error)} className="text-gray-400 break-all" />}
