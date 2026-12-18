@@ -69,6 +69,7 @@ function LastRun({ s }: { s: Schedule }) {
 }
 
 function NextRun({ iso }: { iso?: string }) {
+  // Stryker disable next-line ConditionalExpression: equivalent, formatting an empty value falls through to the same dash
   if (!iso) return <span className="text-gray-400">—</span>
   return (
     <span>
@@ -125,11 +126,17 @@ export function SchedulesTable({ schedules, tasks, showTable, busy, onRun, onSus
     <DataTable label="Schedules" columns={[
       // Stryker disable next-line all: the column key is only a React identity; no test or screen output reads it
       { key: 'schedule', header: 'Schedule' },
+      // Stryker disable next-line StringLiteral: column keys are React identity only; the headers are asserted
       { key: 'target', header: 'Target' },
+      // Stryker disable next-line StringLiteral: column keys are React identity only; the headers are asserted
       { key: 'cadence', header: 'Cadence' },
+      // Stryker disable next-line StringLiteral: column keys are React identity only; the headers are asserted
       { key: 'next-run', header: 'Next run' },
+      // Stryker disable next-line StringLiteral: column keys are React identity only; the headers are asserted
       { key: 'last-run', header: 'Last run' },
+      // Stryker disable next-line StringLiteral: column keys are React identity only; the headers are asserted
       { key: 'state', header: 'State' },
+      // Stryker disable next-line StringLiteral: column keys are React identity only; the headers are asserted
       { key: 'actions', header: 'Actions', align: 'right' },
     ]}>
           {schedules.map((s) => {
@@ -266,8 +273,10 @@ function ConfirmDialog({ pending, task, working, onCancel, onConfirm }: {
 
 function SchedulesTab() {
   const { table } = useTableFilter()
+  // Stryker disable next-line ObjectLiteral: equivalent, data?.schedules ?? [] copes with an empty initial value
   const { data, loading, error, updatedAt, refresh } = usePolledFetch<ScheduleList>(withTable('/api/schedules', table), POLL_MS, { schedules: [] })
   // Task text is not in the gateway's schedule view: read it from the Triggers.
+  // Stryker disable next-line ArrayDeclaration: equivalent, triggers ?? [] copes with an empty initial value
   const { data: triggers } = usePolledFetch<Trigger[]>('/api/triggers', POLL_MS, [])
   const [knight, setKnight] = useUrlParam('knight', '')
   const [pending, setPending] = useState<Pending>(null)
@@ -277,6 +286,7 @@ function SchedulesTab() {
 
   const tasks = useMemo(() => {
     const m: Record<string, string> = {}
+    // Stryker disable next-line ArrayDeclaration,ConditionalExpression: equivalent, an empty task is stored as '' and read as no task text
     for (const t of triggers ?? []) if (t.task) m[`${t.namespace}/${t.name}`] = t.task
     return m
   }, [triggers])
