@@ -59,4 +59,14 @@ describe('PerformanceSection', () => {
     render(<PerformanceSection knightDetail={{ ...baseKnight, tasksCompleted: 3, tasksFailed: 1 }} />)
     expect(screen.getByText('Success Rate').closest('div.rounded-xl')).toHaveTextContent('75%')
   })
+  it('shows a 50% success rate when completed and failed are equal', () => {
+    render(<PerformanceSection knightDetail={{ ...baseKnight, tasksCompleted: 2, tasksFailed: 2 }} />)
+    expect(screen.getByText('Success Rate').closest('div.rounded-xl')).toHaveTextContent('50%')
+  })
+  it('has no Success Rate tile when the completed count is null rather than missing', () => {
+    // The API may send null; the type says optional, so cast for the fixture. null + 3 is 3, so only the null check hides the tile.
+    render(<PerformanceSection knightDetail={{ ...baseKnight, tasksCompleted: null as unknown as number, tasksFailed: 3 }} />)
+    expect(screen.queryByText('Success Rate')).toBeNull()
+    expect(screen.queryByText('Completed')).toBeNull()
+  })
 })
