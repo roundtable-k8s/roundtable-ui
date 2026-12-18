@@ -25,6 +25,7 @@ export function ChainCard({ chain, focused = false, successRate, successStep = 8
   useEffect(() => {
     if (!focused) return
     setExpanded(true)
+    // Stryker disable next-line OptionalChaining: the ref is always set once the card has mounted, so the guard on cardRef.current never changes behaviour
     cardRef.current?.scrollIntoView?.({ block: 'start' })
   }, [focused])
   const [selectedStep, setSelectedStep] = useState<string | null>(null)
@@ -37,6 +38,7 @@ export function ChainCard({ chain, focused = false, successRate, successStep = 8
     : null
 
   return (
+    // Stryker disable next-line StringLiteral: card background and border colours, a style with no behaviour
     <div ref={cardRef} className={`bg-roundtable-slate border rounded-xl overflow-hidden ${focused ? 'border-roundtable-gold/50' : 'border-roundtable-steel'}`}>
       {/* eslint-disable-next-line no-restricted-syntax -- a clickable card header (disclosure) */}
       <button
@@ -162,11 +164,13 @@ export function ChainCard({ chain, focused = false, successRate, successStep = 8
                 <button key={step.name}
                   onClick={() => setSelectedStep(selectedStep === step.name ? null : step.name)}
                   aria-pressed={selectedStep === step.name}
+                  // Stryker disable StringLiteral: chip colours for the selected and idle states; the state is asserted through aria-pressed
                   className={`text-xs px-2.5 py-1 rounded-lg border transition-colors ${
                     selectedStep === step.name
                       ? 'bg-roundtable-gold/20 border-roundtable-gold/30 text-roundtable-gold'
                       : 'border-roundtable-steel text-gray-400 hover:text-white hover:border-gray-500'
                   }`}>
+                  {/* Stryker restore StringLiteral */}
                   {cfg.emoji} {step.name}
                 </button>
               )
