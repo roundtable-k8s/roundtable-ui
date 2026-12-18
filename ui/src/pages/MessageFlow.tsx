@@ -249,15 +249,15 @@ function EventCard({ event, expanded, onToggle, onOpenActivity }: {
   const durationMs = typeof data.duration_ms === 'number' ? data.duration_ms : undefined
   const toolCalls = typeof data.tool_calls === 'number' ? data.tool_calls : undefined
 
+  // Stryker disable StringLiteral,ConditionalExpression: styling only
+  const cardClass = `rounded-lg border transition-colors ${
+    isTask ? 'bg-blue-500/5 border-blue-500/10' : 'bg-green-500/5 border-green-500/10'
+  } ${expanded ? 'ring-1 ring-roundtable-gold/30' : ''}`
+  // Stryker restore StringLiteral,ConditionalExpression
+
   return (
     <div
-      className={
-        // Stryker disable next-line StringLiteral,ConditionalExpression: styling only
-        `rounded-lg border transition-colors ${
-          // Stryker disable next-line StringLiteral,ConditionalExpression: styling only
-          isTask ? 'bg-blue-500/5 border-blue-500/10' : 'bg-green-500/5 border-green-500/10'
-        // Stryker disable next-line StringLiteral,ConditionalExpression: styling only
-        } ${expanded ? 'ring-1 ring-roundtable-gold/30' : ''}`}
+      className={cardClass}
     >
       <div className="flex items-center gap-2 text-xs px-3 py-2">
         {/* eslint-disable-next-line no-restricted-syntax -- a disclosure header that expands the event row */}

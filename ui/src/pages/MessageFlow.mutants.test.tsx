@@ -98,6 +98,16 @@ describe('knight selection', () => {
     expect(drawer().restarts).toBe(4)
   })
 
+  it('keeps the namespace of a knight clicked after the fleet loaded', async () => {
+    const { rerender } = render(ui())
+    fleet.knights = [kn('galahad', 'security', { namespace: 'a', restarts: 1 }), kn('galahad', 'security', { namespace: 'b', restarts: 2 })]
+    rerender(ui())
+    await userEvent.click(screen.getByText('click galahad'))
+    fleet.knights = [kn('galahad', 'security', { namespace: 'b', restarts: 2 }), kn('galahad', 'security', { namespace: 'a', restarts: 1 })]
+    rerender(ui())
+    expect(drawer().restarts).toBe(1)
+  })
+
   it('closes the drawer', async () => {
     render(ui())
     await userEvent.click(screen.getByText('click galahad'))
@@ -300,12 +310,13 @@ describe('summary stats', () => {
       task('security', 1, { task: 'a', success: false, cost: 9 }),
       result(2, { knight: 'kay', success: true, cost: 1.5 }),
       result(3, { knight: 'kay', success: false, result: 'bad', cost: 0.5 }),
+      result(5, { knight: 'kay', success: false, result: 'worse' }),
       result(4, { knight: 'kay', success: true, cost: '7' }),
     ]
     render(ui())
     expect(stat('Tasks')).toBe('1')
-    expect(stat('Results')).toBe('3')
-    expect(stat('Failures')).toBe('1')
+    expect(stat('Results')).toBe('4')
+    expect(stat('Failures')).toBe('2')
     expect(stat('Cost')).toBe('$2.00')
   })
 })
@@ -351,6 +362,7 @@ describe('message cards', () => {
     expect(card.queryByText(/ms$/)).toBeNull()
     expect(card.queryByText(/🔧/)).toBeNull()
     expect(card.queryByText(/galahad|kay/)).toBeNull()
+    expect(card.queryByText('—')).toBeNull()
   })
 })
 
