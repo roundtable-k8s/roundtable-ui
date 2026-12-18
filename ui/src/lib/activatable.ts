@@ -12,6 +12,7 @@ export function activatable(onActivate: () => void, expanded?: boolean) {
     role: 'button' as const,
     tabIndex: 0,
     ...(expanded === undefined ? {} : { 'aria-expanded': expanded }),
+    // Stryker disable next-line ConditionalExpression: when target is currentTarget, that element carries role="button", so isInner is already false and the result is the same
     onClick: (e: MouseEvent) => { if (e.target === e.currentTarget || !isInner(e)) onActivate() },
     onKeyDown: (e: KeyboardEvent) => {
       if (e.target !== e.currentTarget) return
@@ -24,6 +25,8 @@ export function activatable(onActivate: () => void, expanded?: boolean) {
 }
 
 function isInner(e: MouseEvent): boolean {
+  // Stryker disable next-line OptionalChaining: a mouse event target is always a DOM Element, which has closest(); the guard only covers non-Element targets that never reach this handler
   const el = (e.target as HTMLElement).closest?.('button, a, input, select, textarea, [role="button"]')
+  // Stryker disable next-line BooleanLiteral: el is only used for truthiness by the caller, so returning el instead of !!el gives the same branch
   return !!el && el !== e.currentTarget
 }
