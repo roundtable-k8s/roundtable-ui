@@ -41,6 +41,7 @@ export function parseKnights(data: unknown): ChatKnight[] {
   for (const k of list) {
     const name = typeof k === 'string' ? k : (k as { name?: unknown })?.name
     if (typeof name !== 'string' || name === '') continue
+    // Stryker disable next-line ConditionalExpression,StringLiteral: a bare string has no namespace property, so reading it gives undefined either way and the result is the same
     const ns = typeof k === 'string' ? undefined : (k as { namespace?: unknown }).namespace
     const entry: ChatKnight = typeof ns === 'string' && ns !== '' ? { name, namespace: ns } : { name }
     out.set(knightKey(entry), entry)
