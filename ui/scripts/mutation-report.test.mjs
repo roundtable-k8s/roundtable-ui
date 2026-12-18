@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { issueBody, issueTitle, marker, readHistory, slug, summary, tally, writeReport } from './mutation-report.mjs'
+import { TARGET_SCORE, issueBody, issueTitle, marker, readHistory, slug, summary, tally, writeReport } from './mutation-report.mjs'
 
 const mutant = (status, line, extra = {}) => ({
   status, mutatorName: 'ConditionalExpression', replacement: 'false',
@@ -39,9 +39,11 @@ describe('issue for one file', () => {
     expect(body.startsWith(`${marker('src/pages/Weak.tsx')}\n## Goal`)).toBe(true)
     expect(body).toContain('Today 2 deliberate changes to it go unnoticed (mutation score 33.33%)')
     expect(body).toContain('of 2026-12-18 on commit `0123456`')
-    expect(body).toContain('npx stryker run --mutate src/pages/Weak.tsx')
+    expect(body).toContain('timeout 900 npx stryker run --mutate src/pages/Weak.tsx --concurrency 2')
+    expect(body).toContain("The file's mutation score is 90% or higher")
+    expect(body).toContain('Do not run Stryker again')
     expect(body).toContain('// Stryker disable next-line <Mutator>: <reason>')
-    for (const h of ['## Goal', '## Context', '## Tasks', '## Acceptance criteria', '## Out of scope']) expect(body).toContain(h)
+    for (const h of ['## Goal', '## Context', '## Tasks', '## Acceptance criteria', '## Review', '## Out of scope']) expect(body).toContain(h)
   })
   it('keeps a pipe or a backtick in the code from breaking the table', () => {
     expect(issueBody(f, rows)).toContain("| 1 | a \\| b → false | a 'flag' can flip | ConditionalExpression |")
@@ -124,5 +126,17 @@ describe('writeReport', () => {
   it('reads no history from a missing file', () => {
     expect(readHistory(join(dir, 'none.jsonl'))).toEqual([])
     expect(readHistory(null)).toEqual([])
+  })
+})
+
+describe('target score', () => {
+  it('files no issue for a file at or above the target, however many survivors it has', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'mut-target-'))
+    const near = { source, mutants: [...Array.from({ length: 9 }, () => mutant('Killed', 1)), mutant('Survived', 1)] }
+    const under = { source, mutants: [...Array.from({ length: 8 }, () => mutant('Killed', 1)), mutant('Survived', 1), mutant('NoCoverage', 1)] }
+    const data = writeReport({ files: { 'src/lib/near.ts': near, 'src/lib/under.ts': under } }, dir, {})
+    expect(TARGET_SCORE).toBe(90)
+    expect(data.files.map((f) => f.file)).toEqual(['src/lib/under.ts'])
+    expect(readdirSync(join(dir, 'issues'))).toEqual(['lib-under-ts.md'])
   })
 })

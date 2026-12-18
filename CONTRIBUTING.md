@@ -309,6 +309,10 @@ Say so in the source, or the next full run reports it again: put
 `// Stryker disable next-line <Mutator>: <reason>` above the line (the mutator name is in the
 report). A disabled mutant is not counted.
 
+**Target.** A file is done at a mutation score of 90%. The full run files an issue only for a
+file below that. The author runs Stryker and lists the score and the survivors that are left in
+the pull request; the reviewer reads the tests against that list and does not run it again.
+
 ## What to Work On
 
 - Check [open issues](https://github.com/roundtable-k8s/roundtable-ui/issues), especially `good first issue`
