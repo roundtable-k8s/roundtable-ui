@@ -222,3 +222,16 @@ describe('KnightCard performance tiles', () => {
     expect(screen.queryByText('completed')).toBeNull()
   })
 })
+
+describe('KnightCard source comments', () => {
+  it('renders no mutation-testing comment as text', () => {
+    const { container } = render(
+      <KnightCard
+        knight={{ ...base, tasksCompleted: 3, tasksFailed: 1 }}
+        card={galahadCard}
+        activity={{ recent: 1, lastActive: null, busy: true, sparkline: [0.2, 0.4] }}
+      />,
+    )
+    expect(container.textContent).not.toContain('Stryker')
+  })
+})

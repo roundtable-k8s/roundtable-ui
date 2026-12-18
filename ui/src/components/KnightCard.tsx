@@ -157,7 +157,7 @@ export function KnightCard({ knight, onClick, activity, card, showTable, queue, 
           <div className="min-w-0">
             <h3 title={knight.name} className="font-bold text-white capitalize truncate">{knight.name}</h3>
             {showTable && <TableBadge table={knight.table} />}
-            // Stryker disable next-line StringLiteral: class names only, no behaviour to check
+            {/* Stryker disable next-line StringLiteral: class names only, no behaviour to check */}
             <p className={`text-sm ${config.color}`}>{config.title}</p>
             {modelShortName && (
               <div className="mt-1 inline-flex items-center gap-1 bg-roundtable-navy/70 border border-roundtable-steel/50 rounded px-2 py-0.5">
@@ -170,7 +170,7 @@ export function KnightCard({ knight, onClick, activity, card, showTable, queue, 
         <div className="flex flex-col items-end gap-1 shrink min-w-0 max-w-[50%]" data-testid="knight-status-area">
           <div className="flex items-center gap-2">
             <span data-testid="knight-status-dot" className={`w-2.5 h-2.5 rounded-full ${display.dot} ${display.pulse ? 'animate-pulse' : ''}`} />
-            // Stryker disable next-line StringLiteral: class names only, no behaviour to check
+            {/* Stryker disable next-line StringLiteral: class names only, no behaviour to check */}
             <span className={`text-xs ${display.text}`}>{display.label}</span>
           </div>
           <div className="flex flex-wrap justify-end gap-1">
@@ -250,7 +250,7 @@ export function KnightCard({ knight, onClick, activity, card, showTable, queue, 
               <span className="text-xs text-gray-400">Idle</span>
             )}
           </div>
-          // Stryker disable next-line ConditionalExpression,LogicalOperator,EqualityOperator: active only picks the green or grey colour of the bars
+          {/* Stryker disable next-line ConditionalExpression,LogicalOperator,EqualityOperator: active only picks the green or grey colour of the bars */}
           <MiniSparkline bars={activity.sparkline || [0, 0, 0, 0, 0]} active={activity.recent > 0 || activity.busy} />
         </div>
       )}
@@ -296,7 +296,7 @@ export function KnightCard({ knight, onClick, activity, card, showTable, queue, 
         </div>
       )}
 
-      // Stryker disable next-line StringLiteral,ConditionalExpression,LogicalOperator,EqualityOperator: only the footer spacing and divider classes change
+      {/* Stryker disable next-line StringLiteral,ConditionalExpression,LogicalOperator,EqualityOperator: only the footer spacing and divider classes change */}
       <div className={`${activity || (knight.tasksCompleted !== undefined || knight.totalCost !== undefined) ? 'mt-2' : 'mt-3 pt-3 border-t border-roundtable-steel/50'} flex items-center justify-between`}>
         <p className="text-xs text-gray-400 truncate font-mono">{formatAge(knight.ready ? (knight.startedAt ?? knight.createdAt) : knight.createdAt, knight.age)} {knight.ready ? 'uptime' : 'age'}</p>
         <span className="text-xs text-gray-400 group-hover:text-roundtable-gold/60 transition-colors">inspect →</span>
