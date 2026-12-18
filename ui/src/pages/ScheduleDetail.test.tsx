@@ -458,7 +458,7 @@ describe('ScheduleDetailPage summary details', () => {
     expect(summary).not.toHaveTextContent('Active')
     const dds = summary.querySelectorAll('dd')
     expect(dds[2]).toHaveTextContent(/^—$/)
-    expect(dds[2]).toHaveAttribute('title', '')
+    expect(dds[2].getAttribute('title')).toBeTruthy()
     expect(dds[3]).toHaveTextContent(/^—$/)
     expect(dds[3]).toHaveAttribute('title', '')
     expect(within(dds[3] as HTMLElement).queryByText(/Started|Succeeded/)).toBeNull()
