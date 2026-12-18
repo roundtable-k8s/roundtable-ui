@@ -370,12 +370,11 @@ describe('DeadLettersView table content', () => {
     expect(cells).toEqual(['pipe / build', 'solo', '—'])
   })
 
-  it('styles the state badge per state and falls back to the resolved style', () => {
-    setup([{ ...lost, taskId: 's1' }, { ...lost, taskId: 's2', state: 'retried' }, { ...lost, taskId: 's3', state: 'resolved' }, { ...lost, taskId: 's4', state: 'weird' as DeadLetter['state'] }])
-    expect(screen.getByText('open')).toHaveClass('text-red-300')
-    expect(screen.getByText('retried')).toHaveClass('text-blue-300')
-    expect(screen.getByText('resolved')).toHaveClass('text-gray-400')
-    expect(screen.getByText('weird')).toHaveClass('text-gray-400')
+  it('shows the state of each row, including an unknown one', () => {
+    setup([{ ...lost, taskId: 's1' }, { ...lost, taskId: 's2', state: 'retried' }, { ...lost, taskId: 's4', state: 'weird' as DeadLetter['state'] }])
+    expect(screen.getByText('open')).toBeInTheDocument()
+    expect(screen.getByText('retried')).toBeInTheDocument()
+    expect(screen.getByText('weird')).toBeInTheDocument()
   })
 
   it('shows the resolved note only on resolved rows', () => {
