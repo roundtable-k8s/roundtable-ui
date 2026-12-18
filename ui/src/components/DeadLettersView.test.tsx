@@ -352,3 +352,430 @@ describe('DeadLettersView retry guard', () => {
     expect(onRetry).toHaveBeenCalledWith(lost, false)
   })
 })
+
+describe('DeadLettersView table content', () => {
+  it('labels every column', () => {
+    setup([lost])
+    const headers = screen.getAllByRole('columnheader').map((h) => h.textContent)
+    expect(headers).toEqual(['', 'Time', 'Knight', 'Reason', 'Error', 'Attempt', 'Chain / step', 'State', 'Actions'])
+  })
+
+  it('shows chain and step, the chain alone, or a dash', () => {
+    setup([
+      { ...lost, taskId: 'c1', chainName: 'pipe', stepName: 'build' },
+      { ...lost, taskId: 'c2', chainName: 'solo' },
+      { ...lost, taskId: 'c3' },
+    ])
+    const cells = screen.getAllByTestId('dead-letter-row').map((r) => within(r).getAllByRole('cell')[6].textContent)
+    expect(cells).toEqual(['pipe / build', 'solo', '—'])
+  })
+
+  it('styles the state badge per state and falls back to the resolved style', () => {
+    setup([{ ...lost, taskId: 's1' }, { ...lost, taskId: 's2', state: 'retried' }, { ...lost, taskId: 's3', state: 'resolved' }, { ...lost, taskId: 's4', state: 'weird' as DeadLetter['state'] }])
+    expect(screen.getByText('open')).toHaveClass('text-red-300')
+    expect(screen.getByText('retried')).toHaveClass('text-blue-300')
+    expect(screen.getByText('resolved')).toHaveClass('text-gray-400')
+    expect(screen.getByText('weird')).toHaveClass('text-gray-400')
+  })
+
+  it('shows the resolved note only on resolved rows', () => {
+    setup([lost, resolved])
+    expect(screen.getAllByText('A later success arrived')).toHaveLength(1)
+  })
+
+  it('lists knights and reasons sorted, without duplicates, and follows new entries', () => {
+    const props = { onRetry: vi.fn(), onLoadDetail: vi.fn(), onLoadEntry: vi.fn() }
+    const mk = (id: string, knight: string, reason: string): DeadLetter => ({ ...lost, taskId: id, knight, reason })
+    const { rerender } = render(<MemoryRouter><DeadLettersView entries={[mk('a', 'rt-ui', 'timeout'), mk('b', 'bors', 'lost'), mk('c', 'rt-ui', 'lost')]} {...props} /></MemoryRouter>)
+    const opts = (label: string) => within(screen.getByLabelText(label)).getAllByRole('option').map((o) => o.textContent)
+    expect(opts('Knight')).toEqual(['All knights', 'bors', 'rt-ui'])
+    expect(opts('Reason')).toEqual(['All reasons', 'lost', 'timeout'])
+    rerender(<MemoryRouter><DeadLettersView entries={[mk('a', 'rt-ui', 'timeout'), mk('d', 'agravain', 'failed')]} {...props} /></MemoryRouter>)
+    expect(opts('Knight')).toEqual(['All knights', 'agravain', 'rt-ui'])
+    expect(opts('Reason')).toEqual(['All reasons', 'failed', 'timeout'])
+  })
+
+  it('filters by reason and by knight together', async () => {
+    setup([lost, chain])
+    await userEvent.selectOptions(screen.getByLabelText('Reason'), 'lost')
+    expect(screen.getAllByTestId('dead-letter-row')).toHaveLength(1)
+    expect(screen.getByTestId('dead-letter-row')).toHaveTextContent('galahad')
+    await userEvent.selectOptions(screen.getByLabelText('Knight'), 'rt-ui')
+    expect(screen.queryAllByTestId('dead-letter-row')).toHaveLength(0)
+    expect(screen.getByText('No failed or lost tasks')).toBeInTheDocument()
+  })
+
+  it('does not bring a vanished knight or reason selection back when it returns', async () => {
+    const props = { onRetry: vi.fn(), onLoadDetail: vi.fn(), onLoadEntry: vi.fn() }
+    const ui: DeadLetter = { ...chain, taskId: 'x1' }
+    const ui2: DeadLetter = { ...lost, taskId: 'x2', knight: 'rt-ui', reason: 'failed' }
+    const view = (entries: DeadLetter[]) => <MemoryRouter><DeadLettersView entries={entries} {...props} /></MemoryRouter>
+    const { rerender } = render(view([lost, ui]))
+    await userEvent.selectOptions(screen.getByLabelText('Knight'), 'rt-ui')
+    await userEvent.selectOptions(screen.getByLabelText('Reason'), 'failed')
+    rerender(view([lost]))
+    expect(screen.getByLabelText('Knight')).toHaveValue('')
+    expect(screen.getByLabelText('Reason')).toHaveValue('')
+    rerender(view([lost, ui2]))
+    expect(screen.getByLabelText('Knight')).toHaveValue('')
+    expect(screen.getByLabelText('Reason')).toHaveValue('')
+    expect(screen.getAllByTestId('dead-letter-row')).toHaveLength(2)
+  })
+
+  it('shows a spinner while loading with no entries, but the rows once there are some', () => {
+    const props = { onRetry: vi.fn(), onLoadDetail: vi.fn(), onLoadEntry: vi.fn() }
+    const { rerender } = render(<MemoryRouter><DeadLettersView entries={[]} loading {...props} /></MemoryRouter>)
+    expect(screen.getByRole('status', { name: 'Loading' })).toBeInTheDocument()
+    expect(screen.queryByText('No failed or lost tasks')).toBeNull()
+    rerender(<MemoryRouter><DeadLettersView entries={[lost]} loading {...props} /></MemoryRouter>)
+    expect(screen.queryByRole('status', { name: 'Loading' })).toBeNull()
+    expect(screen.getAllByTestId('dead-letter-row')).toHaveLength(1)
+  })
+
+  it('shows the empty state beside an error when a filter hides every row', async () => {
+    const props = { onRetry: vi.fn(), onLoadDetail: vi.fn(), onLoadEntry: vi.fn() }
+    render(<MemoryRouter><DeadLettersView entries={[lost, chain]} error="refresh failed" {...props} /></MemoryRouter>)
+    await userEvent.selectOptions(screen.getByLabelText('Knight'), 'rt-ui')
+    await userEvent.selectOptions(screen.getByLabelText('Reason'), 'lost')
+    expect(screen.getByText('refresh failed')).toBeInTheDocument()
+    expect(screen.getByText('No failed or lost tasks')).toBeInTheDocument()
+  })
+
+  it('keeps entries with the same task id in different tables apart', async () => {
+    setup([{ ...lost, table: 'a' }, { ...lost, table: 'b' }])
+    const boxes = screen.getAllByLabelText('Select t1')
+    await userEvent.click(boxes[0])
+    expect(boxes[0]).toBeChecked()
+    expect(boxes[1]).not.toBeChecked()
+    expect(screen.getByRole('button', { name: 'Retry 1 selected' })).toBeInTheDocument()
+  })
+
+  it('does not open the drawer when the checkbox cell is clicked', async () => {
+    setup([lost])
+    await userEvent.click(screen.getByLabelText('Select t1'))
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+})
+
+describe('DeadLettersView drawer content', () => {
+  it('names the drawer after the task and closes on Escape and on Close', async () => {
+    setup([lost])
+    await userEvent.click(screen.getByTestId('dead-letter-row'))
+    expect(screen.getByRole('dialog', { name: 'Dead letter t1' })).toBeInTheDocument()
+    await userEvent.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog')).toBeNull()
+    await userEvent.click(screen.getByTestId('dead-letter-row'))
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Close' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('shows chain, step and the retried-as link only when present', async () => {
+    const full: DeadLetter = { ...chain, state: 'retried', retriedAs: 'new task/1' }
+    setup([full, { ...lost, taskId: 'plain' }, { ...chain, taskId: 'nostep', stepName: undefined }])
+    const rows = screen.getAllByTestId('dead-letter-row')
+    await userEvent.click(rows[0])
+    let dialog = screen.getByRole('dialog')
+    expect(within(dialog).getByText('Chain')).toBeInTheDocument()
+    expect(within(dialog).getByText('pipe / build')).toBeInTheDocument()
+    expect(within(dialog).getByRole('link', { name: 'new task/1' })).toHaveAttribute('href', '/live?task=new%20task%2F1')
+    await userEvent.keyboard('{Escape}')
+    await userEvent.click(rows[1])
+    dialog = screen.getByRole('dialog')
+    expect(within(dialog).queryByText('Chain')).toBeNull()
+    expect(within(dialog).queryByText('Retried as')).toBeNull()
+    expect(dialog.querySelector('dd:empty')).toBeNull()
+    await userEvent.keyboard('{Escape}')
+    await userEvent.click(rows[2])
+    expect(within(screen.getByRole('dialog')).getByText('pipe')).toBeInTheDocument()
+  })
+
+  it('notes a resolved entry in the drawer, and not an open one', async () => {
+    setup([lost, resolved])
+    const rows = screen.getAllByTestId('dead-letter-row')
+    await userEvent.click(rows[0])
+    expect(screen.queryByText('A later success arrived for this task.')).toBeNull()
+    await userEvent.keyboard('{Escape}')
+    await userEvent.click(rows[1])
+    expect(screen.getByText('A later success arrived for this task.')).toBeInTheDocument()
+  })
+
+  it('prefers the loaded error, falls back to the listed one, then to (none)', async () => {
+    const resolvers: Record<string, (d: DeadLetter) => void> = {}
+    const onLoadDetail = vi.fn((e: DeadLetter) => new Promise<DeadLetter>((r) => { resolvers[e.taskId] = r }))
+    const noErr: DeadLetter = { ...lost, taskId: 'n1', error: undefined }
+    render(<MemoryRouter><DeadLettersView entries={[lost, noErr]} onRetry={vi.fn()} onLoadDetail={onLoadDetail} onLoadEntry={loaderFrom({})} /></MemoryRouter>)
+    const rows = screen.getAllByTestId('dead-letter-row')
+    await userEvent.click(rows[0])
+    const dialog = () => screen.getByRole('dialog')
+    expect(within(dialog()).getByText('delivered 5 times')).toBeInTheDocument()
+    expect(within(dialog()).getByRole('status', { name: 'Loading' })).toBeInTheDocument()
+    resolvers.t1({ ...lost, error: 'full error text', task: undefined })
+    expect(await within(dialog()).findByText('full error text')).toBeInTheDocument()
+    expect(within(dialog()).queryByText('delivered 5 times')).toBeNull()
+    expect(within(dialog()).getByText('(no payload)')).toBeInTheDocument()
+    await userEvent.keyboard('{Escape}')
+    await userEvent.click(rows[1])
+    expect(within(dialog()).getByText('(none)')).toBeInTheDocument()
+    // The previous entry's detail must not linger while the new one loads.
+    expect(within(dialog()).queryByText('full error text')).toBeNull()
+    expect(within(dialog()).queryByText('(no payload)')).toBeNull()
+  })
+
+  it('shows a detail load failure, ignores a stale one, and clears it on the next open', async () => {
+    const rejecters: Record<string, (e: unknown) => void> = {}
+    const onLoadDetail = vi.fn((e: DeadLetter) => new Promise<DeadLetter>((_, rej) => { rejecters[e.taskId] = rej }))
+    render(<MemoryRouter><DeadLettersView entries={[lost, chain]} onRetry={vi.fn()} onLoadDetail={onLoadDetail} onLoadEntry={loaderFrom({})} /></MemoryRouter>)
+    const rows = screen.getAllByTestId('dead-letter-row')
+    await userEvent.click(rows[0])
+    rejecters.t1(new Error('detail down'))
+    expect(await screen.findByText('detail down')).toBeInTheDocument()
+    await userEvent.keyboard('{Escape}')
+    await userEvent.click(rows[1])
+    expect(screen.queryByText('detail down')).toBeNull()
+    expect(within(screen.getByRole('dialog')).getByRole('status', { name: 'Loading' })).toBeInTheDocument()
+    rejecters.t2('plain string')
+    expect(await screen.findByText('failed to load')).toBeInTheDocument()
+    rejecters.t1(new Error('late failure'))
+    await new Promise((r) => setTimeout(r, 10))
+    expect(screen.queryByText('late failure')).toBeNull()
+    expect(screen.getByText('failed to load')).toBeInTheDocument()
+  })
+
+  it('ignores a late detail failure of an entry that is no longer open', async () => {
+    const rejecters: Record<string, (e: unknown) => void> = {}
+    const onLoadDetail = vi.fn((e: DeadLetter) => new Promise<DeadLetter>((_, rej) => { rejecters[e.taskId] = rej }))
+    render(<MemoryRouter><DeadLettersView entries={[lost, chain]} onRetry={vi.fn()} onLoadDetail={onLoadDetail} onLoadEntry={loaderFrom({})} /></MemoryRouter>)
+    const rows = screen.getAllByTestId('dead-letter-row')
+    await userEvent.click(rows[0])
+    await userEvent.keyboard('{Escape}')
+    await userEvent.click(rows[1])
+    rejecters.t1(new Error('late failure'))
+    await new Promise((r) => setTimeout(r, 10))
+    expect(screen.queryByText('late failure')).toBeNull()
+    expect(within(screen.getByRole('dialog')).getByRole('status', { name: 'Loading' })).toBeInTheDocument()
+  })
+})
+
+describe('DeadLettersView earlier attempts edge cases', () => {
+  const a1: DeadLetter = { ...lost, taskId: 'a1', attempt: 1, reason: 'timeout', error: undefined }
+  const a2: DeadLetter = { ...lost, taskId: 'a2', attempt: 2, retryOf: 'a1', error: 'second' }
+  const other: DeadLetter = { ...lost, taskId: 'other' }
+
+  const pendingLoader = () => {
+    const calls: { id: string; resolve: (d: DeadLetter) => void; reject: (e: unknown) => void }[] = []
+    const fn = vi.fn((id: string) => new Promise<DeadLetter>((resolve, reject) => { calls.push({ id, resolve, reject }) }))
+    return { fn, calls }
+  }
+
+  it('shows an attempt with no error without an extra error element', async () => {
+    setup([a2], undefined, loaderFrom({ a1 }))
+    await userEvent.click(screen.getByTestId('dead-letter-row'))
+    const item = within(await screen.findByTestId('earlier-attempts')).getByRole('listitem')
+    expect(item.querySelectorAll('span')).toHaveLength(2)
+  })
+
+  it('does not warn about duplicate keys when several earlier attempts are listed', async () => {
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const b = (n: number, retryOf?: string): DeadLetter => ({ ...lost, taskId: `b${n}`, attempt: n, retryOf, error: `e${n}` })
+    setup([b(3, 'b2')], undefined, loaderFrom({ b2: b(2, 'b1'), b1: b(1) }))
+    await userEvent.click(screen.getByTestId('dead-letter-row'))
+    await screen.findByTestId('earlier-attempts')
+    expect(spy).not.toHaveBeenCalled()
+    spy.mockRestore()
+  })
+
+  it('clears an earlier-attempt error when another entry is opened', async () => {
+    const failing = vi.fn((id: string) => (id === 'a1' ? Promise.reject(new Error('gateway down')) : Promise.reject(new ApiError(404, 'x'))))
+    setup([a2, other], undefined, failing)
+    const rows = screen.getAllByTestId('dead-letter-row')
+    await userEvent.click(rows[0])
+    expect(await screen.findByText(/could not be loaded/)).toBeInTheDocument()
+    await userEvent.keyboard('{Escape}')
+    await userEvent.click(rows[1])
+    expect(screen.queryByText(/could not be loaded/)).toBeNull()
+    expect(failing).toHaveBeenCalledTimes(1)
+  })
+
+  it('clears listed earlier attempts when another entry is opened', async () => {
+    setup([a2, other], undefined, loaderFrom({ a1 }))
+    const rows = screen.getAllByTestId('dead-letter-row')
+    await userEvent.click(rows[0])
+    await screen.findByTestId('earlier-attempts')
+    await userEvent.keyboard('{Escape}')
+    await userEvent.click(rows[1])
+    expect(screen.queryByTestId('earlier-attempts')).toBeNull()
+  })
+
+  it('shows a server error (not 404) as a note', async () => {
+    setup([a2], undefined, vi.fn(() => Promise.reject(new ApiError(500, 'server broke'))))
+    await userEvent.click(screen.getByTestId('dead-letter-row'))
+    expect(await screen.findByText(/server broke/)).toBeInTheDocument()
+  })
+
+  it('falls back to a generic note for a rejection that is not an Error', async () => {
+    setup([a2], undefined, vi.fn(() => Promise.reject('nope')))
+    await userEvent.click(screen.getByTestId('dead-letter-row'))
+    expect(await screen.findByText('Earlier attempts could not be loaded: failed to load')).toBeInTheDocument()
+  })
+
+  it('shows an error that is not an ApiError even when it carries a 404 status', async () => {
+    const err = Object.assign(new Error('odd 404'), { status: 404 })
+    setup([a2], undefined, vi.fn(() => Promise.reject(err)))
+    await userEvent.click(screen.getByTestId('dead-letter-row'))
+    expect(await screen.findByText(/odd 404/)).toBeInTheDocument()
+  })
+
+  it('stops the walk when the selection changes while a request is in flight', async () => {
+    const { fn, calls } = pendingLoader()
+    setup([a2, other], undefined, fn)
+    const rows = screen.getAllByTestId('dead-letter-row')
+    await userEvent.click(rows[0])
+    await waitFor(() => expect(calls).toHaveLength(1))
+    await userEvent.keyboard('{Escape}')
+    await userEvent.click(rows[1])
+    calls[0].resolve({ ...a1, retryOf: 'a0' })
+    await new Promise((r) => setTimeout(r, 10))
+    expect(fn).toHaveBeenCalledTimes(1)
+    expect(screen.queryByTestId('earlier-attempts')).toBeNull()
+  })
+
+  it('ignores a failure that arrives after the selection changed', async () => {
+    const { fn, calls } = pendingLoader()
+    setup([a2, other], undefined, fn)
+    const rows = screen.getAllByTestId('dead-letter-row')
+    await userEvent.click(rows[0])
+    await waitFor(() => expect(calls).toHaveLength(1))
+    await userEvent.keyboard('{Escape}')
+    await userEvent.click(rows[1])
+    calls[0].reject(new Error('late'))
+    await new Promise((r) => setTimeout(r, 10))
+    expect(screen.queryByText(/could not be loaded/)).toBeNull()
+  })
+})
+
+describe('DeadLettersView retry and bulk details', () => {
+  const o = (n: number, extra: Partial<DeadLetter> = {}): DeadLetter => ({ ...lost, taskId: `o${n}`, ...extra })
+  const res = (id: string): RetryResult => ({ taskId: `${id}-r2`, retryOf: id, attempt: 2, knight: 'galahad' })
+
+  it('shows Retrying… on the row being retried, and Retry again after a failure', async () => {
+    let fail!: (e: unknown) => void
+    const onRetry = vi.fn(() => new Promise<RetryResult>((_, rej) => { fail = rej }))
+    setup([lost], onRetry)
+    await userEvent.click(screen.getByRole('button', { name: 'Retry' }))
+    expect(screen.getByRole('button', { name: 'Retrying…' })).toBeDisabled()
+    fail('plain')
+    expect(await screen.findByText('Retry failed: retry failed')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Retry' })).toBeEnabled()
+  })
+
+  it('clears a previous retry error when the next retry starts', async () => {
+    let n = 0
+    const onRetry = vi.fn(() => (n++ === 0 ? Promise.reject(new Error('first failed')) : new Promise<RetryResult>(() => {})))
+    setup([o(1), o(2)], onRetry)
+    await userEvent.click(within(screen.getAllByTestId('dead-letter-row')[0]).getByRole('button', { name: 'Retry' }))
+    expect(await screen.findByText('Retry failed: first failed')).toBeInTheDocument()
+    await userEvent.click(within(screen.getAllByTestId('dead-letter-row')[1]).getByRole('button', { name: 'Retry' }))
+    expect(screen.queryByText('Retry failed: first failed')).toBeNull()
+  })
+
+  it('closes the chain confirmation as soon as it is confirmed, and on Cancel', async () => {
+    const onRetry = vi.fn(() => new Promise<RetryResult>(() => {}))
+    setup([chain], onRetry)
+    await userEvent.click(screen.getByRole('button', { name: 'Retry outside the chain' }))
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(onRetry).not.toHaveBeenCalled()
+    await userEvent.click(screen.getByRole('button', { name: 'Retry outside the chain' }))
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Retry outside the chain' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(onRetry).toHaveBeenCalledTimes(1)
+  })
+
+  it('selects and unselects single rows and all rows, and counts only selectable ones', async () => {
+    setup([o(1), o(2), chain, resolved])
+    const all = screen.getByLabelText('Select all shown')
+    expect(all).not.toBeChecked()
+    await userEvent.click(screen.getByLabelText('Select o1'))
+    expect(screen.getByRole('button', { name: 'Retry 1 selected' })).toBeInTheDocument()
+    expect(all).not.toBeChecked()
+    await userEvent.click(screen.getByLabelText('Select o2'))
+    expect(all).toBeChecked()
+    await userEvent.click(screen.getByLabelText('Select o2'))
+    expect(screen.getByLabelText('Select o2')).not.toBeChecked()
+    await userEvent.click(screen.getByLabelText('Select o1'))
+    expect(screen.queryByRole('button', { name: /selected/ })).toBeNull()
+    await userEvent.click(all)
+    expect(screen.getByRole('button', { name: 'Retry 2 selected' })).toBeInTheDocument()
+    await userEvent.click(all)
+    expect(screen.queryByRole('button', { name: /selected/ })).toBeNull()
+    expect(screen.getByLabelText('Select o1')).not.toBeChecked()
+  })
+
+  it('disables select all when nothing is selectable', () => {
+    setup([resolved])
+    const all = screen.getByLabelText('Select all shown')
+    expect(all).toBeDisabled()
+    expect(all).not.toBeChecked()
+  })
+
+  it('words the bulk confirmation for one task and for several knights, and closes it', async () => {
+    setup([o(1), o(2, { knight: 'bors' }), o(3)])
+    await userEvent.click(screen.getByLabelText('Select o1'))
+    await userEvent.click(screen.getByRole('button', { name: 'Retry 1 selected' }))
+    expect(screen.getByRole('dialog')).toHaveTextContent('Retry 1 task one after another for: galahad.')
+    await userEvent.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog')).toBeNull()
+    await userEvent.click(screen.getByLabelText('Select o2'))
+    await userEvent.click(screen.getByLabelText('Select o3'))
+    await userEvent.click(screen.getByRole('button', { name: 'Retry 3 selected' }))
+    expect(screen.getByRole('dialog')).toHaveTextContent('Retry 3 tasks one after another for: bors, galahad.')
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('shows progress, marks the current row, and closes the confirmation while running', async () => {
+    const resolvers: Record<string, () => void> = {}
+    const onRetry = vi.fn((e: DeadLetter) => new Promise<RetryResult>((resolve, reject) => {
+      resolvers[e.taskId] = () => (e.taskId === 'o1' ? reject(new Error('nope')) : resolve(res(e.taskId)))
+    }))
+    setup([o(1), o(2), o(3)], onRetry)
+    await userEvent.click(screen.getByLabelText('Select all shown'))
+    await userEvent.click(screen.getByRole('button', { name: 'Retry 3 selected' }))
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Retry 3' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    const summary = screen.getByTestId('bulk-summary')
+    expect(summary).toHaveTextContent('Retrying 1 of 3…')
+    const rowOf = (id: string) => screen.getByLabelText(`Select ${id}`).closest('tr') as HTMLElement
+    expect(within(rowOf('o1')).getByRole('button', { name: 'Retrying…' })).toBeDisabled()
+    expect(within(rowOf('o2')).getByRole('button', { name: 'Retry' })).toBeDisabled()
+    resolvers.o1()
+    await waitFor(() => expect(summary).toHaveTextContent('Retrying 2 of 3…'))
+    resolvers.o2()
+    await waitFor(() => expect(summary).toHaveTextContent('Retrying 3 of 3…'))
+    resolvers.o3()
+    await waitFor(() => expect(summary).toHaveTextContent('Retried 2, failed 1'))
+    expect(screen.getByLabelText('Select o1')).not.toBeChecked()
+    expect(screen.queryByRole('button', { name: /selected/ })).toBeNull()
+    expect(within(rowOf('o1')).getByRole('button', { name: 'Retry' })).toBeEnabled()
+  })
+
+  it('clears an earlier retry error when a bulk retry starts', async () => {
+    let n = 0
+    const onRetry = vi.fn(() => (n++ === 0 ? Promise.reject(new Error('first failed')) : new Promise<RetryResult>(() => {})))
+    setup([o(1), o(2)], onRetry)
+    await userEvent.click(within(screen.getAllByTestId('dead-letter-row')[0]).getByRole('button', { name: 'Retry' }))
+    expect(await screen.findByText('Retry failed: first failed')).toBeInTheDocument()
+    await userEvent.click(screen.getByLabelText('Select o2'))
+    await userEvent.click(screen.getByRole('button', { name: 'Retry 1 selected' }))
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Retry 1' }))
+    expect(screen.queryByText('Retry failed: first failed')).toBeNull()
+  })
+
+  it('shows a generic message for a bulk failure that is not an Error', async () => {
+    setup([o(1)], vi.fn().mockRejectedValue('plain'))
+    await userEvent.click(screen.getByLabelText('Select o1'))
+    await userEvent.click(screen.getByRole('button', { name: 'Retry 1 selected' }))
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Retry 1' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Retry failed: retry failed')
+  })
+})

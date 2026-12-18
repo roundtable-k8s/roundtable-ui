@@ -61,8 +61,8 @@ export function DeadLettersView({ entries, loading, error, onRetry, onLoadDetail
   const unmounted = useRef(false)
   useEffect(() => {
     unmounted.current = false
-    // Stryker disable next-line ArrayDeclaration: re-arming the flag on every render has the same effect as once
     return () => { unmounted.current = true }
+    // Stryker disable next-line ArrayDeclaration: re-arming the flag on every render has the same effect as once
   }, [])
 
   // Earlier attempts of the selected entry, following retryOf at most MAX_EARLIER_ATTEMPTS steps.
