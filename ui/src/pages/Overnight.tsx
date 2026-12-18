@@ -35,15 +35,18 @@ export function OvernightPage() {
   // data and shows its own error (data stays null until the first answer: '—', not zero).
   const chainList = usePolledFetch<{ items: Chain[] | null; total: number | null } | null>(
     withTable(CHAINS_URL, table), 0, null, { withTotal: true })
+  // Stryker disable next-line StringLiteral: '' and 'all' both mean every state (deadLettersUrl), so the request is the same
   const deadList = useDeadLetters('all')
   const scheduleList = usePolledFetch<{ schedules?: Schedule[] } | null>(withTable('/api/schedules', table), 0, null)
   const chains: Panel<Chain[]> & { total: number | null } = useMemo(() => ({
     data: chainList.data ? chainList.data.items ?? [] : null, error: chainList.error, total: chainList.data?.total ?? null,
   }), [chainList.data, chainList.error])
   const dead: Panel<DeadLetter[]> = useMemo(() => ({
+    // Stryker disable next-line ArrayDeclaration: a stand-in item is never an open dead letter, so neither the list nor the cap note changes
     data: deadList.data ? (deadList.data.deadLetters ?? []).filter((x) => inTable(table, x.table)) : null, error: deadList.error,
   }), [deadList.data, deadList.error, table])
   const schedules: Panel<Schedule[]> = useMemo(() => ({
+    // Stryker disable next-line ArrayDeclaration: a stand-in item has no lastRunAt, so summarise never lists it as fired
     data: scheduleList.data ? scheduleList.data.schedules ?? [] : null, error: scheduleList.error,
   }), [scheduleList.data, scheduleList.error])
   const [refreshing, setRefreshing] = useState(false)
@@ -62,6 +65,7 @@ export function OvernightPage() {
   const sinceMs = useMemo(() => resolveSince(since, loadedAt), [since, loadedAt])
   const isPreset = SINCE_PRESETS.some((p) => p.value === since)
   const s = useMemo(
+    // Stryker disable next-line ArrayDeclaration: summarise drops any element that is not a chain, open dead letter or fired schedule, so a stand-in item changes nothing
     () => summarise({ chains: chains.data ?? [], deadLetters: dead.data ?? [], schedules: schedules.data ?? [] }, sinceMs),
     [chains.data, dead.data, schedules.data, sinceMs],
   )
@@ -111,12 +115,17 @@ export function OvernightPage() {
         {chainCut && <p data-testid="chains-cut" className="text-sm text-yellow-400 mb-2">Chains: {chainCut}; older runs may be missing.</p>}
         {chains.data && s.failedRuns.length === 0 && <p className="text-sm text-gray-400">No failed runs in this window.</p>}
         <ul className="space-y-1">
-          {s.failedRuns.map((c) => (
+          {s.failedRuns.map((c) => {
+            const finished = c.completionTime ? ` · ${formatTimestampOrDate(c.completionTime)}`
+              // Stryker disable next-line StringLiteral: failedRuns only holds runs with a completionTime, so the empty branch is unreachable
+              : ''
+            return (
             <li key={`${c.namespace}/${c.name}`} className="text-sm">
               <Link to={`/chains?chain=${encodeURIComponent(c.name)}`} className="text-roundtable-gold hover:underline">{c.name}</Link>
-              <span className="text-gray-400"> · {c.phase}{c.completionTime ? ` · ${formatTimestampOrDate(c.completionTime)}` : ''}</span>
+              <span className="text-gray-400"> · {c.phase}{finished}</span>
             </li>
-          ))}
+            )
+          })}
         </ul>
       </section>
 
@@ -145,11 +154,14 @@ export function OvernightPage() {
         <ul className="space-y-1">
           {s.firedSchedules.map((x) => {
             const outcome = x.lastResult?.outcome ?? 'unknown'
+            const lastRun = x.lastRunAt ? ` · ${formatTimestampOrDate(x.lastRunAt)}`
+              // Stryker disable next-line StringLiteral: firedSchedules only holds schedules with a lastRunAt, so the empty branch is unreachable
+              : ''
             return (
               <li key={`${x.namespace}/${x.name}`} className="text-sm">
                 <Link to={scheduleLink(x.namespace, x.name)} className="text-roundtable-gold hover:underline">{x.name}</Link>
                 <Badge tone={outcomeTone(outcome)} className="ml-2">{outcomeLabel(outcome)}</Badge>
-                <span className="text-gray-400">{x.lastRunAt ? ` · ${formatTimestampOrDate(x.lastRunAt)}` : ''}</span>
+                <span className="text-gray-400">{lastRun}</span>
               </li>
             )
           })}
