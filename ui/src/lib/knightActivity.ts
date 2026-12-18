@@ -69,12 +69,15 @@ export function computeKnightActivity(
         a.lastActiveMs = ts
         a.lastActive = event.timestamp
       }
+      // Stryker disable next-line EqualityOperator: an equal timestamp assigns the same number, so > and >= give the same newestResultMs
       if (ts > a.newestResultMs) a.newestResultMs = ts
       // Future-dated results land in the newest bucket.
       const age = Math.max(0, now - ts)
       const bucket = Math.min(SPARKLINE_BUCKETS - 1, Math.floor(age / intervalMs))
       a.counts[SPARKLINE_BUCKETS - 1 - bucket]++
+      // Stryker disable next-line ConditionalExpression: chain events never resolve a knight (parseEvent returns null), so only task events reach this branch and forcing it true changes nothing
     } else if (event.type === 'task' && now - ts <= BUSY_WINDOW_MS) {
+      // Stryker disable next-line EqualityOperator: an equal timestamp assigns the same number, so > and >= give the same busyTaskMs
       if (ts > a.busyTaskMs) a.busyTaskMs = ts
     }
   }
