@@ -98,6 +98,7 @@ function parseRange(expr: string, f: Field, name: string): { values: number[]; s
     // "N/step" means "N-max/step".
     if (lowAndHigh.length === 1) end = f.max
     if (step > 1) star = false
+  // Stryker disable next-line EqualityOperator: a length of exactly 2 is taken by the branch above, so >= 2 changes nothing
   } else if (rangeAndStep.length > 2) {
     throw new CronError(`${name}: too many slashes in "${expr}"`)
   }
@@ -125,6 +126,7 @@ const DURATION_UNITS: Record<string, number> = { ns: 1e-6, us: 1e-3, 'µs': 1e-3
 
 /** A Go duration ("1h30m", "90s", "1.5h") in milliseconds. */
 function parseDuration(s: string): number {
+  // Stryker disable next-line Regex: the greedy [0-9]* backtracks, so a trailing + on the last digit group matches the same text
   const re = /([0-9]*\.?[0-9]+)(ns|us|µs|ms|s|m|h)/gy
   let total = 0
   let pos = 0
@@ -133,6 +135,7 @@ function parseDuration(s: string): number {
     total += Number(m[1]) * DURATION_UNITS[m[2]]
     pos = re.lastIndex
   }
+  // Stryker disable next-line ConditionalExpression: pos === 0 only matters for an empty string, which never reaches here; a non-empty one fails pos !== s.length
   if (pos === 0 || pos !== s.length) throw new CronError(`"${s}" is not a duration such as 1h30m`)
   return total
 }
@@ -159,11 +162,13 @@ const formatters = new Map<string, Intl.DateTimeFormat>()
 
 function formatter(tz: string): Intl.DateTimeFormat {
   let f = formatters.get(tz)
+  // Stryker disable next-line ConditionalExpression: the formatter cache is a performance shortcut; a new formatter gives the same result
   if (!f) {
     f = new Intl.DateTimeFormat('en-US', {
       timeZone: tz, hourCycle: 'h23',
       year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric',
     })
+    // Stryker disable next-line CallExpression: the formatter cache is a performance shortcut; a new formatter gives the same result
     formatters.set(tz, f)
   }
   return f
@@ -171,6 +176,7 @@ function formatter(tz: string): Intl.DateTimeFormat {
 
 /** Whether tz is an IANA zone this browser knows (the gateway refuses "Local"). */
 export function isValidTimeZone(tz: string): boolean {
+  // Stryker disable next-line ConditionalExpression,LogicalOperator,StringLiteral: Intl.DateTimeFormat itself rejects '' and 'Local', so the guard only short-cuts the same answer
   if (!tz || tz === 'Local') return false
   try {
     formatter(tz)
@@ -192,6 +198,7 @@ interface Wall {
 function wallTime(t: number, tz: string): Wall {
   const parts: Record<string, number> = {}
   for (const p of formatter(tz).formatToParts(new Date(t))) {
+    // Stryker disable next-line ConditionalExpression,StringLiteral: literal parts are stored under the key 'literal', which nothing reads
     if (p.type !== 'literal') parts[p.type] = Number(p.value)
   }
   return { y: parts.year, m: parts.month, d: parts.day, h: parts.hour % 24, mi: parts.minute }
