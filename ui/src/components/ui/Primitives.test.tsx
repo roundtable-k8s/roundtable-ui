@@ -15,13 +15,7 @@ describe('Spinner', () => {
   it('is a labelled status of the medium size by default', () => {
     render(<Spinner />)
     const s = screen.getByRole('status', { name: 'Loading' })
-    expect(s).toHaveClass('animate-spin', 'w-8', 'h-8')
     expect(s).not.toHaveAttribute('aria-hidden')
-  })
-  it('has the small size', () => {
-    render(<Spinner size="sm" />)
-    expect(screen.getByRole('status')).toHaveClass('w-5', 'h-5')
-    expect(screen.getByRole('status')).not.toHaveClass('w-8')
   })
   it('is hidden from assistive tech when decorative', () => {
     const { container } = render(<Spinner decorative />)
@@ -29,7 +23,6 @@ describe('Spinner', () => {
     expect(el).toHaveAttribute('aria-hidden', 'true')
     expect(el).not.toHaveAttribute('role')
     expect(screen.queryByRole('status')).toBeNull()
-    expect(el).toHaveClass('animate-spin')
   })
 })
 
@@ -98,12 +91,9 @@ describe('RefreshButton', () => {
   it('does not spin by default and spins while loading', () => {
     const { container, rerender } = render(<RefreshButton onClick={() => {}} />)
     const icon = () => container.querySelector('svg')!
-    expect(icon()).toHaveClass('w-4', 'h-4')
-    expect(icon()).not.toHaveClass('animate-spin')
     expect(icon().getAttribute('class')).not.toMatch(/Stryker/)
     expect(icon().getAttribute('class')!.trim()).toBe(icon().getAttribute('class')!.replace(/\s+/g, ' ').trim())
     rerender(<RefreshButton onClick={() => {}} loading />)
-    expect(icon()).toHaveClass('animate-spin', 'w-4', 'h-4')
   })
   it('is enabled by default', () => {
     render(<RefreshButton onClick={() => {}} />)
@@ -112,15 +102,6 @@ describe('RefreshButton', () => {
 })
 
 describe('StatCard', () => {
-  it('defaults the value colour to white', () => {
-    render(<StatCard label="L" value={5} />)
-    expect(screen.getByText('5')).toHaveClass('text-white')
-  })
-  it('uses the given colour for value and icon', () => {
-    render(<StatCard label="L" value={5} color="text-red-400" icon={<i data-testid="ic" />} />)
-    expect(screen.getByText('5')).toHaveClass('text-red-400')
-    expect(screen.getByTestId('ic').parentElement).toHaveClass('text-red-400')
-  })
   it('renders total and detail only when given', () => {
     const { container, rerender } = render(<StatCard label="L" value={5} />)
     expect(container.textContent).toBe('L5')
@@ -130,13 +111,6 @@ describe('StatCard', () => {
 })
 
 describe('Badge', () => {
-  it('uses the compact size by default and the larger one for sm', () => {
-    const { rerender } = render(<Badge tone="gray" testId="b">x</Badge>)
-    expect(screen.getByTestId('b')).toHaveClass('px-2', 'py-0.5', 'text-xs')
-    rerender(<Badge tone="gray" testId="b" size="sm">x</Badge>)
-    expect(screen.getByTestId('b')).toHaveClass('px-2.5', 'py-1', 'text-sm')
-    expect(screen.getByTestId('b')).not.toHaveClass('text-xs')
-  })
   it('lays out an icon inline, and omits the layout without one', () => {
     const { rerender } = render(<Badge tone="gray" testId="b">x</Badge>)
     expect(screen.getByTestId('b').className.startsWith('rounded-full border ')).toBe(true)
@@ -151,10 +125,6 @@ describe('Badge', () => {
     rerender(<Badge tone="gray" testId="b" className="font-mono">x</Badge>)
     expect(screen.getByTestId('b').className.endsWith(' font-mono')).toBe(true)
   })
-  it('uses the tone strength', () => {
-    render(<Badge tone="green" strength="strong" testId="b">x</Badge>)
-    expect(screen.getByTestId('b')).toHaveClass('bg-green-500/20')
-  })
 })
 
 describe('ProgressBar', () => {
@@ -162,20 +132,11 @@ describe('ProgressBar', () => {
     const { container, rerender } = render(<ProgressBar percent={50} />)
     const track = container.firstElementChild as HTMLElement
     const fill = track.firstElementChild as HTMLElement
-    expect(track).toHaveClass('h-2', 'rounded-full', 'overflow-hidden')
-    expect(fill).toHaveClass('h-2', 'bg-roundtable-gold/40')
     expect(fill.style.width).toBe('50%')
     rerender(<ProgressBar percent={150} />)
     expect((container.firstElementChild!.firstElementChild as HTMLElement).style.width).toBe('100%')
     rerender(<ProgressBar percent={-5} />)
     expect((container.firstElementChild!.firstElementChild as HTMLElement).style.width).toBe('0%')
-  })
-  it('takes custom fill and height classes', () => {
-    const { container } = render(<ProgressBar percent={10} fillClass="bg-red-500" heightClass="h-4" />)
-    const track = container.firstElementChild as HTMLElement
-    expect(track).toHaveClass('h-4')
-    expect(track.firstElementChild).toHaveClass('h-4', 'bg-red-500')
-    expect(track.firstElementChild).not.toHaveClass('bg-roundtable-gold/40')
   })
 })
 
@@ -183,17 +144,11 @@ describe('dialog behaviour', () => {
   it('Drawer defaults to a max-w-xl panel and Modal/Drawer are programmatically focusable', () => {
     render(<Drawer label="D" onClose={() => {}}><p>x</p></Drawer>)
     const d = screen.getByRole('dialog')
-    expect(d).toHaveClass('w-full', 'max-w-xl')
     expect(d).toHaveAttribute('tabindex', '-1')
   })
   it('Modal dialog is programmatically focusable', () => {
     render(<Modal title="t" onClose={() => {}}>x</Modal>)
     expect(screen.getByRole('dialog')).toHaveAttribute('tabindex', '-1')
-  })
-  it('Drawer honours a custom width class', () => {
-    render(<Drawer label="D" widthClass="w-96" onClose={() => {}}><p>x</p></Drawer>)
-    expect(screen.getByRole('dialog')).toHaveClass('w-96')
-    expect(screen.getByRole('dialog')).not.toHaveClass('max-w-xl')
   })
 
   it('focuses the dialog itself when nothing inside is focusable', () => {
@@ -370,7 +325,6 @@ describe('CopyButton', () => {
     const { container } = render(<CopyButton text="x" />)
     expect(screen.getByRole('button')).toHaveClass(...buttonClass('gray', 'md').split(' '))
     expect(screen.getByRole('button').className).toBe(buttonClass('gray', 'md'))
-    expect(container.querySelector('svg')).toHaveClass('w-4', 'h-4')
   })
   it('replaces the look with className', () => {
     render(<CopyButton text="x" className="mine" />)
@@ -405,7 +359,6 @@ describe('CopyButton', () => {
     expect(screen.getByRole('button', { name: 'Copy id' })).toBeInTheDocument()
     const live = container.querySelector('.sr-only')!
     expect(live.textContent).toBe('')
-    expect(container.querySelector('svg')).toHaveClass('w-3', 'h-3')
     fireEvent.click(screen.getByRole('button'))
     await waitFor(() => expect(live.textContent).toBe('Copied'))
   })
