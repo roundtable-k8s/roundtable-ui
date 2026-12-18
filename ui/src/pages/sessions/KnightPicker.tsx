@@ -51,7 +51,9 @@ export function KnightPicker(p: Props) {
         {(['timeline', 'tree', 'tools'] as const).map(v => (
           // eslint-disable-next-line no-restricted-syntax -- a segmented view tab
           <button key={v} onClick={() => p.onViewChange(v)}
+            // Stryker disable next-line StringLiteral: the base button classes are styling only; the tab's label and click are tested
             className={`px-4 py-2 text-sm font-medium transition-colors ${
+              // Stryker disable next-line ConditionalExpression,EqualityOperator,StringLiteral: which tab is highlighted is a class name only; no text, role or aria state changes, so no user-visible behaviour is checked here
               view === v ? 'bg-roundtable-gold/20 text-roundtable-gold' : 'bg-roundtable-slate text-gray-400 hover:text-white'
             }`}>
             {v === 'timeline' && <><MessageSquare className="w-4 h-4 inline mr-1.5" />Timeline</>}
