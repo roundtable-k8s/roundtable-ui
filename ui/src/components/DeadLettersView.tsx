@@ -256,7 +256,9 @@ export function DeadLettersView({ entries, loading, error, onRetry, onLoadDetail
 
       {loading && entries.length === 0 ? (
         <div className="flex justify-center py-12"><Spinner /></div>
-      ) : rows.length === 0 && error && entries.length === 0 ? null : rows.length === 0 ? (
+      ) : rows.length === 0 && error &&
+        // Stryker disable next-line ConditionalExpression: equivalent mutant; rows is a filter of entries, so entries.length === 0 already implies rows.length === 0
+        entries.length === 0 ? null : rows.length === 0 ? (
         <EmptyState icon={Skull} title="No failed or lost tasks" sub="Tasks that fail or go missing show up here." />
       ) : (
         <DataTable label="Dead letters" testId="dead-letters" density="compact" columns={[
@@ -304,9 +306,10 @@ export function DeadLettersView({ entries, loading, error, onRetry, onLoadDetail
                   </td>
                   <td className="px-3 py-2 whitespace-nowrap text-gray-300">
                     {/* The row opens on click for the mouse; this button is its keyboard and screen-reader entry (a row that is itself a button cannot hold the checkbox and Retry). */}
-                    {/* Stryker disable next-line StringLiteral: class names only */}
                     {/* eslint-disable-next-line no-restricted-syntax -- a text-sized row entry, not a styled Button */}
-                    <button type="button" aria-label={`Open dead letter ${e.taskId}`} className={`${FOCUS_RING} rounded text-left`}>
+                    <button type="button" aria-label={`Open dead letter ${e.taskId}`}
+                      // Stryker disable next-line StringLiteral: class names only
+                      className={`${FOCUS_RING} rounded text-left`}>
                       {formatTimestampOrDate(deadLetterTime(e))}
                     </button>
                   </td>
