@@ -81,6 +81,7 @@ export const CUSTOM_RANGE = 'custom'
 
 /** A `datetime-local` value (browser time zone) as an ISO time; null when empty or invalid. */
 export function localInputToIso(v: string): string | null {
+  // Stryker disable next-line ConditionalExpression: an empty string is already rejected below, since new Date('') is an invalid date
   if (!v) return null
   const t = new Date(v)
   return Number.isNaN(t.getTime()) ? null : t.toISOString()
