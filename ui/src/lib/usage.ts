@@ -112,7 +112,6 @@ export function usageSeries(
     arr[i] += pick(r) || 0
     sums.set(k, arr)
   }
-  // Stryker disable next-line MethodExpression: the sort below orders the entries, so only the set of entries matters
   return [...sums.entries()]
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([key, arr]) => ({
