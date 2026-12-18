@@ -580,6 +580,36 @@ describe('SchedulesPage mutation survivors', () => {
     expect(dialog).toHaveTextContent('even while it is suspended')
   })
 
+  it('copes with null triggers and ignores a trigger without task text', async () => {
+    mockApiGet.mockImplementation((url: string) => {
+      if (url.startsWith('/api/schedules')) return Promise.resolve({ schedules: [sched({ name: 'weekly-report' })] })
+      return Promise.resolve(null)
+    })
+    const { unmount } = renderPage()
+    fireEvent.click(within(await rowFor('weekly-report')).getByRole('button', { name: 'Run weekly-report now' }))
+    expect(await screen.findByTestId('run-now-dialog')).toHaveTextContent('No task text.')
+    unmount()
+    mockApiGet.mockImplementation((url: string) => {
+      if (url.startsWith('/api/schedules')) return Promise.resolve({ schedules: [sched({ name: 'weekly-report' })] })
+      return Promise.resolve([{ name: 'weekly-report', namespace: 'roundtable', task: '' }])
+    })
+    renderPage()
+    fireEvent.click(within(await rowFor('weekly-report')).getByRole('button', { name: 'Run weekly-report now' }))
+    const dialog = await screen.findByTestId('run-now-dialog')
+    expect(dialog).toHaveTextContent('No task text.')
+    expect(within(dialog).queryByTestId('run-now-task')).toBeNull()
+  })
+
+  it('shows the task of the trigger with the same namespace and name only', async () => {
+    mockApiGet.mockImplementation((url: string) => {
+      if (url.startsWith('/api/schedules')) return Promise.resolve({ schedules: [sched({ name: 'weekly-report' })] })
+      return Promise.resolve([{ name: 'weekly-report', namespace: 'other', task: 'Wrong one' }, { name: 'weekly-report', namespace: 'roundtable', task: 'Right one' }])
+    })
+    renderPage()
+    expect(await screen.findByText('Right one')).toBeInTheDocument()
+    expect(screen.queryByText('Wrong one')).toBeNull()
+  })
+
   it('says what a delete removes, and keeps the schedule when cancelled', async () => {
     serve()
     renderPage()
