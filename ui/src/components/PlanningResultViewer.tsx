@@ -13,6 +13,7 @@ export function PlanningResultViewer({ result }: PlanningResultViewerProps) {
   // rawOutput can be tens of KB and the parent re-renders on every poll —
   // pretty-print once per distinct payload
   const prettyOutput = useMemo(() => {
+    // Stryker disable next-line ConditionalExpression,StringLiteral: the memo is only read when rawOutput is truthy (the <pre> is gated on it), so an empty or missing payload never reaches the output
     if (!result.rawOutput) return ''
     try {
       return JSON.stringify(JSON.parse(result.rawOutput), null, 2)
@@ -22,6 +23,7 @@ export function PlanningResultViewer({ result }: PlanningResultViewerProps) {
   }, [result.rawOutput])
 
   return (
+    // Stryker disable next-line StringLiteral: class names only (styling); the failed/success state is asserted through the heading text
     <div className={`bg-roundtable-navy/50 border rounded-lg p-3 ${failed ? 'border-red-500/30' : 'border-indigo-500/30'}`}>
       <div className="flex items-center gap-2 mb-2">
         {failed ? (
