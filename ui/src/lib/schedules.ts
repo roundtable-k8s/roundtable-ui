@@ -224,6 +224,7 @@ export function sortRunsNewestFirst(runs: ScheduleRun[]): ScheduleRun[] {
 export function describePolicy(s: Pick<Schedule, 'concurrency'>): string {
   const c = s.concurrency
   if (!c?.policy) return ''
+  // Stryker disable next-line EqualityOperator: maxActive is falsy at 0, so && stops before the comparison; > and >= differ only at 0
   return c.maxActive && c.maxActive > 0 ? `${c.policy}, up to ${c.maxActive} active` : c.policy
 }
 
@@ -295,6 +296,7 @@ export function runResultText(r: ScheduleRunResult): string {
   if (r.output) return r.output
   if (r.target === 'knight' || (!r.target && r.task)) return r.task?.output || r.task?.error || ''
   if (r.target === 'mission' || (!r.target && r.mission)) return r.mission?.result || ''
+  // Stryker disable next-line ArrayDeclaration: a placeholder string has no output or error, so the filter below drops it either way
   const parts = (r.steps ?? [])
     .filter((s) => s.output || s.error)
     .map((s) => `## ${s.name}\n\n${s.output ?? ''}${s.error ? `${s.output ? '\n\n' : ''}Error: ${s.error}` : ''}`)
