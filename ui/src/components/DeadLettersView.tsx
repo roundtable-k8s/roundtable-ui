@@ -325,8 +325,9 @@ export function DeadLettersView({ entries, loading, error, onRetry, onLoadDetail
                   <td className="px-3 py-2 text-gray-300">{e.attempt}</td>
                   <td className="px-3 py-2 text-gray-300">{e.chainName ? `${e.chainName}${e.stepName ? ` / ${e.stepName}` : ''}` : '—'}</td>
                   <td className="px-3 py-2">
-                    {/* Stryker disable next-line StringLiteral,LogicalOperator: badge classes only; the fallback just picks a colour */}
-                    <span className={`px-2 py-0.5 rounded text-xs ${stateStyle[e.state] ?? stateStyle.resolved}`}>{e.state}</span>
+                    <span
+                      // Stryker disable next-line StringLiteral,LogicalOperator: badge classes only; the fallback just picks a colour
+                      className={`px-2 py-0.5 rounded text-xs ${stateStyle[e.state] ?? stateStyle.resolved}`}>{e.state}</span>
                     {e.state === 'resolved' && <div className="text-xs text-gray-400 mt-1">A later success arrived</div>}
                   </td>
                   <td className="px-3 py-2 text-right">
