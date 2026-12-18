@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, within, fireEvent, waitFor } from '@testing-library/react'
 import { Link, MemoryRouter, Route, Routes } from 'react-router-dom'
-import { ScheduleDetailPage } from './ScheduleDetail'
+import { ScheduleDetailPage, ScheduleActions, NextRuns, RunHistory, RunResultViewer, ScheduleYaml } from './ScheduleDetail'
 import { apiDelete, apiGet, apiGetText, apiPost } from '../lib/api'
 import type { Schedule, ScheduleRun, ScheduleRunResult } from '../lib/schedules'
 import { resetPolledStore } from '../lib/polledStore'
@@ -414,5 +414,586 @@ describe('ScheduleDetailPage: opening another schedule', () => {
 
     expect(await screen.findByTestId('schedule-yaml')).toHaveTextContent('name: other')
     expect(screen.queryByText(/Failed to load the manifest/)).toBeNull()
+  })
+})
+
+function ddFor(summary: HTMLElement, label: string): HTMLElement {
+  const dt = within(summary).getByText(label, { selector: 'dt' })
+  return dt.nextElementSibling as HTMLElement
+}
+
+describe('ScheduleDetailPage summary details', () => {
+  it('labels the target icon with the target kind', async () => {
+    for (const kind of ['chain', 'knight', 'mission']) {
+      resetPolledStore()
+      mockApi(sched({ target: { kind, summary: `a ${kind}` } }))
+      const { unmount } = renderPage()
+      const summary = await screen.findByRole('region', { name: 'summary' })
+      expect(within(summary).getByLabelText(kind)).toBeInTheDocument()
+      unmount()
+    }
+  })
+
+  it('titles the cadence with cron and time zone and shows the description', async () => {
+    mockApi(sched())
+    renderPage()
+    const summary = await screen.findByRole('region', { name: 'summary' })
+    expect(within(summary).getByTitle('0 7 * * 1-5 (Europe/Berlin)')).toHaveTextContent('at 07:00 on Monday to Friday')
+    expect(summary).not.toHaveTextContent('cron 0 7')
+    expect(summary).not.toHaveTextContent('Suspended')
+    expect(summary).toHaveTextContent('Active')
+    expect(screen.queryByText('managed in Git')).toBeNull()
+  })
+
+  it('falls back to the cron expression without a description', async () => {
+    mockApi(sched({ description: '' }))
+    renderPage()
+    const summary = await screen.findByRole('region', { name: 'summary' })
+    expect(summary).toHaveTextContent('cron 0 7 * * 1-5 · 0 7 * * 1-5 · Europe/Berlin')
+  })
+
+  it('shows a dash for a suspended schedule next run and for a schedule that never ran', async () => {
+    mockApi(sched({ suspended: true, lastRunAt: undefined, lastResult: undefined }))
+    renderPage()
+    const summary = await screen.findByRole('region', { name: 'summary' })
+    expect(summary).toHaveTextContent('Suspended')
+    expect(summary).not.toHaveTextContent('Active')
+    const nextRun = ddFor(summary, 'Next run')
+    const lastRun = ddFor(summary, 'Last run')
+    expect(nextRun).toHaveTextContent(/^—$/)
+    expect(nextRun.getAttribute('title')).toBeTruthy()
+    expect(lastRun).toHaveTextContent(/^—$/)
+    expect(lastRun).toHaveAttribute('title', '')
+    expect(within(lastRun).queryByText(/Started|Succeeded/)).toBeNull()
+  })
+
+  it('shows a title, a relative time and the outcome of the last run', async () => {
+    mockApi(sched())
+    renderPage()
+    const summary = await screen.findByRole('region', { name: 'summary' })
+    const nextRun = ddFor(summary, 'Next run')
+    const lastRun = ddFor(summary, 'Last run')
+    expect(nextRun.getAttribute('title')).toBeTruthy()
+    expect(nextRun).toHaveTextContent(/^in /)
+    expect(lastRun.getAttribute('title')).toBeTruthy()
+    expect(lastRun).toHaveTextContent('ago')
+    expect(lastRun).toHaveTextContent('Started')
+  })
+
+  it('shows the policy block for a starting deadline alone, and a dash for an empty policy', async () => {
+    mockApi(sched({ startingDeadlineSeconds: 0 }))
+    renderPage()
+    const policy = await screen.findByRole('region', { name: 'policy' })
+    expect(policy).toHaveTextContent('Policy—')
+    expect(policy).toHaveTextContent('Starting deadline')
+  })
+
+  it('shows the policy block for a concurrency policy alone', async () => {
+    mockApi(sched({ concurrency: { policy: 'Replace' } }))
+    renderPage()
+    const policy = await screen.findByRole('region', { name: 'policy' })
+    expect(policy).toHaveTextContent('PolicyReplace')
+    expect(policy).toHaveTextContent('Starting deadlinenone')
+  })
+
+  it('shows the policy block for a suspension source alone', async () => {
+    mockApi(sched({ suspended: true, suspendedBy: 'annotation' }))
+    renderPage()
+    const policy = await screen.findByRole('region', { name: 'policy' })
+    expect(policy).toHaveTextContent('Suspension sourceannotation')
+  })
+})
+
+describe('ScheduleActions', () => {
+  function setup(over: Partial<Schedule> = {}) {
+    const onChanged = vi.fn()
+    const onDeleted = vi.fn()
+    render(
+      <MemoryRouter>
+        <ScheduleActions s={sched(over)} onChanged={onChanged} onDeleted={onDeleted} />
+      </MemoryRouter>,
+    )
+    return { onChanged, onDeleted }
+  }
+  const runConfirm = () => fireEvent.click(screen.getByRole('button', { name: 'Run' }))
+
+  it('opens a titled run confirmation and cancel closes it without posting', () => {
+    setup()
+    expect(screen.queryByText('Run morning-digest now?')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: /Run now/ }))
+    expect(screen.getByText('Run morning-digest now?')).toBeInTheDocument()
+    expect(screen.getByTestId('run-now-task')).toHaveTextContent('chain digest')
+    expect(within(screen.getByTestId('run-now-task')).getByLabelText('chain')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(screen.queryByText('Run morning-digest now?')).toBeNull()
+    expect(mockApiPost).not.toHaveBeenCalled()
+  })
+
+  it('opens a titled delete confirmation and cancel closes it without deleting', () => {
+    setup()
+    expect(screen.queryByText('Delete morning-digest?')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: /Delete/ }))
+    expect(screen.getByText('Delete morning-digest?')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(screen.queryByText('Delete morning-digest?')).toBeNull()
+    expect(mockApiDelete).not.toHaveBeenCalled()
+  })
+
+  it('does not show the run dialog while the delete dialog is open and vice versa', () => {
+    setup()
+    fireEvent.click(screen.getByRole('button', { name: /Delete/ }))
+    expect(screen.queryByText('Run morning-digest now?')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    fireEvent.click(screen.getByRole('button', { name: /Run now/ }))
+    expect(screen.queryByText('Delete morning-digest?')).toBeNull()
+  })
+
+  it('shows no message and no error before anything happened', () => {
+    setup()
+    expect(screen.queryByRole('status')).toBeNull()
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('calls onChanged, closes the dialog and re-enables the buttons after a run', async () => {
+    let release!: (v: unknown) => void
+    mockApiPost.mockReturnValue(new Promise((r) => { release = r }))
+    const { onChanged } = setup()
+    fireEvent.click(screen.getByRole('button', { name: /Run now/ }))
+    runConfirm()
+    await waitFor(() => expect(screen.getByRole('button', { name: /Run now/ })).toBeDisabled())
+    expect(screen.getByRole('button', { name: /Suspend/ })).toBeDisabled()
+    expect(screen.getByRole('button', { name: /Delete/ })).toBeDisabled()
+    expect(onChanged).not.toHaveBeenCalled()
+    release({ state: 'started', run: 'r-1' })
+    expect(await screen.findByRole('status')).toHaveTextContent('Started run r-1')
+    expect(onChanged).toHaveBeenCalledTimes(1)
+    expect(screen.queryByText('Run morning-digest now?')).toBeNull()
+    expect(screen.getByRole('button', { name: /Run now/ })).toBeEnabled()
+    expect(screen.getByRole('button', { name: /Suspend/ })).toBeEnabled()
+    expect(screen.getByRole('button', { name: /Delete/ })).toBeEnabled()
+  })
+
+  it.each([
+    [{ state: 'started' }, 'Run started'],
+    [{ state: 'pending' }, 'Run requested; the operator has not started it yet'],
+    [{ state: 'skipped', skipReason: 'concurrency Forbid' }, 'Run skipped: concurrency Forbid'],
+    [{ state: 'skipped' }, 'Run skipped'],
+  ])('describes the run-now answer %j', async (answer, text) => {
+    mockApiPost.mockResolvedValue(answer)
+    setup()
+    fireEvent.click(screen.getByRole('button', { name: /Run now/ }))
+    runConfirm()
+    expect(await screen.findByRole('status')).toHaveTextContent(new RegExp(`^${text.replace(/[;]/g, '\\$&')}$`))
+  })
+
+  it('shows "Resumed" when a resume gets no message, and "Suspended" only for a suspended answer', async () => {
+    mockApiPost.mockResolvedValue({ suspended: false })
+    const { onChanged } = setup({ suspended: true })
+    fireEvent.click(screen.getByRole('button', { name: /Resume/ }))
+    expect(await screen.findByRole('status')).toHaveTextContent(/^Resumed$/)
+    expect(onChanged).toHaveBeenCalledTimes(1)
+  })
+
+  it('shows a generic error for a run that fails without a message, keeps onChanged unused and clears the dialog', async () => {
+    mockApiPost.mockRejectedValue('boom')
+    const { onChanged } = setup()
+    fireEvent.click(screen.getByRole('button', { name: /Run now/ }))
+    runConfirm()
+    expect(await screen.findByText('Request failed')).toBeInTheDocument()
+    expect(onChanged).not.toHaveBeenCalled()
+    expect(screen.queryByText('Run morning-digest now?')).toBeNull()
+    expect(screen.getByRole('button', { name: /Run now/ })).toBeEnabled()
+    expect(screen.queryByRole('status')).toBeNull()
+  })
+
+  it('clears an earlier error and message when the next action starts', async () => {
+    mockApiPost.mockRejectedValueOnce(new Error('first failed')).mockResolvedValueOnce({ suspended: true, message: 'second ok' })
+    setup()
+    fireEvent.click(screen.getByRole('button', { name: /Suspend/ }))
+    expect(await screen.findByText('first failed')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /Suspend/ }))
+    expect(await screen.findByRole('status')).toHaveTextContent('second ok')
+    expect(screen.queryByText('first failed')).toBeNull()
+  })
+
+  it('deletes: disables the buttons while pending, then closes the dialog and calls onDeleted', async () => {
+    let release!: () => void
+    mockApiDelete.mockReturnValue(new Promise<void>((r) => { release = r }))
+    const { onDeleted } = setup()
+    fireEvent.click(screen.getByRole('button', { name: /Delete/ }))
+    fireEvent.click(screen.getAllByRole('button', { name: 'Delete' }).at(-1)!)
+    await waitFor(() => expect(screen.getByRole('button', { name: /Run now/ })).toBeDisabled())
+    expect(onDeleted).not.toHaveBeenCalled()
+    release()
+    await waitFor(() => expect(onDeleted).toHaveBeenCalledTimes(1))
+    expect(screen.queryByText('Delete morning-digest?')).toBeNull()
+    expect(screen.getByRole('button', { name: /Run now/ })).toBeEnabled()
+  })
+
+  it('shows the delete error, closes the dialog, re-enables the buttons and does not call onDeleted', async () => {
+    mockApiDelete.mockRejectedValue(new Error('conflict: managed in git'))
+    const { onDeleted } = setup()
+    fireEvent.click(screen.getByRole('button', { name: /Delete/ }))
+    fireEvent.click(screen.getAllByRole('button', { name: 'Delete' }).at(-1)!)
+    expect(await screen.findByText('conflict: managed in git')).toBeInTheDocument()
+    expect(onDeleted).not.toHaveBeenCalled()
+    expect(screen.queryByText('Delete morning-digest?')).toBeNull()
+    expect(screen.getByRole('button', { name: /Run now/ })).toBeEnabled()
+  })
+
+  it('falls back to "Delete failed" for a non-Error rejection', async () => {
+    mockApiDelete.mockRejectedValue('nope')
+    setup()
+    fireEvent.click(screen.getByRole('button', { name: /Delete/ }))
+    fireEvent.click(screen.getAllByRole('button', { name: 'Delete' }).at(-1)!)
+    expect(await screen.findByText('Delete failed')).toBeInTheDocument()
+  })
+})
+
+describe('NextRuns', () => {
+  const url = '/api/schedules/roundtable/morning-digest/next?count=5'
+
+  it('shows suspended when only the gateway says so, and not when neither does', async () => {
+    mockApiGet.mockResolvedValue({ suspended: true, times: [] })
+    const { unmount } = render(<NextRuns namespace="roundtable" name="morning-digest" suspended={false} />)
+    expect(await screen.findByText('suspended: these ticks will not fire')).toBeInTheDocument()
+    unmount()
+    resetPolledStore()
+    mockApiGet.mockResolvedValue({ suspended: false, times: [] })
+    render(<NextRuns namespace="roundtable" name="morning-digest" suspended={false} />)
+    await screen.findByText('No upcoming runs.')
+    expect(screen.queryByText(/will not fire/)).toBeNull()
+    expect(mockApiGet).toHaveBeenCalledWith(url, expect.anything())
+  })
+
+  it('shows suspended from the page flag even when the gateway disagrees', async () => {
+    mockApiGet.mockResolvedValue({ suspended: false, times: [] })
+    render(<NextRuns namespace="roundtable" name="morning-digest" suspended />)
+    expect(await screen.findByText('suspended: these ticks will not fire')).toBeInTheDocument()
+  })
+
+  it('shows an unavailable note and no empty note on error', async () => {
+    mockApiGet.mockRejectedValue(new Error('gateway down'))
+    render(<NextRuns namespace="roundtable" name="morning-digest" suspended={false} />)
+    expect(await screen.findByText('Next runs unavailable: gateway down')).toBeInTheDocument()
+    expect(screen.queryByText('No upcoming runs.')).toBeNull()
+    expect(screen.queryByRole('list')).toBeNull()
+  })
+
+  it('shows neither the empty note nor a list before the data arrives', () => {
+    mockApiGet.mockReturnValue(new Promise(() => {}))
+    render(<NextRuns namespace="roundtable" name="morning-digest" suspended={false} />)
+    expect(screen.queryByText('No upcoming runs.')).toBeNull()
+    expect(screen.queryByRole('list')).toBeNull()
+  })
+
+  it('shows no empty note when there are ticks', async () => {
+    mockApiGet.mockResolvedValue(nextRuns())
+    render(<NextRuns namespace="roundtable" name="morning-digest" suspended={false} />)
+    await waitFor(() => expect(screen.getAllByRole('listitem')).toHaveLength(5))
+    expect(screen.queryByText('No upcoming runs.')).toBeNull()
+  })
+
+  it('shows a single tick as a list', async () => {
+    mockApiGet.mockResolvedValue({ suspended: false, times: [{ time: '2099-01-01T06:00:00Z', local: 'L1' }] })
+    render(<NextRuns namespace="roundtable" name="morning-digest" suspended={false} />)
+    expect(await screen.findAllByRole('listitem')).toHaveLength(1)
+  })
+})
+
+describe('RunHistory states and rows', () => {
+  const props = { namespace: 'roundtable', name: 'morning-digest', selected: null, onSelect: () => {} }
+
+  it('shows the error banner instead of the table', async () => {
+    mockApiGet.mockRejectedValue(new Error('kaput'))
+    render(<MemoryRouter><RunHistory {...props} /></MemoryRouter>)
+    expect(await screen.findByText(/Failed to load run history: kaput/)).toBeInTheDocument()
+    expect(screen.queryByText('No runs yet')).toBeNull()
+  })
+
+  it('shows a spinner while loading and neither empty state nor table', () => {
+    mockApiGet.mockReturnValue(new Promise(() => {}))
+    render(<MemoryRouter><RunHistory {...props} /></MemoryRouter>)
+    expect(screen.queryByText('No runs yet')).toBeNull()
+    expect(screen.queryByRole('table')).toBeNull()
+  })
+
+  it('shows the empty state when there are no runs', async () => {
+    mockApiGet.mockResolvedValue({ runs: [] })
+    render(<MemoryRouter><RunHistory {...props} /></MemoryRouter>)
+    expect(await screen.findByText('No runs yet')).toBeInTheDocument()
+    expect(screen.getByText('Runs appear here once the schedule fires or is run now.')).toBeInTheDocument()
+    expect(screen.queryByRole('table')).toBeNull()
+  })
+
+  it('shows the column headers in order', async () => {
+    mockApiGet.mockResolvedValue({ runs })
+    render(<MemoryRouter><RunHistory {...props} /></MemoryRouter>)
+    const table = await screen.findByRole('table', { name: /run history/i })
+    expect(within(table).getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Time', 'Outcome', 'Duration', 'Cost', 'Turns / tool calls', 'Result'])
+  })
+
+  it('shows time with a title and relative time, and dashes for missing turns', async () => {
+    mockApiGet.mockResolvedValue({ runs: [runs[0]] })
+    render(<MemoryRouter><RunHistory {...props} /></MemoryRouter>)
+    const table = await screen.findByRole('table', { name: /run history/i })
+    const row = within(table).getAllByRole('row')[1]
+    const cells = within(row).getAllByRole('cell')
+    expect(cells[0].getAttribute('title')).toBeTruthy()
+    expect(cells[0]).toHaveTextContent(/\(.+ago\)/)
+    expect(cells[4]).toHaveTextContent(/^—$/)
+    expect(cells[5]).toHaveTextContent('View')
+  })
+
+  it('shows an empty title for a run without a time', async () => {
+    mockApiGet.mockResolvedValue({ runs: [{ outcome: 'lost', resultAvailable: false }] })
+    render(<MemoryRouter><RunHistory {...props} /></MemoryRouter>)
+    const table = await screen.findByRole('table', { name: /run history/i })
+    const cells = within(within(table).getAllByRole('row')[1]).getAllByRole('cell')
+    expect(cells[0]).toHaveAttribute('title', '')
+    expect(cells[5]).toHaveTextContent(/^—$/)
+  })
+
+  it('hides View for a run with a result but no run id, and for a run id without a result', async () => {
+    mockApiGet.mockResolvedValue({ runs: [
+      { time: '2026-11-25T07:00:00Z', outcome: 'succeeded', resultAvailable: true },
+      { run: 'r-x', time: '2026-11-24T07:00:00Z', outcome: 'succeeded', resultAvailable: false },
+    ] })
+    render(<MemoryRouter><RunHistory {...props} /></MemoryRouter>)
+    await screen.findByRole('table', { name: /run history/i })
+    expect(screen.queryByRole('button', { name: /View result/ })).toBeNull()
+  })
+
+  it('calls onSelect with the run id', async () => {
+    const onSelect = vi.fn()
+    mockApiGet.mockResolvedValue({ runs })
+    render(<MemoryRouter><RunHistory {...props} onSelect={onSelect} /></MemoryRouter>)
+    fireEvent.click(await screen.findByRole('button', { name: 'View result of digest-0' }))
+    expect(onSelect).toHaveBeenCalledWith('digest-0')
+  })
+
+  it('renders every row even when runs share a time and have no id', async () => {
+    mockApiGet.mockResolvedValue({ runs: [
+      { time: '2026-11-25T07:00:00Z', outcome: 'skipped', reason: 'one' },
+      { time: '2026-11-25T07:00:00Z', outcome: 'skipped', reason: 'two' },
+    ] })
+    render(<MemoryRouter><RunHistory {...props} /></MemoryRouter>)
+    const table = await screen.findByRole('table', { name: /run history/i })
+    expect(within(table).getAllByRole('row')).toHaveLength(3)
+    expect(table).toHaveTextContent('one')
+    expect(table).toHaveTextContent('two')
+  })
+
+  it('shows no reason text for a run without one', async () => {
+    mockApiGet.mockResolvedValue({ runs: [{ run: 'a', time: '2026-11-25T07:00:00Z', outcome: 'succeeded' }] })
+    render(<MemoryRouter><RunHistory {...props} /></MemoryRouter>)
+    const table = await screen.findByRole('table', { name: /run history/i })
+    const cell = within(within(table).getAllByRole('row')[1]).getAllByRole('cell')[1]
+    expect(cell.textContent).toBe('Succeeded')
+  })
+})
+
+describe('RunResultViewer', () => {
+  const view = (run = 'digest-2') => render(<MemoryRouter><RunResultViewer namespace="roundtable" name="morning-digest" run={run} onClose={() => {}} /></MemoryRouter>)
+
+  it('shows only a spinner while loading', () => {
+    mockApiGet.mockReturnValue(new Promise(() => {}))
+    view()
+    const v = screen.getByRole('region', { name: 'run result' })
+    expect(v).not.toHaveTextContent('The run produced no output.')
+    expect(within(v).queryByRole('alert')).toBeNull()
+    expect(within(v).queryByTestId('result-rendered')).toBeNull()
+  })
+
+  it('shows the error and no spinner-driven empty note when the load fails', async () => {
+    mockApiGet.mockRejectedValue(new Error('gone'))
+    view()
+    expect(await screen.findByText('Failed to load the result: gone')).toBeInTheDocument()
+  })
+
+  it('shows the empty note for a result without output', async () => {
+    mockApiGet.mockResolvedValue({ schedule: 's', target: 'chain', run: 'digest-2', phase: 'Succeeded' })
+    view()
+    expect(await screen.findByText('The run produced no output.')).toBeInTheDocument()
+    expect(screen.queryByTestId('result-raw')).toBeNull()
+    expect(screen.queryByTestId('result-rendered')).toBeNull()
+  })
+
+  it('does not show the empty note when there is output', async () => {
+    mockApiGet.mockResolvedValue({ ...result, output: 'plain' })
+    view()
+    await screen.findByTestId('result-rendered', {}, { timeout: 10000 })
+    expect(screen.queryByText('The run produced no output.')).toBeNull()
+  }, 20000)
+
+  it('shows the truncation notice for truncated output, a truncated step, and not otherwise', async () => {
+    mockApiGet.mockResolvedValue({ ...result, outputTruncated: true })
+    const a = view()
+    expect(await screen.findByText('The output was truncated by the gateway.')).toBeInTheDocument()
+    a.unmount()
+    resetPolledStore()
+    mockApiGet.mockResolvedValue({ ...result, steps: [{ name: 'a', outputTruncated: false }, { name: 'b', outputTruncated: true }] })
+    const b = view()
+    expect(await screen.findByText('The output was truncated by the gateway.')).toBeInTheDocument()
+    b.unmount()
+    resetPolledStore()
+    mockApiGet.mockResolvedValue({ ...result, steps: [{ name: 'a', outputTruncated: false }, { name: 'b' }] })
+    view()
+    await screen.findByTestId('result-rendered', {}, { timeout: 10000 })
+    expect(screen.queryByText('The output was truncated by the gateway.')).toBeNull()
+  }, 30000)
+
+  it('shows the truncation notice when the first of several steps is truncated', async () => {
+    mockApiGet.mockResolvedValue({ ...result, steps: [{ name: 'a', outputTruncated: true }, { name: 'b' }] })
+    view()
+    expect(await screen.findByText('The output was truncated by the gateway.')).toBeInTheDocument()
+  })
+
+  it('shows the run id, the outcome and the close button, and closes', async () => {
+    const onClose = vi.fn()
+    mockApiGet.mockResolvedValue(result)
+    render(<MemoryRouter><RunResultViewer namespace="roundtable" name="morning-digest" run="digest-2" onClose={onClose} /></MemoryRouter>)
+    const v = screen.getByRole('region', { name: 'run result' })
+    expect(v).toHaveTextContent('Result of digest-2')
+    expect(within(v).queryByText('Succeeded')).toBeNull()
+    expect(await within(v).findByText('Succeeded')).toBeInTheDocument()
+    fireEvent.click(within(v).getByRole('button', { name: 'Close result' }))
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
+  it('shows task details for a task with only a model, only a verdict or only PRs, and none for an empty task', async () => {
+    mockApiGet.mockResolvedValue({ target: 'knight', run: 'x', task: { model: 'opus' } })
+    const a = view()
+    expect(await screen.findByText('opus')).toBeInTheDocument()
+    expect(screen.queryByText('Verdict:')).toBeNull()
+    expect(screen.queryByText('PRs:')).toBeNull()
+    a.unmount()
+
+    resetPolledStore()
+    mockApiGet.mockResolvedValue({ target: 'knight', run: 'x', task: { verdict: 'rejected' } })
+    const b = view()
+    expect(await screen.findByText('rejected')).toBeInTheDocument()
+    expect(screen.queryByText('Model:')).toBeNull()
+    b.unmount()
+
+    resetPolledStore()
+    mockApiGet.mockResolvedValue({ target: 'knight', run: 'x', task: { prs: [{ repo: 'o/r', number: 3 }, { url: 'https://github.com/o/r/pull/4' }, {}] } })
+    const c = view()
+    expect(await screen.findByText('o/r#3')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'https://github.com/o/r/pull/4' })).toBeInTheDocument()
+    expect(screen.getByText('pull request')).toBeInTheDocument()
+    expect(screen.queryByText('Model:')).toBeNull()
+    c.unmount()
+
+    resetPolledStore()
+    mockApiGet.mockResolvedValue({ target: 'knight', run: 'x', task: { status: 'Succeeded', prs: [] } })
+    view()
+    await screen.findByText('The run produced no output.')
+    expect(screen.queryByRole('term')).toBeNull()
+    expect(screen.queryByText('PRs:')).toBeNull()
+  })
+
+  it('shows no task details for a task with no prs field and nothing else', async () => {
+    mockApiGet.mockResolvedValue({ target: 'knight', run: 'x', task: { status: 'Succeeded' } })
+    view()
+    await screen.findByText('The run produced no output.')
+    expect(screen.queryByText('Model:')).toBeNull()
+  })
+
+  it('marks the active format button as pressed', async () => {
+    mockApiGet.mockResolvedValue(result)
+    view()
+    expect(screen.getByRole('button', { name: 'Rendered' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: 'Raw' })).toHaveAttribute('aria-pressed', 'false')
+    fireEvent.click(screen.getByRole('button', { name: 'Raw' }))
+    expect(screen.getByRole('button', { name: 'Rendered' })).toHaveAttribute('aria-pressed', 'false')
+    expect(screen.getByRole('button', { name: 'Raw' })).toHaveAttribute('aria-pressed', 'true')
+  })
+})
+
+describe('ScheduleYaml', () => {
+  it('shows a spinner, then the YAML, and never the error', async () => {
+    mockApiGetText.mockResolvedValue(YAML)
+    render(<ScheduleYaml namespace="roundtable" name="morning-digest" />)
+    expect(screen.queryByTestId('schedule-yaml')).toBeNull()
+    expect(await screen.findByTestId('schedule-yaml')).toHaveTextContent('name: morning-digest')
+    expect(screen.queryByText(/Failed to load the manifest/)).toBeNull()
+    expect(screen.getByRole('region', { name: 'yaml' })).toBeInTheDocument()
+  })
+
+  it('shows an empty manifest as an empty block, not a spinner', async () => {
+    mockApiGetText.mockResolvedValue('')
+    render(<ScheduleYaml namespace="roundtable" name="morning-digest" />)
+    expect(await screen.findByTestId('schedule-yaml')).toHaveTextContent(/^$/)
+  })
+
+  it('names the manifest failure for a non-Error rejection', async () => {
+    mockApiGetText.mockRejectedValue('x')
+    render(<ScheduleYaml namespace="roundtable" name="morning-digest" />)
+    expect(await screen.findByText(/Failed to load the manifest: Failed to load the manifest/)).toBeInTheDocument()
+  })
+
+  it('refetches when the schedule changes and ignores a late answer for the old one', async () => {
+    let releaseOld!: (v: string) => void
+    mockApiGetText.mockImplementation((url: string) => url.includes('/old/')
+      ? new Promise<string>((r) => { releaseOld = r })
+      : Promise.resolve('name: new'))
+    const { rerender } = render(<ScheduleYaml namespace="roundtable" name="old" />)
+    rerender(<ScheduleYaml namespace="roundtable" name="new" />)
+    expect(await screen.findByTestId('schedule-yaml')).toHaveTextContent('name: new')
+    releaseOld('name: old')
+    await new Promise((r) => setTimeout(r, 20))
+    expect(screen.getByTestId('schedule-yaml')).toHaveTextContent('name: new')
+    expect(mockApiGetText).toHaveBeenCalledTimes(2)
+  })
+
+  it('refetches when only the namespace changes', async () => {
+    mockApiGetText.mockResolvedValue(YAML)
+    const { rerender } = render(<ScheduleYaml namespace="a" name="n" />)
+    await screen.findByTestId('schedule-yaml')
+    rerender(<ScheduleYaml namespace="b" name="n" />)
+    await waitFor(() => expect(mockApiGetText).toHaveBeenCalledTimes(2))
+  })
+})
+
+describe('ScheduleDetailPage states and tabs', () => {
+  it('shows the load error and no summary, spinner or tabs', async () => {
+    mockApiGet.mockRejectedValue(new Error('no such schedule'))
+    renderPage()
+    expect(await screen.findByText(/Failed to load schedule: no such schedule/)).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'summary' })).toBeNull()
+    expect(screen.queryByRole('tab')).toBeNull()
+  })
+
+  it('has the run history tab selected first and the run result panel only after View', async () => {
+    mockApi(sched())
+    renderPage()
+    await screen.findByRole('region', { name: 'run history' })
+    expect(screen.getByRole('tab', { name: 'Run history' })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.queryByRole('region', { name: 'yaml' })).toBeNull()
+    expect(screen.queryByRole('region', { name: 'run result' })).toBeNull()
+  })
+
+  it('opens the run result for the viewed run and closes it again', async () => {
+    mockApi(sched())
+    renderPage()
+    fireEvent.click(await screen.findByRole('button', { name: 'View result of digest-2' }))
+    const history = await screen.findByRole('region', { name: 'run history' })
+    const rows = within(history).getAllByRole('row').slice(1)
+    expect(rows).toHaveLength(3)
+    fireEvent.click(await screen.findByRole('button', { name: 'Close result' }))
+    expect(screen.queryByRole('region', { name: 'run result' })).toBeNull()
+    expect(within(history).getAllByRole('row').slice(1)).toHaveLength(3)
+  })
+
+  it('refreshes the schedule after an action succeeds', async () => {
+    mockApi(sched())
+    mockApiPost.mockResolvedValue({ suspended: true, message: 'ok' })
+    renderPage()
+    await screen.findByRole('region', { name: 'summary' })
+    const before = mockApiGet.mock.calls.filter((c) => c[0] === '/api/schedules/roundtable/morning-digest').length
+    fireEvent.click(screen.getByRole('button', { name: /Suspend/ }))
+    await screen.findByRole('status')
+    await waitFor(() => expect(mockApiGet.mock.calls.filter((c) => c[0] === '/api/schedules/roundtable/morning-digest').length).toBeGreaterThan(before))
   })
 })
