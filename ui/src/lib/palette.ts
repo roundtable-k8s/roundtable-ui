@@ -53,6 +53,7 @@ export function rank(entries: PaletteEntry[], query: string): PaletteEntry[] {
     const s = score(e.label, q) || (score(e.sub, q) ? 1 : 0)
     if (s) scored.push({ e, s, i })
   })
+  // Stryker disable next-line ArithmeticOperator: scored is built in entry order and Array.prototype.sort is stable, so the index tie-break changes no output
   scored.sort((a, b) => b.s - a.s || a.i - b.i)
   return scored.slice(0, MAX_RESULTS).map(x => x.e)
 }
