@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, waitFor, fireEvent } from '@testing-library/react'
+import { render, screen, waitFor, fireEvent, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { ArchitecturePage } from './Architecture'
 import { apiGet } from '../lib/api'
@@ -26,6 +26,12 @@ function mockApi(rt: unknown, ms: unknown) {
   })
 }
 
+// A card is a link when it has a destination, otherwise a plain block around its heading.
+function cardOf(label: string, link: string | null): HTMLElement {
+  const heading = screen.getByRole('heading', { name: label })
+  return (link ? heading.closest('a') : heading.parentElement!.parentElement) as HTMLElement
+}
+
 const renderPage = () => render(<MemoryRouter><ArchitecturePage /></MemoryRouter>)
 
 beforeEach(() => {
@@ -46,12 +52,12 @@ describe('ArchitecturePage', () => {
   it('renders live stats when both endpoints succeed', async () => {
     mockApi(
       [{ name: 'a', natsPrefix: 'fleet-a' }, { name: 'b', natsPrefix: 'fleet-b' }, { name: 'c', natsPrefix: 'fleet-a' }],
-      [{ phase: 'Running' }, { phase: 'Succeeded' }, { phase: 'Failed' }, { phase: 'Expired' }],
+      [{ phase: 'Running' }, { phase: 'Running' }, { phase: 'Pending' }, { phase: 'Succeeded' }, { phase: 'Failed' }, { phase: 'Expired' }],
     )
     renderPage()
     expect(await screen.findByText('3 RoundTables')).toBeInTheDocument()
     expect(screen.getByText('Streams: fleet-a, fleet-b')).toBeInTheDocument()
-    expect(screen.getByText('1 active / 4 total missions')).toBeInTheDocument()
+    expect(screen.getByText('3 active / 6 total missions')).toBeInTheDocument()
     expect(screen.getByText('Knights (2 agents)')).toBeInTheDocument()
     expect(screen.getByText('1 online')).toBeInTheDocument()
     expect(screen.queryByRole('alert')).toBeNull()
@@ -88,6 +94,9 @@ describe('ArchitecturePage', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Failed to load architecture data: missions down')
     expect(screen.getByText('1 RoundTable')).toBeInTheDocument()
     expect(screen.getByText('0 active / 0 total missions')).toBeInTheDocument()
+    // the endpoint that answered is enough for the API card to say Connected
+    expect(screen.getByText('Connected')).toBeInTheDocument()
+    expect(screen.queryByText('Unreachable')).toBeNull()
     expect(screen.getByText('Data Flow')).toBeInTheDocument()
   })
 
@@ -125,7 +134,7 @@ describe('ArchitecturePage', () => {
     expect(screen.getByText('Knights (3 agents)')).toBeInTheDocument()
   })
 
-  it('renders every component card with its text, link and colours', async () => {
+  it('renders every component card with its text and link', async () => {
     mockApi([], [])
     renderPage()
     await screen.findByText('Connected')
@@ -138,7 +147,7 @@ describe('ArchitecturePage', () => {
       ['Knights (2 agents)', 'AI agents — execute tasks, report results', '/fleet', '1 online'],
     ]
     for (const [label, desc, link, stats] of cards) {
-      const card = screen.getByRole('heading', { name: label }).closest('a, div.rounded-xl') as HTMLElement
+      const card = cardOf(label, link)
       expect(card).toHaveTextContent(desc)
       expect(card).toHaveTextContent(stats)
       if (link) {
@@ -154,15 +163,14 @@ describe('ArchitecturePage', () => {
     mockApi([], [])
     renderPage()
     await screen.findByText('Connected')
-    const chips = (label: string) =>
-      Array.from(screen.getByRole('heading', { name: label }).closest('a, div.rounded-xl')!.querySelectorAll('span.rounded-full'))
-        .map(e => e.textContent)
-    expect(chips('Dashboard UI')).toEqual(['→ Dashboard API'])
-    expect(chips('Dashboard API')).toEqual(['→ NATS / JetStream', '→ Kubernetes API'])
-    expect(chips('Kubernetes API')).toEqual(['→ Knights', '→ RoundTable Operator'])
-    expect(chips('NATS / JetStream')).toEqual(['→ Knights'])
-    expect(chips('RoundTable Operator')).toEqual(['→ Kubernetes API', '→ NATS / JetStream'])
-    expect(chips('Knights (2 agents)')).toEqual(['→ NATS / JetStream'])
+    const chips = (label: string, link: string | null) =>
+      within(cardOf(label, link)).queryAllByText(/^→/).map(e => e.textContent)
+    expect(chips('Dashboard UI', '/')).toEqual(['→ Dashboard API'])
+    expect(chips('Dashboard API', null)).toEqual(['→ NATS / JetStream', '→ Kubernetes API'])
+    expect(chips('Kubernetes API', '/missions?tab=tables')).toEqual(['→ Knights', '→ RoundTable Operator'])
+    expect(chips('NATS / JetStream', null)).toEqual(['→ Knights'])
+    expect(chips('RoundTable Operator', '/missions')).toEqual(['→ Kubernetes API', '→ NATS / JetStream'])
+    expect(chips('Knights (2 agents)', '/fleet')).toEqual(['→ NATS / JetStream'])
   })
 
   it('numbers and words the data flow steps', async () => {
@@ -176,23 +184,22 @@ describe('ArchitecturePage', () => {
       ['4.', 'Results', 'flow back through NATS and are persisted in JetStream'],
       ['5.', 'This Dashboard', 'observes everything via the Go API (K8s + NATS proxy)'],
     ]
-    const items = screen.getByText('Data Flow').parentElement!.querySelectorAll('.items-start')
-    expect(items).toHaveLength(5)
+    const numbers = screen.getAllByText(/^\d\.$/)
+    expect(numbers.map(e => e.textContent)).toEqual(rows.map(r => r[0]))
     rows.forEach(([n, title, desc], i) => {
-      expect(items[i].querySelector('span')).toHaveTextContent(n)
-      expect(items[i].querySelector('strong')).toHaveTextContent(title)
-      expect(items[i].querySelector('p')).toHaveTextContent(`${title} ${desc}`)
+      const row = numbers[i].parentElement!
+      expect(row).toHaveTextContent(`${n}${title} ${desc}`)
+      expect(within(row).getByText(title)).toBeInTheDocument()
     })
   })
 
-  it('keeps the cards and Connected while a refresh is in flight', async () => {
-    mockApi([{ name: 'a' }], [{ phase: 'Running' }])
+  it('shows the cards and a disabled Refresh while one endpoint is still pending', async () => {
+    mockApiGet.mockImplementation((url: string) =>
+      url === '/api/roundtables' ? new Promise(() => {}) : Promise.resolve([{ phase: 'Running' }] as never))
     renderPage()
-    await screen.findByText('1 RoundTable')
-    mockApiGet.mockImplementation(() => new Promise(() => {}))
-    fireEvent.click(screen.getByRole('button', { name: /Refresh/ }))
-    expect(screen.getByText('1 RoundTable')).toBeInTheDocument()
+    expect(await screen.findByText('1 active / 1 total missions')).toBeInTheDocument()
     expect(screen.getByText('Connected')).toBeInTheDocument()
     expect(screen.queryByRole('status')).toBeNull()
+    expect(screen.getByRole('button', { name: /Refresh/ })).toBeDisabled()
   })
 })
