@@ -35,7 +35,7 @@ export function useTaskNotifications(
       if (!event.live || event.type !== 'result') continue
 
       const { knight, data } = parseEvent(event)
-      // Stryker disable next-line ConditionalExpression,LogicalOperator,StringLiteral: config is read only for its emoji when there is no knight, and getKnightConfig falls back to the same emoji for any name that is not a known knight; the domain is read only when a knight is named
+      // Stryker disable next-line StringLiteral: the fallback name is only looked up when no knight is named, and getKnightConfig returns the same 🤖 fallback for any name that is not a known knight, so '' reads the same as 'unknown'
       const config = getKnightConfig(knight || 'unknown')
       const displayName = knight
         ? knight.charAt(0).toUpperCase() + knight.slice(1)

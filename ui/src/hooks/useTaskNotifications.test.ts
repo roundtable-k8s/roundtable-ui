@@ -17,6 +17,17 @@ function makeResult(live: boolean, success = true): NatsEvent {
   }
 }
 
+function resultWith(data: Record<string, unknown>): NatsEvent {
+  seq++
+  return {
+    type: 'result',
+    subject: `fleet-a.results.task-${seq}`,
+    data: { task_id: `task-${seq}`, ...data },
+    timestamp: `2026-06-10T13:00:00.${seq}Z`,
+    live: true,
+  }
+}
+
 describe('useTaskNotifications', () => {
   it('toasts live result events exactly once', () => {
     const addToast = vi.fn()
@@ -191,14 +202,3 @@ describe('useTaskNotifications', () => {
     })
   })
 })
-
-function resultWith(data: Record<string, unknown>): NatsEvent {
-  seq++
-  return {
-    type: 'result',
-    subject: `fleet-a.results.task-${seq}`,
-    data: { task_id: `task-${seq}`, ...data },
-    timestamp: `2026-06-10T13:00:00.${seq}Z`,
-    live: true,
-  }
-}
