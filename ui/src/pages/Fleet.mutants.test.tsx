@@ -220,6 +220,18 @@ describe('Fleet filters from the URL', () => {
     expect(names()).toEqual(['a', 'b', 'c'])
   })
 
+  it('sorts by name, not status, unless asked', () => {
+    knights = [{ ...k('a'), status: 'offline' }, { ...k('b'), status: 'online' }, { ...k('c'), status: 'busy' }]
+    render(ui())
+    expect(names()).toEqual(['a', 'b', 'c'])
+  })
+
+  it('sorts by restarts regardless of status', () => {
+    knights = [{ ...k('a'), status: 'offline', restarts: 9 }, { ...k('b'), status: 'online', restarts: 1 }, { ...k('c'), status: 'busy', restarts: 5 }]
+    render(ui('/fleet?sort=restarts'))
+    expect(names()).toEqual(['a', 'c', 'b'])
+  })
+
   it('does not sort by restarts unless asked', () => {
     knights = [{ ...k('b'), restarts: 1 }, { ...k('a'), restarts: 0 }, { ...k('c'), restarts: 5 }]
     render(ui())
