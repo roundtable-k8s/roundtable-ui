@@ -73,7 +73,6 @@ export function reasonLabel(reason: string): string {
   return REASON_LABELS[reason] ?? reason
 }
 
-// Stryker disable next-line StringLiteral: 'running' is also the fallback status in toRunningTask, so dropping it from the list changes nothing
 const STATUSES: RunningStatus[] = ['running', 'stale', 'lost']
 
 function isObject(v: unknown): v is Record<string, unknown> {

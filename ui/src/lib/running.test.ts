@@ -42,11 +42,13 @@ describe('parseRunningResponse', () => {
 })
 
 describe('toRunningTask', () => {
-  it('drops entries whose taskId or knight is not a non-empty string', () => {
+  it('drops entries whose taskId or knight is not a non-empty string, and defaults an unknown status to running', () => {
     expect(toRunningTask({ ...task(), taskId: '' })).toBeNull()
     expect(toRunningTask({ ...task(), taskId: 42 })).toBeNull()
     expect(toRunningTask({ ...task(), knight: '' })).toBeNull()
     expect(toRunningTask({ ...task(), knight: ['galahad'] })).toBeNull()
+    expect(toRunningTask({ ...task(), status: '' })!.status).toBe('running')
+    expect(toRunningTask({ ...task(), status: 'bogus' })!.status).toBe('running')
   })
 
   it('keeps a well-formed lastTool and drops one whose tool is not a string', () => {
