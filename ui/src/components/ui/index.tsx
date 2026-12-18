@@ -258,6 +258,7 @@ export function Collapsible({ title, defaultOpen = false, children }: {
 }
 
 /** Open dialogs, innermost last. Only the top one handles keyboard events. */
+// Stryker disable next-line ArrayDeclaration: a stale entry below the live token is never read, so a non-empty start is unobservable
 const dialogStack: object[] = []
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
@@ -313,9 +314,11 @@ function useDialogBehavior(ref: RefObject<HTMLElement | null>, onClose: () => vo
     return () => {
       document.removeEventListener('keydown', onKeyDown)
       const i = dialogStack.indexOf(token)
+      // Stryker disable next-line EqualityOperator: i is never -1 and a stale entry at index 0 is never the top, so > 0 behaves the same
       if (i >= 0) dialogStack.splice(i, 1)
       if (opener && opener.isConnected) opener.focus()
     }
+  // Stryker disable next-line ArrayDeclaration: ref is a stable ref object, so the dependency list never changes the effect's timing
   }, [ref])
 }
 
