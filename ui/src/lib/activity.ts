@@ -104,6 +104,7 @@ function isObject(v: unknown): v is Record<string, unknown> {
 export function toActivityEvent(v: unknown, taskId: string): ActivityEvent | null {
   if (!isObject(v)) return null
   if (typeof v.type !== 'string' || !v.type) return null
+  // Stryker disable next-line ConditionalExpression: Number.isFinite is already false for every non-number, so the typeof check only short-circuits
   if (typeof v.seq !== 'number' || !Number.isFinite(v.seq)) return null
   if (typeof v.taskId === 'string' && v.taskId && v.taskId !== taskId) return null
   return { ...(v as unknown as ActivityEvent), taskId }
@@ -114,18 +115,21 @@ function insertBySeq(events: ActivityEvent[], ev: ActivityEvent): ActivityEvent[
   const last = events[events.length - 1]
   if (!last || ev.seq > last.seq) return [...events, ev]
   if (events.some((e) => e.seq === ev.seq)) return events
+  // Stryker disable next-line EqualityOperator: an equal seq was returned as a duplicate above, so > and >= find the same index
   const i = events.findIndex((e) => e.seq > ev.seq)
   return [...events.slice(0, i), ev, ...events.slice(i)]
 }
 
 function capEvents(state: ActivityState): ActivityState {
   const over = state.events.length - MAX_CLIENT_EVENTS
+  // Stryker disable next-line EqualityOperator: at over === 0 the slice and the added 0 rebuild an equal state, so < and <= are indistinguishable
   if (over <= 0) return state
   return { ...state, events: state.events.slice(over), truncated: state.truncated + over }
 }
 
 /** Apply one activity WS message for taskId. Messages for other tasks are ignored. */
 export function applyActivityMessage(state: ActivityState, msg: unknown, taskId: string): ActivityState {
+  // Stryker disable next-line ConditionalExpression: a non-string op reaches the switch default (or the taskId check) and returns state anyway
   if (!isObject(msg) || typeof msg.op !== 'string') return state
   if (msg.taskId !== taskId && !(msg.op === 'error' && !msg.taskId)) return state
   switch (msg.op) {
@@ -137,6 +141,7 @@ export function applyActivityMessage(state: ActivityState, msg: unknown, taskId:
         const ev = toActivityEvent(raw, taskId)
         if (ev) events = insertBySeq(events, ev)
       }
+      // Stryker disable next-line EqualityOperator: truncated 0 yields 0 either way, so > and >= are indistinguishable
       const truncated = typeof msg.truncated === 'number' && msg.truncated > 0 ? msg.truncated : 0
       const finished = msg.finished === true || events.some((e) => e.type === 'task.finished')
       return capEvents({ events, truncated, serverGaps: [], finished, loaded: true, error: null })
@@ -223,6 +228,7 @@ export function buildTimeline(state: ActivityState): TimelineItem[] {
           kind: 'tool', key, tool: ev.tool || 'tool', toolCallId: ev.toolCallId, started: ev,
         }
         items.push(item)
+        // Stryker disable next-line ConditionalExpression: tool.finished only looks up truthy ids, so an entry stored under a falsy id is never read
         if (ev.toolCallId) openTools.set(ev.toolCallId, item)
         break
       }
@@ -230,6 +236,7 @@ export function buildTimeline(state: ActivityState): TimelineItem[] {
         const open = ev.toolCallId ? openTools.get(ev.toolCallId) : undefined
         if (open && !open.finished) {
           open.finished = ev
+          // Stryker disable next-line ConditionalExpression,CallExpression: a stale entry is skipped by the !open.finished check above, so the delete only frees memory
           if (ev.toolCallId) openTools.delete(ev.toolCallId)
         } else {
           items.push({ kind: 'tool', key, tool: ev.tool || 'tool', toolCallId: ev.toolCallId, finished: ev })
@@ -239,6 +246,7 @@ export function buildTimeline(state: ActivityState): TimelineItem[] {
       case 'task.finished':
         items.push({ kind: 'finished', key, event: ev })
         break
+      // Stryker disable next-line ConditionalExpression: default is the last clause, so dropping it falls out of the switch the same way
       default:
         break // heartbeats and unknown types
     }
