@@ -40,6 +40,7 @@ export function TrendChart({ title, series, start, end, step, format, empty = 'N
     setHover(best)
   }
 
+  // Stryker disable next-line ConditionalExpression,ArrayDeclaration: hoverRows is only read when hover is set
   const hoverRows = hover == null ? [] : series.flatMap((s) => {
     const p = s.points.find((q) => q.t === hover)
     return p ? [{ label: s.label, v: p.v }] : []
