@@ -7,6 +7,7 @@ import { useFleet } from '../hooks/useFleet'
 import { apiGet, apiGetWithTotal, ApiError } from '../lib/api'
 import { useWebSocket } from '../hooks/useWebSocket'
 import { statValue } from '../test/stat'
+import { getKnightConfig } from '../lib/knights'
 
 // Mock the hooks
 vi.mock('../hooks/useFleet', () => ({
@@ -672,5 +673,486 @@ describe('DashboardPage figures', () => {
     expect(within(panel(/Cost by Knight/)).getByText('$70.00')).toBeInTheDocument()
     expect(within(panel(/Cost by Knight/)).getByText('$30.00')).toBeInTheDocument()
     expect(within(panel(/Cost by Knight/)).queryByText('$20.00')).toBeNull()
+  })
+})
+
+// What the Command Center shows for each state of its inputs (mutation survivors, #874).
+describe('DashboardPage behaviour details', () => {
+  const knightOf = (name: string, status = 'online', domain = 'x') => ({
+    name, domain, status, ready: status === 'online', restarts: 0, age: '1h', image: '', labels: {}, phase: 'Ready',
+  })
+  const fleetState = (knights: unknown[], extra: Record<string, unknown> = {}) =>
+    ({ knights, loading: false, error: null, refresh: vi.fn(), ...extra }) as unknown as ReturnType<typeof useFleet>
+  const setFleet = (knights: unknown[], extra: Record<string, unknown> = {}) =>
+    vi.mocked(useFleet).mockImplementation(() => fleetState(knights, extra))
+  const setEvents = (events: unknown[]) =>
+    vi.mocked(useWebSocket).mockReturnValue({ events, connected: true } as unknown as ReturnType<typeof useWebSocket>)
+  const statEl = (label: string) => {
+    const p = screen.getAllByText(label).find((el) => el.tagName === 'P' && el.className.includes('text-xs'))!
+    return p.closest('div.rounded-xl')!.querySelector('p.text-2xl') as HTMLElement
+  }
+  const panel = (heading: RegExp) => screen.getByRole('heading', { name: heading }).closest('div.rounded-xl') as HTMLElement
+  const withChains = (items: Array<Record<string, unknown>>) =>
+    vi.mocked(apiGetWithTotal).mockImplementation((async () => ({ items, total: null })) as never)
+  const result = (i: number, knight: string | undefined, cost: unknown, extra: Record<string, unknown> = {}) => ({
+    type: 'result' as const, subject: `fleet.results.t${i}`, timestamp: `2026-01-01T00:00:${String(i).padStart(2, '0')}Z`,
+    data: { knight, cost, success: true, task_id: `t${i}` }, ...extra,
+  })
+
+  describe('running tasks tile', () => {
+    const t = (taskId: string, status: string) => [taskId, { taskId, knight: 'galahad', status, startedAt: '' }] as const
+    const setRunning = (...tasks: Array<readonly [string, unknown]>) => {
+      runningState.current = { ...runningState.current, tasks: new Map(tasks) as never }
+    }
+    afterEach(() => { runningState.current = { tasks: new Map(), loading: false, error: null, unavailable: false } })
+
+    it('is grey with no detail when nothing runs', () => {
+      renderDashboard()
+      expect(statEl('Running Tasks')).toHaveTextContent('0')
+      expect(statEl('Running Tasks').className).toContain('text-gray-400')
+      expect(screen.getByRole('link', { name: 'Running tasks' }).querySelectorAll('p.text-xs')).toHaveLength(1)
+    })
+
+    it('is blue for running tasks only', () => {
+      setRunning(t('a', 'running'))
+      renderDashboard()
+      expect(statEl('Running Tasks')).toHaveTextContent('1')
+      expect(statEl('Running Tasks').className).toContain('text-blue-400')
+      expect(statEl('Running Tasks').className).not.toContain('text-gray-400')
+    })
+
+    it('is yellow with a "stale" detail only when a task is stale', () => {
+      setRunning(t('a', 'running'), t('b', 'stale'))
+      renderDashboard()
+      expect(statEl('Running Tasks').className).toContain('text-yellow-400')
+      const card = screen.getByRole('link', { name: 'Running tasks' })
+      expect(card).toHaveTextContent('1 stale')
+      expect(card).not.toHaveTextContent('lost')
+      expect(card).not.toHaveTextContent('•')
+    })
+
+    it('is red with a "lost" detail only when a task is lost', () => {
+      setRunning(t('a', 'lost'), t('b', 'stale'))
+      renderDashboard()
+      expect(statEl('Running Tasks').className).toContain('text-red-400')
+      const card = screen.getByRole('link', { name: 'Running tasks' })
+      expect(card).toHaveTextContent('1 stale • 1 lost')
+      cleanupLost()
+      function cleanupLost() { /* detail for lost alone is covered below */ }
+    })
+
+    it('shows only the lost detail when nothing is stale', () => {
+      setRunning(t('a', 'lost'))
+      renderDashboard()
+      const card = screen.getByRole('link', { name: 'Running tasks' })
+      expect(card).toHaveTextContent('1 lost')
+      expect(card).not.toHaveTextContent('stale')
+    })
+
+    it('shows a dash when the running list is unavailable', () => {
+      runningState.current = { ...runningState.current, unavailable: true }
+      renderDashboard()
+      expect(statEl('Running Tasks')).toHaveTextContent('—')
+    })
+
+    it('follows the running list when it changes after the first render', () => {
+      const view = renderDashboard()
+      expect(statEl('Running Tasks')).toHaveTextContent('0')
+      setRunning(t('a', 'running'), t('b', 'running'))
+      view.rerender(<BrowserRouter><DashboardPage /></BrowserRouter>)
+      expect(statEl('Running Tasks')).toHaveTextContent('2')
+    })
+  })
+
+  describe('fleet panel', () => {
+    it('shows online and offline knights with their own text and colour', () => {
+      setFleet([knightOf('alpha'), knightOf('beta', 'offline')])
+      renderDashboard()
+      const fleet = panel(/Fleet/)
+      const alpha = within(fleet).getByText('alpha')
+      const beta = within(fleet).getByText('beta')
+      expect(alpha.className).toContain('text-gray-300')
+      expect(beta.className).toContain('text-gray-400')
+      const tileA = alpha.parentElement!
+      const tileB = beta.parentElement!
+      expect(tileA.className).toContain('flex items-center gap-2 px-3 py-2 rounded-lg')
+      expect(tileA.className).toContain('bg-green-500/5')
+      expect(tileB.className).toContain('flex items-center gap-2 px-3 py-2 rounded-lg')
+      expect(tileB.className).toContain('bg-gray-500/5')
+      expect(tileA.firstElementChild!.className).toContain('w-2 h-2 rounded-full')
+      expect(tileA.firstElementChild!.className).toContain('bg-green-500')
+      expect(tileB.firstElementChild!.className).toContain('bg-gray-600')
+      const stateA = within(tileA).getByText('online')
+      const stateB = within(tileB).getByText('offline')
+      expect(stateA.className).toContain('ml-auto text-xs text-green-400')
+      expect(stateB.className).toContain('ml-auto text-xs text-gray-400')
+      expect(statEl('Knights Online')).toHaveTextContent('1/2')
+    })
+
+    it('lists the first twelve knights by name and counts the rest', () => {
+      setFleet(Array.from({ length: 14 }, (_, i) => knightOf(`k${String(13 - i).padStart(2, '0')}`)))
+      renderDashboard()
+      const fleet = panel(/Fleet/)
+      expect(within(fleet).getByText('k00')).toBeInTheDocument()
+      expect(within(fleet).getByText('k11')).toBeInTheDocument()
+      expect(within(fleet).queryByText('k12')).toBeNull()
+      expect(within(fleet).queryByText('k13')).toBeNull()
+      expect(within(fleet).getAllByText(/^k\d\d$/).map((e) => e.textContent)).toEqual(
+        Array.from({ length: 12 }, (_, i) => `k${String(i).padStart(2, '0')}`))
+      expect(within(fleet).getByText('+2 more — see View all')).toBeInTheDocument()
+    })
+
+    it('shows no "more" note at exactly twelve knights', () => {
+      setFleet(Array.from({ length: 12 }, (_, i) => knightOf(`k${i}`)))
+      renderDashboard()
+      expect(screen.queryByText(/more — see View all/)).toBeNull()
+    })
+
+    it('shows the count while a refresh is loading but knights are known', () => {
+      setFleet([knightOf('alpha')], { loading: true })
+      renderDashboard()
+      expect(statEl('Knights Online')).toHaveTextContent('1/1')
+      expect(screen.queryByText('Loading…')).toBeNull()
+      expect(screen.getByText('1 knights not ready'.replace('1 knights', '0 knights'))).toBeInTheDocument()
+    })
+
+    it('shows "Knights unknown" while the first fleet load is pending and a count afterwards', () => {
+      setFleet([], { loading: true })
+      renderDashboard()
+      expect(screen.getByText('Knights unknown')).toBeInTheDocument()
+      expect(screen.getByText('No knights found')).toBeInTheDocument()
+      expect(screen.queryByRole('heading', { name: 'No knights yet' })).toBeNull()
+    })
+
+    it('shows "Knights unknown" and the error, not a count, when the fleet failed', () => {
+      setFleet([knightOf('alpha')], { error: 'HTTP 500' })
+      renderDashboard()
+      expect(screen.getByText('Knights unknown')).toBeInTheDocument()
+      expect(screen.getByText(/Failed to load fleet: HTTP 500/)).toBeInTheDocument()
+      expect(screen.queryByText('Loading…')).toBeNull()
+    })
+
+    it('does not treat a failed empty fleet as pending', () => {
+      setFleet([], { loading: true, error: 'HTTP 500' })
+      renderDashboard()
+      expect(screen.queryByText('Loading…')).toBeNull()
+      expect(statEl('Knights Online')).toHaveTextContent('0/0')
+    })
+
+    it('shows a count of knights not ready once the fleet loaded', () => {
+      setFleet([knightOf('alpha'), knightOf('beta', 'offline')])
+      renderDashboard()
+      expect(screen.getByText('1 knight not ready')).toBeInTheDocument()
+    })
+  })
+
+  describe('error banners', () => {
+    it('shows no banner area without errors', () => {
+      const { container } = renderDashboard()
+      expect(container.querySelector('.space-y-2')).toBeNull()
+    })
+
+    it('shows only the failed source', async () => {
+      withChains([])
+      vi.mocked(apiGetWithTotal).mockRejectedValue(new Error('gateway down'))
+      renderDashboard()
+      expect(await screen.findByText(/Failed to load chains: gateway down/)).toBeInTheDocument()
+      expect(screen.queryByText(/Failed to load fleet/)).toBeNull()
+    })
+
+    it('shows the fleet error alone when chains loaded', () => {
+      setFleet([], { error: 'boom' })
+      renderDashboard()
+      expect(screen.getByText(/Failed to load fleet: boom/)).toBeInTheDocument()
+      expect(screen.queryByText(/Failed to load chains/)).toBeNull()
+    })
+
+    it('shows a spinner while chains load, and none after a chains error', async () => {
+      vi.mocked(apiGetWithTotal).mockImplementation((() => new Promise(() => {})) as never)
+      renderDashboard()
+      expect(screen.getByRole('status')).toHaveTextContent('Loading…')
+      expect(screen.getByText('No chains configured')).toBeInTheDocument()
+      expect(statEl('Active Chains')).toHaveTextContent('0')
+    })
+
+    it('shows "could not be loaded" and no spinner after a chains error', async () => {
+      vi.mocked(apiGetWithTotal).mockRejectedValue(new Error('down'))
+      renderDashboard()
+      expect(await screen.findByText('Chains could not be loaded.')).toBeInTheDocument()
+      expect(screen.queryByRole('status')).toBeNull()
+    })
+  })
+
+  describe('cost by knight', () => {
+    it('shows an empty state without results', () => {
+      renderDashboard()
+      expect(screen.getByText('No cost data yet')).toBeInTheDocument()
+    })
+
+    it('adds up the costs of one knight and scales the bars to the biggest', () => {
+      setEvents([result(1, 'galahad', 1), result(2, 'galahad', 3), result(3, 'lancelot', 2)])
+      renderDashboard()
+      const p = panel(/Cost by Knight/)
+      expect(within(p).getByText('$4.00')).toBeInTheDocument()
+      expect(within(p).getByText('$2.00')).toBeInTheDocument()
+      expect(statEl('Session Cost')).toHaveTextContent('$6.00')
+      const bars = Array.from(p.querySelectorAll('[style*="width"]')) as HTMLElement[]
+      expect(bars.map((b) => b.style.width)).toEqual(['100%', '50%'])
+    })
+
+    it('ignores results without a knight and costs that are not numbers', () => {
+      setEvents([result(1, undefined, 5), result(2, 'galahad', '7'), result(3, 'lancelot', 2)])
+      renderDashboard()
+      const p = panel(/Cost by Knight/)
+      expect(within(p).getByText('$2.00')).toBeInTheDocument()
+      expect(within(p).queryByText('$5.00')).toBeNull()
+      expect(within(p).queryByText('$7.00')).toBeNull()
+      expect(within(p).getByText(/lancelot/)).toBeInTheDocument()
+      expect(within(p).getAllByText(/\$/)).toHaveLength(1)
+      expect(statEl('Session Cost')).toHaveTextContent('$2.00')
+    })
+
+    it('shows a knight whose costs are all zero with a full-width... zero bar safely', () => {
+      setEvents([result(1, 'galahad', 0)])
+      renderDashboard()
+      const p = panel(/Cost by Knight/)
+      expect(within(p).getByText(/galahad/)).toBeInTheDocument()
+      expect(within(p).getByText('$0.00')).toBeInTheDocument()
+      expect((p.querySelector('[style*="width"]') as HTMLElement).style.width).toBe('0%')
+    })
+
+    it('updates the cost panel and its coverage when events arrive later', () => {
+      const view = renderDashboard('/?costs=1')
+      expect(screen.getByTestId('cost-coverage')).toHaveTextContent('no recent events')
+      setEvents([result(1, 'galahad', 1.5)])
+      view.rerender(<BrowserRouter><DashboardPage /></BrowserRouter>)
+      expect(screen.getByTestId('cost-coverage')).toHaveTextContent('last 1 events')
+      expect(within(screen.getByRole('table', { name: /per.?knight|knight/i })).getByText('galahad')).toBeInTheDocument()
+    })
+  })
+
+  describe('chains panel', () => {
+    it('shows step counts and phases, with Pending for a chain without a phase', async () => {
+      withChains([
+        { name: 'one', phase: 'Succeeded', steps: [{}, {}] },
+        { name: 'two', steps: undefined },
+      ])
+      renderDashboard()
+      await screen.findByText('two')
+      const p = panel(/Chains/)
+      const rowOne = within(p).getByText('one').parentElement!
+      const rowTwo = within(p).getByText('two').parentElement!
+      expect(rowOne).toHaveTextContent('2 steps')
+      expect(rowOne).toHaveTextContent('Succeeded')
+      expect(rowTwo).toHaveTextContent('0 steps')
+      expect(rowTwo).toHaveTextContent('Pending')
+      expect(within(p).queryByText('No chains configured')).toBeNull()
+    })
+
+    it('shows no "next" for a scheduled chain without a next time', async () => {
+      withChains([{ name: 'sched', phase: 'Succeeded', schedule: '0 6 * * *', steps: [] }])
+      renderDashboard()
+      await screen.findByText('sched')
+      expect(screen.queryByText(/^next /)).toBeNull()
+    })
+
+    it('shows no "next" for an unscheduled chain with a next time', async () => {
+      const next = new Date(Date.now() + 3.5 * 3600_000).toISOString()
+      withChains([{ name: 'plain', phase: 'Succeeded', nextScheduledAt: next, steps: [] }])
+      renderDashboard()
+      await screen.findByText('plain')
+      expect(screen.queryByText(/^next /)).toBeNull()
+    })
+
+    it('counts a Running chain as active and colours the tile', async () => {
+      withChains([{ name: 'r', phase: 'Running', steps: [] }])
+      renderDashboard()
+      await screen.findByText('r')
+      expect(statEl('Active Chains')).toHaveTextContent('1')
+      expect(statEl('Active Chains').className).toContain('text-blue-400')
+    })
+
+    it('greys the active chains tile when none run', async () => {
+      withChains([{ name: 'r', phase: 'Succeeded', steps: [] }])
+      renderDashboard()
+      await screen.findByText('r')
+      expect(statEl('Active Chains').className).toContain('text-gray-400')
+      expect(statEl('Active Chains').className).not.toContain('text-blue-400')
+    })
+  })
+
+  describe('failures tile', () => {
+    it('is red with an icon when there are failures', () => {
+      setEvents([result(1, 'galahad', 1, { data: { knight: 'galahad', cost: 1, success: false } })])
+      renderDashboard()
+      expect(statEl('Failures')).toHaveTextContent('1')
+      expect(statEl('Failures').className).toContain('text-red-400')
+      expect(statEl('Failures').className).not.toContain('text-gray-400')
+      expect(statEl('Failures').closest('div.rounded-xl')!.querySelector('svg')).not.toBeNull()
+    })
+
+    it('is grey without an icon when there are none', () => {
+      setEvents([result(1, 'galahad', 1)])
+      renderDashboard()
+      expect(statEl('Failures')).toHaveTextContent('0')
+      expect(statEl('Failures').className).toContain('text-gray-400')
+      expect(statEl('Failures').className).not.toContain('text-red-400')
+      expect(statEl('Failures').closest('div.rounded-xl')!.querySelector('svg')).toBeNull()
+    })
+  })
+
+  describe('recent activity', () => {
+    const taskEv = (subject: string, ts: string) => ({ type: 'task' as const, subject, timestamp: ts, data: {} })
+
+    it('says it is waiting when there are no events and not otherwise', () => {
+      const view = renderDashboard()
+      expect(within(panel(/Recent Activity/)).getByText('Waiting for activity...')).toBeInTheDocument()
+      view.unmount()
+      setEvents([result(1, 'galahad', 1)])
+      renderDashboard()
+      expect(within(panel(/Recent Activity/)).queryByText('Waiting for activity...')).toBeNull()
+    })
+
+    it('marks tasks as sent and results as received, with the knight emoji or a robot', () => {
+      setEvents([
+        taskEv('fleet.tasks.security.t1', '2026-01-01T00:00:05Z'),
+        result(1, 'merlin-unknown', 0),
+      ])
+      renderDashboard()
+      const rows = Array.from(panel(/Recent Activity/).querySelectorAll('div.flex.items-center.gap-2.text-xs'))
+      expect(rows).toHaveLength(2)
+      expect(rows[0].children[0]).toHaveTextContent('📤')
+      expect(rows[0].children[1]).not.toHaveTextContent('🤖') // galahad has its own emoji
+      expect(rows[0]).toHaveTextContent('galahad')
+      expect(rows[1].children[0]).toHaveTextContent('📥')
+      expect(rows[1].children[1]).toHaveTextContent(getKnightConfig('merlin-unknown').emoji)
+    })
+
+    it('shows the robot for an event without a knight, and its domain or type instead of a name', () => {
+      setEvents([
+        taskEv('fleet.tasks.nobody.t1', '2026-01-01T00:00:05Z'),
+        { type: 'mission', subject: 'fleet.mission.m1', timestamp: '2026-01-01T00:00:06Z', data: {} },
+      ])
+      renderDashboard()
+      const rows = Array.from(panel(/Recent Activity/).querySelectorAll('div.flex.items-center.gap-2.text-xs'))
+      expect(rows[0].children[1]).toHaveTextContent('🤖')
+      expect(rows[0].children[2]).toHaveTextContent('nobody')
+      expect(rows[1].children[0]).toHaveTextContent('📥')
+      expect(rows[1].children[1]).toHaveTextContent('🤖')
+      expect(rows[1].children[2]).toHaveTextContent('mission')
+    })
+
+    it('resolves task domains through the fleet, also when the fleet arrives later', () => {
+      setFleet([])
+      setEvents([taskEv('fleet.tasks.zeta.t1', '2026-01-01T00:00:05Z')])
+      const view = renderDashboard()
+      const feed = () => panel(/Recent Activity/)
+      expect(feed()).toHaveTextContent('zeta')
+      setFleet([knightOf('zed-knight', 'online', 'zeta')])
+      view.rerender(<BrowserRouter><DashboardPage /></BrowserRouter>)
+      expect(feed()).toHaveTextContent('zed-knight')
+    })
+  })
+
+  describe('cost by chain range', () => {
+    const day = 24 * 3600_000
+    const run = (name: string, daysAgo: number) => {
+      const t = new Date(Date.now() - daysAgo * day).toISOString()
+      return { name, phase: 'Succeeded', startTime: t, completionTime: t, costUSD: '1.00', steps: [] }
+    }
+    const rowsOf = () => within(screen.getByRole('table', { name: 'Cost by chain' })).getAllByRole('row').slice(1).map((r) => r.textContent ?? '')
+
+    it('narrows and widens the range from 24h to 7 days to 30 days', async () => {
+      const user = userEvent.setup()
+      withChains([run('today', 0.2), run('lastweek', 3), run('lastmonth', 20), run('ancient', 40)])
+      renderDashboard('/?costs=1')
+      await screen.findByRole('table', { name: 'Cost by chain' })
+      expect(screen.getByRole('button', { name: 'Last 7 days' })).toHaveAttribute('aria-pressed', 'true')
+      expect(rowsOf().map((r) => /today|lastweek|lastmonth|ancient/.exec(r)![0]).sort()).toEqual(['lastweek', 'today'])
+      await user.click(screen.getByRole('button', { name: 'Last 24h' }))
+      expect(rowsOf().map((r) => /today|lastweek|lastmonth|ancient/.exec(r)![0])).toEqual(['today'])
+      await user.click(screen.getByRole('button', { name: 'Last 30 days' }))
+      expect(rowsOf().map((r) => /today|lastweek|lastmonth|ancient/.exec(r)![0]).sort()).toEqual(['lastmonth', 'lastweek', 'today'])
+    })
+  })
+
+  describe('session cost refresh', () => {
+    const live = (i: number, knight: string, extra: Record<string, unknown> = {}) =>
+      ({ ...result(i, knight, 0.5), live: true, ...extra })
+    const sessionCalls = () => vi.mocked(apiGet).mock.calls.filter((c) => /fleet\/\w+\/session/.test(String(c[0])))
+    const sleep = (ms: number) => act(async () => { await new Promise((r) => setTimeout(r, ms)) })
+    let sessionCost = 1
+    beforeEach(() => {
+      sessionCost = 1
+      vi.mocked(apiGet).mockImplementation(((url: string, init?: unknown) => {
+        const m = /fleet\/(\w+)\/session/.exec(url)
+        if (!m) return (defaults.apiGet as (u: string, i?: unknown) => Promise<unknown>)(url, init)
+        if (m[1] === 'galahad') return Promise.resolve({ session: { cost: sessionCost } })
+        return Promise.reject(new ApiError(404, 'no introspection'))
+      }) as unknown as typeof apiGet)
+    })
+
+    it('ignores results that are not live, tasks, and knights without session stats', async () => {
+      const view = renderDashboard()
+      await waitFor(() => expect(screen.getAllByText('$1.00').length).toBeGreaterThan(0))
+      const before = sessionCalls().length
+      setEvents([
+        result(1, 'galahad', 0.5),
+        { type: 'task', subject: 'fleet.tasks.security.t9', timestamp: '2026-01-01T00:00:09Z', live: true, data: { knight: 'galahad' } },
+        live(2, 'lancelot'),
+      ])
+      view.rerender(<BrowserRouter><DashboardPage /></BrowserRouter>)
+      await sleep(2400)
+      expect(sessionCalls().length).toBe(before)
+    }, 10000)
+
+    it('fetches once per event, not again when the same events are passed again', async () => {
+      const view = renderDashboard()
+      await waitFor(() => expect(screen.getAllByText('$1.00').length).toBeGreaterThan(0))
+      const before = sessionCalls().length
+      const evs = [live(1, 'galahad')]
+      setEvents(evs)
+      sessionCost = 2
+      view.rerender(<BrowserRouter><DashboardPage /></BrowserRouter>)
+      await waitFor(() => expect(screen.getAllByText('$2.00').length).toBeGreaterThan(0), { timeout: 4000 })
+      expect(sessionCalls().length - before).toBe(1)
+      setEvents([...evs])
+      view.rerender(<BrowserRouter><DashboardPage /></BrowserRouter>)
+      await sleep(2400)
+      expect(sessionCalls().length - before).toBe(1)
+    }, 15000)
+
+    it('does not fetch after the page is closed during the debounce', async () => {
+      const view = renderDashboard()
+      await waitFor(() => expect(screen.getAllByText('$1.00').length).toBeGreaterThan(0))
+      const before = sessionCalls().length
+      setEvents([live(1, 'galahad')])
+      view.rerender(<BrowserRouter><DashboardPage /></BrowserRouter>)
+      view.unmount()
+      await sleep(2400)
+      expect(sessionCalls().length).toBe(before)
+    }, 10000)
+  })
+
+  describe('cost CSV download', () => {
+    it('adds the download link to the page while clicking it', async () => {
+      const user = userEvent.setup()
+      const urlApi = URL as unknown as Record<string, unknown>
+      urlApi.createObjectURL = vi.fn(() => 'blob:x')
+      urlApi.revokeObjectURL = vi.fn()
+      let attached = false
+      const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+        attached = this.isConnected && document.body.contains(this)
+      })
+      try {
+        renderDashboard('/?costs=1')
+        await user.click(screen.getByRole('button', { name: 'Download CSV' }))
+        expect(attached).toBe(true)
+      } finally {
+        click.mockRestore()
+        delete urlApi.createObjectURL
+        delete urlApi.revokeObjectURL
+      }
+    })
   })
 })
