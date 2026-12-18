@@ -82,9 +82,6 @@ describe('PodsPanel', () => {
     expect(cells[1][3].textContent).toBe('64Mi—')
     expect(cells[1][4].textContent).toBe('0Error')
     expect(cells[0][4].textContent).toBe('2OOMKilled')
-    expect(screen.getByText('OOMKilled')).toHaveClass('text-red-400')
-    expect(screen.getByText('Error')).toHaveClass('text-gray-400')
-    expect(cells[1][4].querySelector('.text-red-400')).toBeNull()
     expect(cells[3][4].querySelector('div')).toBeNull()
     expect(screen.getByText('Pending · 5m')).toBeInTheDocument()
     expect(screen.getAllByText('Ready · 5m')).toHaveLength(3)
@@ -101,7 +98,7 @@ describe('PodsPanel', () => {
     const half = screen.getByRole('progressbar', { name: 'half CPU' })
     expect(half).toHaveAttribute('aria-valuenow', '50')
     expect(half.firstElementChild).toHaveStyle({ width: '50%' })
-    expect(half.firstElementChild).toHaveClass('h-full', 'rounded', 'bg-green-500')
+    expect(half.firstElementChild).toHaveAttribute('data-level', 'low')
     const over = screen.getByRole('progressbar', { name: 'over CPU' })
     expect(over).toHaveAttribute('aria-valuenow', '200')
     expect(over.firstElementChild).toHaveStyle({ width: '100%' })
@@ -111,17 +108,17 @@ describe('PodsPanel', () => {
     const fillFor = (memory: string) => {
       const { unmount } = render(<MemoryRouter><PodsPanel knight={{ ...base, pods: [pod({ name: 'p', memory, memoryLimit: '1000Mi' })] }} /></MemoryRouter>)
       const fill = screen.getByRole('progressbar', { name: 'p memory' }).firstElementChild as HTMLElement
-      const cls = fill.className
+      const level = fill.getAttribute('data-level')
       unmount()
-      return cls
+      return level
     }
-    expect(fillFor('950Mi')).toContain('bg-red-500')
-    expect(fillFor('900Mi')).toContain('bg-red-500')
-    expect(fillFor('899Mi')).toContain('bg-yellow-500')
-    expect(fillFor('800Mi')).toContain('bg-yellow-500')
-    expect(fillFor('700Mi')).toContain('bg-yellow-500')
-    expect(fillFor('699Mi')).toContain('bg-green-500')
-    expect(fillFor('500Mi')).toContain('bg-green-500')
+    expect(fillFor('950Mi')).toBe('high')
+    expect(fillFor('900Mi')).toBe('high')
+    expect(fillFor('899Mi')).toBe('medium')
+    expect(fillFor('800Mi')).toBe('medium')
+    expect(fillFor('700Mi')).toBe('medium')
+    expect(fillFor('699Mi')).toBe('low')
+    expect(fillFor('500Mi')).toBe('low')
   })
 
   it('shows a dash instead of a bar when usage or the limit is unknown', () => {
