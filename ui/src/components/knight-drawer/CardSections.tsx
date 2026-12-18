@@ -145,6 +145,7 @@ export function KnightIsolationSection({ isolation: iso }: { isolation: KnightIs
             {warning}
           </p>
         )}
+        {/* Stryker disable next-line OptionalChaining: missingService already implies egressRestricted is set */}
         {missingService && iso.egressRestricted?.message && (
           <p className="text-xs text-amber-300">{sanitizeText(iso.egressRestricted.message)}</p>
         )}
