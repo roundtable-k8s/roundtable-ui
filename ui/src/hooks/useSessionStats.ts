@@ -35,8 +35,8 @@ export function useSessionStats() {
   const generation = useRef(0)
   // Stryker disable next-line BlockStatement,BooleanLiteral,ArrayDeclaration: React 18 drops a state update on an unmounted component, so the alive flag only skips work and the rendered stats do not change; a constant dependency list runs the effect once either way
   useEffect(() => { alive.current = true; return () => { alive.current = false } }, [])
-  // Stryker disable next-line UpdateOperator: generation only has to differ between loads, and a decrement does that as well as an increment
   const load = useCallback(async (names: string[], opts: { replace?: boolean } = {}) => {
+    // Stryker disable next-line UpdateOperator: generation only has to differ between loads, and a decrement does that as well as an increment
     const gen = opts.replace ? ++generation.current : generation.current
     const got = await fetchSessionStats(names)
     if (!alive.current || gen !== generation.current) return got
