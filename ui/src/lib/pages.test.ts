@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { PAGES, SIDEBAR_GROUPS, findPage, pageTitle, paletteEntries, groupPages, type PageDef } from './pages'
+import { PAGES, SIDEBAR_GROUPS, findPage, isActivePath, pageActive, pageTitle, paletteEntries, groupPages, type PageDef } from './pages'
 
 describe('pages', () => {
   it('has 12 pages, ten of them in the four sidebar groups', () => {
@@ -51,6 +51,75 @@ describe('pages', () => {
     expect(pageTitle(home, null, '?costs=0')).toBe('Command Center')
     expect(paletteEntries(PAGES)).toContainEqual({ path: '/?costs=1', label: 'Cost details' })
     expect(PAGES.map(p => p.path)).not.toContain('/costs')
+  })
+})
+
+describe('pages: matching and titles', () => {
+  const page = (path: string) => PAGES.find(p => p.path === path)!
+
+  it('lists every tab of every page in the palette with its exact path and title', () => {
+    const entries = paletteEntries(PAGES)
+    for (const { path, label } of [
+      { path: '/fleet?tab=knights', label: 'Fleet: Knights' },
+      { path: '/fleet?tab=queues', label: 'Fleet: Queues' },
+      { path: '/live?tab=running', label: 'Live: Running' },
+      { path: '/live?tab=flow', label: 'Live: Message Flow' },
+      { path: '/history?tab=runs', label: 'History: Runs' },
+      { path: '/history?tab=overnight', label: 'History: Overnight' },
+      { path: '/schedules?tab=schedules', label: 'Schedules: Schedules' },
+      { path: '/schedules?tab=triggers', label: 'Schedules: All triggers' },
+      { path: '/missions?tab=missions', label: 'Missions: Missions' },
+      { path: '/missions?tab=tables', label: 'Missions: Round Tables' },
+    ]) {
+      expect(entries).toContainEqual({ path, label })
+    }
+  })
+  it('has no palette entry without a label or a tab id', () => {
+    for (const e of paletteEntries(PAGES)) {
+      expect(e.label).toMatch(/^\S/)
+      expect(e.label).not.toContain('undefined')
+      expect(e.path).not.toContain('undefined')
+      expect(e.path).not.toMatch(/tab=$/)
+    }
+  })
+  it('gives a page without tabs or views exactly one palette entry', () => {
+    expect(paletteEntries([page('/sessions')])).toEqual([{ path: '/sessions', label: 'Sessions' }])
+  })
+  it('a tab title is not an error on a page without tabs', () => {
+    expect(pageTitle(page('/chronicles'), 'anything')).toBe('Chronicles')
+  })
+  it('the root path matches only the exact root, not every path starting with //', () => {
+    expect(isActivePath('/', '/')).toBe(true)
+    expect(isActivePath('/chronicles', '/')).toBe(false)
+    expect(isActivePath('//chronicles', '/')).toBe(false)
+    expect(findPage(PAGES, '/')?.label).toBe('Command Center')
+    expect(pageActive(page('/'), '/chronicles')).toBe(false)
+  })
+  it('a page is active on its own path and its owned prefixes only', () => {
+    expect(pageActive(page('/schedules'), '/triggers/ns/name')).toBe(true)
+    expect(pageActive(page('/fleet'), '/triggers')).toBe(false)
+    expect(pageActive(page('/fleet'), '/fleetwood')).toBe(false)
+  })
+  it('the longest matching path wins even when a shorter one comes later', () => {
+    const pages: PageDef[] = [
+      { ...page('/missions'), path: '/missions/abc', label: 'Deep' },
+      { ...page('/missions'), path: '/missions', label: 'Shallow' },
+    ]
+    expect(findPage(pages, '/missions/abc/1')?.label).toBe('Deep')
+    expect(findPage(pages.slice().reverse(), '/missions/abc/1')?.label).toBe('Deep')
+  })
+  it('keeps the first page when two matching paths have the same length', () => {
+    const pages: PageDef[] = [
+      { ...page('/fleet'), path: '/a', label: 'First' },
+      { ...page('/fleet'), path: '/b', owns: ['/a'], label: 'Second' },
+    ]
+    expect(findPage(pages, '/a/x')?.label).toBe('First')
+  })
+  it('the view title is chosen only when its query parameter is present', () => {
+    const home = page('/')
+    expect(pageTitle(home, null, undefined)).toBe('Command Center')
+    expect(pageTitle(home, null, '')).toBe('Command Center')
+    expect(pageTitle(home, null, '?costs=1')).toBe('Cost details')
   })
 })
 

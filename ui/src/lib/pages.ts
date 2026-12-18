@@ -50,6 +50,7 @@ export function isActivePath(pathname: string, path: string): boolean {
 
 /** True when `pathname` is the page's own path or one of its `owns` prefixes. */
 export function pageActive(page: PageDef, pathname: string): boolean {
+  // Stryker disable next-line ArrayDeclaration: the fallback entry is a non-path string that matches no pathname a router produces (all start with '/'), so the result is the same
   return isActivePath(pathname, page.path) || (page.owns ?? []).some(p => isActivePath(pathname, p))
 }
 
@@ -58,6 +59,7 @@ export function findPage(pages: PageDef[], pathname: string): PageDef | undefine
   let best: PageDef | undefined
   let bestLen = -1
   for (const p of pages) {
+    // Stryker disable next-line ArrayDeclaration: the fallback entry is a non-path string that matches no pathname a router produces (all start with '/'), so the result is the same
     for (const path of [p.path, ...(p.owns ?? [])]) {
       if (isActivePath(pathname, path) && path.length > bestLen) { best = p; bestLen = path.length }
     }
@@ -67,6 +69,7 @@ export function findPage(pages: PageDef[], pathname: string): PageDef | undefine
 
 /** The page's name (or the label of the view `search` opens), extended with the tab's label ("History: Overnight") when `tab` names one of its tabs. */
 export function pageTitle(page: PageDef, tab?: string | null, search?: string): string {
+  // Stryker disable next-line ConditionalExpression: with no search string, an empty URLSearchParams matches no view, the same result as skipping it
   const q = search === undefined ? null : new URLSearchParams(search)
   const view = q ? page.views?.find(v => q.get(v.param) === v.value) : undefined
   if (view) return view.label
