@@ -5,7 +5,10 @@ import {
   cardKey,
   cardLoad,
   cardSkillTags,
+  isSkillFilterActive,
   matchesSkillFilter,
+  parseCard,
+  parseCardEntry,
   parseCardPush,
   parseCardsResponse,
 } from './cards'
@@ -128,5 +131,118 @@ describe('skill filter', () => {
 
   it('never matches a knight without a card when active', () => {
     expect(matchesSkillFilter(undefined, { text: 'cve' })).toBe(false)
+  })
+
+  it('treats a blank tag as no filter', () => {
+    expect(isSkillFilterActive({ tag: '  ' })).toBe(false)
+    expect(matchesSkillFilter(undefined, { tag: '  ' })).toBe(true)
+    expect(matchesSkillFilter(patsyCard, { tag: '  ' })).toBe(true)
+  })
+
+  it('matches text only against the fields a skill has', () => {
+    const bare = { ...galahadCard, card: { ...galahadCard.card, skills: [{ name: 'vault' }] } }
+    expect(matchesSkillFilter(bare, { text: 'vault' })).toBe(true)
+    expect(matchesSkillFilter(bare, { text: 'zzz' })).toBe(false)
+    expect(matchesSkillFilter(bare, { text: 'stryker' })).toBe(false)
+  })
+})
+
+describe('lenient field parsing', () => {
+  it('treats empty strings and non-finite numbers as absent', () => {
+    const c = parseCard({
+      name: '',
+      description: '',
+      version: '',
+      roundtable: { table: '', knight: '', tools: ['', 'nmap'], tags: [''], readyReplicas: Number.NaN },
+    })!
+    expect(c.name).toBeUndefined()
+    expect(c.description).toBeUndefined()
+    expect(c.version).toBeUndefined()
+    expect(c.roundtable.table).toBeUndefined()
+    expect(c.roundtable.knight).toBeUndefined()
+    expect(c.roundtable.tools).toEqual(['nmap'])
+    expect(c.roundtable.tags).toEqual([])
+    expect(c.roundtable.readyReplicas).toBeUndefined()
+  })
+
+  it('keeps readyReplicas only when it is a finite number', () => {
+    expect(parseCard({ roundtable: { readyReplicas: 2 } })!.roundtable.readyReplicas).toBe(2)
+    expect(parseCard({ roundtable: { readyReplicas: '2' } })!.roundtable.readyReplicas).toBeUndefined()
+    expect(parseCard({ roundtable: { readyReplicas: Number.POSITIVE_INFINITY } })!.roundtable.readyReplicas).toBeUndefined()
+  })
+
+  it('leaves version undefined when the card has none', () => {
+    expect(parseCard({ name: 'x' })!.version).toBeUndefined()
+    expect(parseCard({ name: 'x', version: 1.5 })!.version).toBe('1.5')
+  })
+
+  it('reads suspended only when it is exactly true', () => {
+    expect(parseCard({ roundtable: { suspended: true } })!.roundtable.suspended).toBe(true)
+    expect(parseCard({ roundtable: { suspended: false } })!.roundtable.suspended).toBe(false)
+    expect(parseCard({ roundtable: { suspended: 'true' } })!.roundtable.suspended).toBe(false)
+    expect(parseCard({})!.roundtable.suspended).toBe(false)
+  })
+
+  it('defaults skills to an empty list and drops unusable skills', () => {
+    expect(parseCard({ name: 'x' })!.skills).toEqual([])
+    expect(parseCard({ skills: 'x' })!.skills).toEqual([])
+    expect(parseCard({ skills: [null, 'cve', 5, { name: 'ok' }] })!.skills).toEqual([{ name: 'ok' }])
+  })
+
+  it('rejects a null or unnamed entry', () => {
+    expect(parseCardEntry(null)).toBeNull()
+    expect(parseCardEntry({ table: 't', card: { skills: [] } })).toBeNull()
+    expect(parseCardsResponse({ cards: [null] }).size).toBe(0)
+  })
+
+  it('takes table and knight from the entry, then the card, then the card name', () => {
+    expect(parseCardEntry({ card: { roundtable: { table: 'rt-table', knight: 'rt-knight' }, skills: [] } })).toMatchObject({
+      table: 'rt-table',
+      knight: 'rt-knight',
+    })
+    expect(parseCardEntry({ card: { name: 'kay', skills: [] } })).toMatchObject({ table: '', knight: 'kay' })
+    expect(parseCardEntry({ knight: 'raw', card: { roundtable: { knight: 'rt' }, skills: [] } })!.knight).toBe('raw')
+  })
+
+  it('defaults stats to null and live to true only when true', () => {
+    const e = parseCardEntry({ knight: 'k', card: { name: 'k', skills: [] } })!
+    expect(e.stats).toBeNull()
+    expect(e.live).toBe(false)
+    expect(parseCardEntry({ knight: 'k', live: 'yes', card: { name: 'k', skills: [] } })!.live).toBe(false)
+  })
+
+  it('deletes with an empty table when the push has none', () => {
+    expect(parseCardPush({ deleted: true, knight: 'k' })).toEqual({ op: 'delete', table: '', knight: 'k' })
+    expect(parseCardPush({ deleted: true, table: 5, knight: 'k' })).toEqual({ op: 'delete', table: '', knight: 'k' })
+  })
+
+  it('ignores skills without tags when collecting tags', () => {
+    const bare = { ...galahadCard, card: { ...galahadCard.card, skills: [{ name: 'x' }] } }
+    expect(cardSkillTags([bare])).toEqual([])
+  })
+})
+
+describe('cardLoad edge cases', () => {
+  it('reads counters from flat stats data', () => {
+    expect(cardLoad({ ...galahadCard, stats: { data: { activeTasks: 2, maxConcurrentTasks: 4 } } })).toEqual({ active: 2, max: 4 })
+  })
+
+  it('ignores endpoints without data', () => {
+    const stats = { endpoints: ['x', null, { name: 'card' }, { data: { activeTasks: 1, maxConcurrentTasks: 2 } }] }
+    expect(cardLoad({ ...galahadCard, stats })).toEqual({ active: 1, max: 2 })
+  })
+
+  it('skips per-pod stats without counters', () => {
+    expect(cardLoad({ ...galahadCard, stats: [{ activeTasks: 1 }, { endpoints: [] }] })).toEqual({ active: 1 })
+  })
+
+  it('sums max only where it is reported', () => {
+    expect(cardLoad({ ...galahadCard, stats: [{ activeTasks: 1 }, { activeTasks: 1, maxConcurrentTasks: 2 }] })).toEqual({ active: 2, max: 2 })
+    expect(cardLoad({ ...galahadCard, stats: [{ activeTasks: 1, maxConcurrentTasks: 2 }, { activeTasks: 1 }] })).toEqual({ active: 2, max: 2 })
+    expect(cardLoad({ ...galahadCard, stats: [{ activeTasks: 1, maxConcurrentTasks: 2 }, { activeTasks: 1, maxConcurrentTasks: 3 }] })).toEqual({
+      active: 2,
+      max: 5,
+    })
+    expect(cardLoad({ ...galahadCard, stats: [{ activeTasks: 1 }, { activeTasks: 1 }] }, 4)).toEqual({ active: 2, max: 4 })
   })
 })
