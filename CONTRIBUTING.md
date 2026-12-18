@@ -284,7 +284,7 @@ threshold is set yet, so it only reports. A mutated page takes about one to five
 **Where it runs.** Not in CI: mutating every file takes hours of CPU, and a check that slow
 would hold up every pull request. Run `test:mutation:changed` yourself for the files you
 touched. The full run is for regression and ad hoc checks and runs outside this repository
-(for the maintainers: weekly, as a job on their cluster, which checks out `main`). After it:
+(for the maintainers: nightly, as a job on their cluster, which checks out `main`). After it:
 
 ```bash
 npm run test:mutation:report -- --out <dir> --history <dir>/history.jsonl
@@ -309,9 +309,10 @@ Say so in the source, or the next full run reports it again: put
 `// Stryker disable next-line <Mutator>: <reason>` above the line (the mutator name is in the
 report). A disabled mutant is not counted.
 
-**Target.** A file is done at a mutation score of 90%. The full run files an issue only for a
-file below that. The author runs Stryker and lists the score and the survivors that are left in
-the pull request; the reviewer reads the tests against that list and does not run it again.
+**Target.** A file is done at a mutation score of 90%. A nightly run on the cluster measures
+every file and files an issue for each one below that, listing what is left. Work on such an
+issue does not run Stryker: write the tests from the list, check a row by making its change by
+hand and running the file's tests, and let the next nightly run measure the result.
 
 ## What to Work On
 
