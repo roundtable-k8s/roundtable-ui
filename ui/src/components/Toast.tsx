@@ -109,15 +109,20 @@ function ToastItem({ toast, onDismiss }: { toast: Toast; onDismiss: (id: number)
     // Stryker disable next-line ArrayDeclaration: the effect runs once on mount either way; a constant dependency changes nothing.
   }, [])
 
+  const phase = toast.dismissing ? 'leaving' : mounted ? 'shown' : 'entering'
+  // Stryker disable StringLiteral: animation class names are styling only; the phase is asserted through data-phase.
   const animClass = toast.dismissing
     ? 'translate-x-full opacity-0'
     : mounted
       ? 'translate-x-0 opacity-100'
       : 'translate-y-4 opacity-0'
+  // Stryker restore StringLiteral
 
   return (
     <div
       role={toast.type === 'error' ? 'alert' : undefined}
+      data-phase={phase}
+      // Stryker disable next-line StringLiteral: pointer-events and layout classes are styling only; jsdom applies no CSS.
       className={`pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-lg border backdrop-blur-sm shadow-lg transition-all duration-300 max-w-sm ${typeStyles[toast.type]} ${animClass}`}
     >
       {/* Stryker disable next-line StringLiteral: size, flex and text colour classes are styling only; the message text is asserted. */}

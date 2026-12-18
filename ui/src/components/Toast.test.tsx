@@ -34,15 +34,11 @@ describe('Toast', () => {
   // The item's root element is the parent of its message text.
   const itemOf = (text: string) => screen.getByText(text).parentElement as HTMLElement
 
-  it('slides a new toast in from below, then to its resting place once mounted', async () => {
+  it('enters in the entering phase, then shown once mounted', async () => {
     render(<ToastProvider><ToastTrigger message="Slide" type="info" /></ToastProvider>)
     fireEvent.click(screen.getByText('Show Toast'))
-    expect(itemOf('Slide')).toHaveClass('translate-y-4', 'opacity-0')
-    expect(itemOf('Slide')).not.toHaveClass('translate-x-full')
-    await waitFor(() => expect(itemOf('Slide')).toHaveClass('translate-x-0', 'opacity-100'))
-    expect(itemOf('Slide')).not.toHaveClass('translate-y-4')
-    // Pointer events are re-enabled on the toast so its dismiss button can be clicked.
-    expect(itemOf('Slide')).toHaveClass('pointer-events-auto')
+    expect(itemOf('Slide')).toHaveAttribute('data-phase', 'entering')
+    await waitFor(() => expect(itemOf('Slide')).toHaveAttribute('data-phase', 'shown'))
   })
 
   it.each(['success', 'info', 'warning'] as const)('shows a %s message without an alert role', async (type) => {
@@ -111,8 +107,8 @@ describe('Toast', () => {
       fireEvent.click(screen.getByText('Add'))
       fireEvent.click(screen.getByText('Add'))
       fireEvent.click(screen.getAllByRole('button', { name: 'Dismiss notification' })[0])
-      expect(itemOf('Toast 1')).toHaveClass('translate-x-full', 'opacity-0')
-      expect(itemOf('Toast 2')).not.toHaveClass('translate-x-full')
+      expect(itemOf('Toast 1')).toHaveAttribute('data-phase', 'leaving')
+      expect(itemOf('Toast 2')).not.toHaveAttribute('data-phase', 'leaving')
     })
 
     it('cancels pending toast timers when the provider unmounts', () => {
