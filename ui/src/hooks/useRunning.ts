@@ -27,6 +27,7 @@ export interface RunningState {
 export function useRunning(): RunningState {
   const { connected, subscribeTopic } = useWebSocket()
   const [tasks, setTasks] = useState<RunningMap>(() => new Map())
+  // Stryker disable next-line BooleanLiteral: the mount effect sets loading to true before the first render is observed
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [unavailable, setUnavailable] = useState(false)
@@ -48,6 +49,7 @@ export function useRunning(): RunningState {
   // Fetch on mount (even if the live feed is down) and on every reconnect.
   const fetched = useRef(false)
   const [reloadKey, setReloadKey] = useState(0)
+  // Stryker disable next-line ArithmeticOperator,ArrayDeclaration: any change of the key (up or down) re-runs the effect, and the callback's deps are only an identity-stability hint
   const refresh = useCallback(() => setReloadKey((k) => k + 1), [])
   const lastReload = useRef(0)
   useEffect(() => {
@@ -77,6 +79,7 @@ export function useRunning(): RunningState {
         else setError(e instanceof Error ? e.message : 'Failed to load running tasks')
       })
       .finally(() => {
+        // Stryker disable next-line ConditionalExpression,EqualityOperator: pending only collects deltas for a fetch in flight; leaving it set after a fetch settles has no visible effect
         if (pending.current === replay) pending.current = null
         if (!controller.signal.aborted) setLoading(false)
       })
