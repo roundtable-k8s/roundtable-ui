@@ -28,4 +28,35 @@ describe('PerformanceSection', () => {
     expect(screen.queryByText('Success Rate')).toBeNull()
     expect(screen.getByText('Completed')).toBeInTheDocument()
   })
+  it('shows the total cost as a dollar amount when one is recorded', () => {
+    render(<PerformanceSection knightDetail={{ ...baseKnight, totalCost: '1.25' }} />)
+    expect(screen.getByText('Total Cost').closest('div.rounded-xl')).toHaveTextContent('$1.25')
+  })
+  it('has no Total Cost tile when the cost is empty', () => {
+    render(<PerformanceSection knightDetail={{ ...baseKnight, totalCost: '' }} />)
+    expect(screen.queryByText('Total Cost')).toBeNull()
+  })
+  it('has no Completed tile when the completed count is missing', () => {
+    render(<PerformanceSection knightDetail={{ ...baseKnight, tasksCompleted: undefined, tasksFailed: 1 }} />)
+    expect(screen.queryByText('Completed')).toBeNull()
+    expect(screen.getByText('Failed')).toBeInTheDocument()
+  })
+  it('has no Failed tile when the failed count is missing, and shows a zero failed count', () => {
+    const { unmount } = render(<PerformanceSection knightDetail={{ ...baseKnight, tasksCompleted: 2, tasksFailed: undefined }} />)
+    expect(screen.queryByText('Failed')).toBeNull()
+    unmount()
+    render(<PerformanceSection knightDetail={{ ...baseKnight, tasksCompleted: 2, tasksFailed: 0 }} />)
+    expect(screen.getByText('Failed').closest('div.rounded-xl')).toHaveTextContent('0')
+  })
+  it('has no Success Rate tile unless both counts are present', () => {
+    const { unmount } = render(<PerformanceSection knightDetail={{ ...baseKnight, tasksCompleted: undefined, tasksFailed: 3 }} />)
+    expect(screen.queryByText('Success Rate')).toBeNull()
+    unmount()
+    render(<PerformanceSection knightDetail={{ ...baseKnight, tasksCompleted: 2, tasksFailed: undefined }} />)
+    expect(screen.queryByText('Success Rate')).toBeNull()
+  })
+  it('computes the success rate from completed over finished, not a difference or a sum', () => {
+    render(<PerformanceSection knightDetail={{ ...baseKnight, tasksCompleted: 3, tasksFailed: 1 }} />)
+    expect(screen.getByText('Success Rate').closest('div.rounded-xl')).toHaveTextContent('75%')
+  })
 })
