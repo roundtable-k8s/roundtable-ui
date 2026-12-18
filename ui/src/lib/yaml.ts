@@ -26,6 +26,7 @@ function isSpace(c: number | undefined): boolean {
 }
 
 function isBlank(c: number | undefined): boolean {
+  // Stryker disable next-line ConditionalExpression: a tab is not printable, so a scalar holding one is double-quoted whether or not it counts as a blank
   return c === 0x20 || c === 0x09
 }
 
@@ -77,6 +78,7 @@ function isTimestamp(s: string): boolean {
 function resolvesToNonString(s: string): boolean {
   if (NON_STRING_PLAIN.has(s)) return true
   const hint = s.charAt(0)
+  // Stryker disable next-line ConditionalExpression,LogicalOperator,StringLiteral: only a shortcut; the empty string is in NON_STRING_PLAIN and the regexes below reject everything the hint test does
   if (hint === '' || !'+-.0123456789'.includes(hint)) return false
   const plain = s.replace(/_/g, '')
   if (GO_INT.test(plain) || YAML_FLOAT.test(plain)) return true
