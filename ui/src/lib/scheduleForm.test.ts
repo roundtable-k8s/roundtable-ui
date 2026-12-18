@@ -144,6 +144,7 @@ describe('gateway field errors', () => {
     expect(fieldMessage('named: x', 'name')).toBe('named: x')
     expect(fieldMessage('other: y', 'name')).toBe('other: y')
     expect(fieldMessage('some message')).toBe('some message')
+    expect(fieldMessage(': x', '')).toBe(': x')
   })
 })
 
