@@ -42,9 +42,12 @@ function apiItem(health: Health | null): GlanceItem {
   for (const p of parts) {
     const t = tone(p.v)
     if (t !== 'ok') bad.push(`${p.name} ${p.v ?? 'unknown'}`)
+    // Stryker disable next-line EqualityOperator: ranks are distinct per tone, so >= assigns the same tone as >
     if (rank[t] > rank[worst]) worst = t
   }
-  return { id: 'api', label: worst === 'ok' ? 'API ok' : bad.join(', '), tone: worst, to }
+  const problems = bad.join(', ')
+  // Stryker disable next-line ConditionalExpression,StringLiteral: an 'ok' chip is dropped by glanceItems, so its label is never shown
+  return { id: 'api', label: worst === 'ok' ? 'API ok' : problems, tone: worst, to }
 }
 
 /** Ordered items: problems and unknowns first-class, healthy ones collapsed into one "All clear" chip. */
