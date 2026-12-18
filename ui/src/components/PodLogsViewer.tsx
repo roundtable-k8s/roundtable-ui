@@ -31,6 +31,7 @@ const parseSignature = (sig: string): PodEntry[] =>
   sig
     ? sig.split(';').map((s) => {
         const [name, cs] = s.split('|')
+        // Stryker disable next-line ArrayDeclaration: a pod without containers is skipped for any named container either way
         return { name, containers: cs ? cs.split('+') : [] }
       })
     : []
@@ -47,6 +48,7 @@ export function PodLogsViewer({ knightName }: Props) {
   const refreshPods = podsRes.refresh
   const [selected, setSelected] = useState<string>('')
   const [container, setContainer] = useState<string>('')
+  // Stryker disable next-line BooleanLiteral: the mount effect below resets it to false, so the initial value is never seen
   const [previous, setPrevious] = useState(false)
   const [logs, setLogs] = useState<LogsState | null>(null)
   const [logsError, setLogsError] = useState<string | null>(null)
@@ -82,6 +84,7 @@ export function PodLogsViewer({ knightName }: Props) {
 
   const fetchLogs = useCallback(async () => {
     if (!selected) return
+    // Stryker disable next-line UpdateOperator: ids only need to be unique per request; counting down is equivalent
     const id = ++reqId.current
     setLoading(true)
     setLogsError(null)
@@ -105,10 +108,12 @@ export function PodLogsViewer({ knightName }: Props) {
       } else {
         const text = await apiGetText(podLogsUrl(knightName, { pod: selected, container, previous }))
         if (id !== reqId.current) return
+        // Stryker disable next-line StringLiteral: the kind tag of a single-pod result is only compared against 'all'
         setLogs({ kind: 'single', pod: selected, container, text })
       }
     } catch (e) {
       if (id !== reqId.current) return
+      // Stryker disable next-line CallExpression: the error view hides logs, and the next successful fetch replaces them
       setLogs(null)
       setLogsError(errMsg(e))
     } finally {
@@ -179,6 +184,7 @@ export function PodLogsViewer({ knightName }: Props) {
           onClick={() => {
             // One logs request: the tick triggers it; a changed pod set refetches via podSig.
             refreshPods()
+            // Stryker disable next-line ArithmeticOperator: any change of the tick re-runs the fetch effect
             setRefreshTick((t) => t + 1)
           }}
         >
@@ -198,11 +204,13 @@ export function PodLogsViewer({ knightName }: Props) {
       ) : logs?.kind === 'all' ? (
         <pre data-testid="pod-logs" className="text-xs text-gray-300 font-mono overflow-x-auto max-h-[300px] overflow-y-auto whitespace-pre-wrap break-words">
           {logs.skipped.map((p) => (
+            // Stryker disable next-line StringLiteral: React key only
             <span key={`skip-${p}`} className="block text-gray-400">
               <span className={podColor(podIndex.get(p) ?? 0)}>[{shortPodName(p, knightName)}]</span> skipped: no container &quot;{logs.container}&quot;
             </span>
           ))}
           {logs.errors.map((e) => (
+            // Stryker disable next-line StringLiteral: React key only
             <span key={`err-${e.pod}`} className="block text-red-400">
               <span className={podColor(podIndex.get(e.pod) ?? 0)}>[{shortPodName(e.pod, knightName)}]</span> Error: {sanitizeText(e.message)}
             </span>

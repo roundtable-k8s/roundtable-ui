@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent, waitFor, within, act } from '@testing-library/react'
 import { PodLogsViewer, ALL_PODS } from './PodLogsViewer'
 import type { KnightPodsResponse } from '../lib/podLogs'
+import { podColor } from '../lib/podLogs'
 import { resetPolledStore } from '../lib/polledStore'
 
 const apiGet = vi.fn()
@@ -208,5 +209,337 @@ describe('PodLogsViewer', () => {
     render(<PodLogsViewer knightName="galahad" />)
     await waitFor(() => expect(screen.getByTestId('pod-logs')).toHaveTextContent('galahad-abc-1'))
     expect(screen.queryByRole('option', { name: 'All pods (merged)' })).toBeNull()
+  })
+
+  const oneContainer = [{ name: 'knight', ready: true, restartCount: 0, hasPrevious: false }]
+  const logsText = () => screen.getByTestId('pod-logs')
+
+  it('requests nothing before the pod list arrives and shows no spinner then', async () => {
+    let release!: (v: KnightPodsResponse) => void
+    apiGet.mockImplementation(() => new Promise<KnightPodsResponse>((r) => { release = r }))
+    render(<PodLogsViewer knightName="galahad" />)
+    expect(apiGetText).not.toHaveBeenCalled()
+    expect(screen.queryByText('Loading logs...')).toBeNull()
+    expect(logsText()).toHaveTextContent('No logs available')
+    await act(async () => { release(podsResp) })
+    await waitFor(() => expect(logsText()).toHaveTextContent('line from galahad-abc-2'))
+    for (const [u] of apiGetText.mock.calls) expect(u).toBe('/api/fleet/galahad/logs?pod=galahad-abc-2')
+  })
+
+  it('shows a spinner while logs load and hides it afterwards', async () => {
+    let release!: (t: string) => void
+    apiGetText.mockImplementation(() => new Promise<string>((r) => { release = r }))
+    render(<PodLogsViewer knightName="galahad" />)
+    expect(await screen.findByText('Loading logs...')).toBeInTheDocument()
+    await act(async () => { release('hello\n') })
+    expect(screen.queryByText('Loading logs...')).toBeNull()
+    expect(logsText()).toHaveTextContent('hello')
+  })
+
+  it('stops the spinner after a failed fetch and clears the error on the next success', async () => {
+    apiGetText.mockRejectedValueOnce(new Error('boom'))
+    render(<PodLogsViewer knightName="galahad" />)
+    await waitFor(() => expect(logsText()).toHaveTextContent('Error: boom'))
+    expect(screen.queryByText('Loading logs...')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh' }))
+    await waitFor(() => expect(logsText()).toHaveTextContent('line from galahad-abc-2'))
+    expect(logsText()).not.toHaveTextContent('Error')
+  })
+
+  it('drops the logs shown before when the next fetch fails', async () => {
+    render(<PodLogsViewer knightName="galahad" />)
+    await waitFor(() => expect(logsText()).toHaveTextContent('line from galahad-abc-2'))
+    apiGetText.mockRejectedValue(new Error('gone'))
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh' }))
+    await waitFor(() => expect(logsText()).toHaveTextContent('Error: gone'))
+    // The error is cleared by the next fetch; the old logs must not come back.
+    let release!: (t: string) => void
+    apiGetText.mockImplementation(() => new Promise<string>((r) => { release = r }))
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh' }))
+    await act(async () => { release('') })
+    expect(logsText()).toHaveTextContent('No logs available')
+    expect(logsText()).not.toHaveTextContent('line from')
+  })
+
+  it('refreshes logs on every click of Refresh', async () => {
+    render(<PodLogsViewer knightName="galahad" />)
+    await waitFor(() => expect(logsText()).toHaveTextContent('galahad-abc-2'))
+    apiGetText.mockClear()
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh' }))
+    await waitFor(() => expect(apiGetText).toHaveBeenCalledTimes(1))
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh' }))
+    await waitFor(() => expect(apiGetText).toHaveBeenCalledTimes(2))
+  })
+
+  it('ignores the error of a superseded request', async () => {
+    render(<PodLogsViewer knightName="galahad" />)
+    await waitFor(() => expect(logsText()).toHaveTextContent('line from galahad-abc-2'))
+    let failSlow!: (e: Error) => void
+    apiGetText.mockImplementationOnce(() => new Promise<string>((_, rej) => { failSlow = rej }))
+    fireEvent.change(screen.getByLabelText('Pod'), { target: { value: 'galahad-abc-1' } })
+    await waitFor(() => expect(failSlow).toBeDefined())
+    fireEvent.change(screen.getByLabelText('Pod'), { target: { value: 'galahad-abc-3' } })
+    await waitFor(() => expect(logsText()).toHaveTextContent('line from galahad-abc-3'))
+    await act(async () => { failSlow(new Error('stale failure')) })
+    expect(logsText()).toHaveTextContent('line from galahad-abc-3')
+    expect(logsText()).not.toHaveTextContent('stale failure')
+  })
+
+  it('keeps the spinner while a newer request is pending after an older one fails', async () => {
+    render(<PodLogsViewer knightName="galahad" />)
+    await waitFor(() => expect(logsText()).toHaveTextContent('line from galahad-abc-2'))
+    let failSlow!: (e: Error) => void
+    apiGetText.mockImplementationOnce(() => new Promise<string>((_, rej) => { failSlow = rej }))
+    fireEvent.change(screen.getByLabelText('Pod'), { target: { value: 'galahad-abc-1' } })
+    await waitFor(() => expect(failSlow).toBeDefined())
+    apiGetText.mockImplementationOnce(() => new Promise<string>(() => {}))
+    fireEvent.change(screen.getByLabelText('Pod'), { target: { value: 'galahad-abc-3' } })
+    await screen.findByText('Loading logs...')
+    await act(async () => { failSlow(new Error('stale failure')) })
+    expect(screen.getByText('Loading logs...')).toBeInTheDocument()
+  })
+
+  it('drops the merged answer of a superseded request', async () => {
+    render(<PodLogsViewer knightName="galahad" />)
+    await waitFor(() => expect(apiGetText).toHaveBeenCalled())
+    const releases: ((v: string) => void)[] = []
+    apiGetText.mockImplementation(() => new Promise<string>((r) => { releases.push(r) }))
+    fireEvent.change(screen.getByLabelText('Pod'), { target: { value: ALL_PODS } })
+    await waitFor(() => expect(releases.length).toBe(3))
+    apiGetText.mockImplementation(async (url: string) => logsFor(url))
+    fireEvent.change(screen.getByLabelText('Pod'), { target: { value: 'galahad-abc-1' } })
+    await waitFor(() => expect(logsText()).toHaveTextContent('line from galahad-abc-1'))
+    await act(async () => { releases.forEach((r) => r('2026-11-24T10:00:01Z stale merged\n')) })
+    expect(logsText()).toHaveTextContent('line from galahad-abc-1')
+    expect(logsText()).not.toHaveTextContent('stale merged')
+  })
+
+  it('labels not-ready pods with their phase, or "not ready" when there is none', async () => {
+    apiGet.mockResolvedValue({
+      pods: [pod('galahad-abc-1', { ready: false, phase: 'Pending' }), pod('galahad-abc-2', { ready: false, phase: '' }), pod('galahad-abc-3')],
+      default: 'galahad-abc-1',
+    })
+    render(<PodLogsViewer knightName="galahad" />)
+    await waitFor(() => expect(apiGetText).toHaveBeenCalled())
+    const labels = within(screen.getByLabelText('Pod') as HTMLSelectElement).getAllByRole('option').map((o) => o.textContent)
+    expect(labels).toEqual(['abc-1 (pending)', 'abc-2 (not ready)', 'abc-3', 'All pods (merged)'])
+  })
+
+  it('offers the container picker only when there is more than one container', async () => {
+    apiGet.mockResolvedValue({ pods: [pod('galahad-abc-1', { containers: oneContainer })], default: 'galahad-abc-1' })
+    render(<PodLogsViewer knightName="galahad" />)
+    await waitFor(() => expect(logsText()).toHaveTextContent('galahad-abc-1'))
+    expect(screen.queryByLabelText('Container')).toBeNull()
+  })
+
+  it('labels the tail length per pod only in the merged view', async () => {
+    render(<PodLogsViewer knightName="galahad" />)
+    await waitFor(() => expect(logsText()).toHaveTextContent('galahad-abc-2'))
+    expect(screen.getByText('Last 100 lines')).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('Pod'), { target: { value: ALL_PODS } })
+    expect(await screen.findByText('Last 100 lines per pod')).toBeInTheDocument()
+  })
+
+  it('shows no containers picker options from another pod after switching pods', async () => {
+    apiGet.mockResolvedValue({
+      pods: [
+        pod('galahad-abc-1'),
+        pod('galahad-abc-2', { containers: [{ name: 'knight', ready: true, restartCount: 0, hasPrevious: false }, { name: 'other', ready: true, restartCount: 0, hasPrevious: false }] }),
+      ],
+      default: 'galahad-abc-1',
+    })
+    render(<PodLogsViewer knightName="galahad" />)
+    await waitFor(() => expect(apiGetText).toHaveBeenCalled())
+    // A single pod offers only its own containers, not the union over all pods.
+    expect(within(screen.getByLabelText('Container')).queryByRole('option', { name: 'other' })).toBeNull()
+    fireEvent.change(screen.getByLabelText('Container'), { target: { value: 'nats-sidecar' } })
+    await waitFor(() => expect(lastUrl()).toContain('container=nats-sidecar'))
+    fireEvent.change(screen.getByLabelText('Pod'), { target: { value: 'galahad-abc-2' } })
+    await waitFor(() => expect(lastUrl()).toBe('/api/fleet/galahad/logs?pod=galahad-abc-2'))
+    expect((screen.getByLabelText('Container') as HTMLSelectElement).value).toBe('')
+    // A container the pod does have survives a pod-list reload.
+    fireEvent.change(screen.getByLabelText('Container'), { target: { value: 'other' } })
+    await waitFor(() => expect(lastUrl()).toBe('/api/fleet/galahad/logs?pod=galahad-abc-2&container=other'))
+    expect((screen.getByLabelText('Container') as HTMLSelectElement).value).toBe('other')
+  })
+
+  describe('pod list reloads', () => {
+    const reload = async (next: KnightPodsResponse) => {
+      apiGet.mockResolvedValue(next)
+      fireEvent.click(screen.getByRole('button', { name: 'Refresh' }))
+      await waitFor(() => expect(apiGet).toHaveBeenCalledTimes(2))
+    }
+
+    it('keeps the selected pod when it is still listed', async () => {
+      render(<PodLogsViewer knightName="galahad" />)
+      await waitFor(() => expect(logsText()).toHaveTextContent('galahad-abc-2'))
+      fireEvent.change(screen.getByLabelText('Pod'), { target: { value: 'galahad-abc-3' } })
+      await waitFor(() => expect(logsText()).toHaveTextContent('line from galahad-abc-3'))
+      await reload({ pods: [pod('galahad-abc-1'), pod('galahad-abc-3'), pod('galahad-abc-4')], default: 'galahad-abc-1' })
+      await waitFor(() => expect(screen.getByLabelText('Pod')).toHaveValue('galahad-abc-3'))
+      await act(async () => { for (let i = 0; i < 5; i++) await Promise.resolve() })
+      expect(screen.getByLabelText('Pod')).toHaveValue('galahad-abc-3')
+    })
+
+    it('keeps the merged view', async () => {
+      render(<PodLogsViewer knightName="galahad" />)
+      await waitFor(() => expect(apiGetText).toHaveBeenCalled())
+      fireEvent.change(screen.getByLabelText('Pod'), { target: { value: ALL_PODS } })
+      await waitFor(() => expect(logsText()).toHaveTextContent('[abc-1]'))
+      await reload({ pods: [pod('galahad-abc-1'), pod('galahad-abc-2')], default: 'galahad-abc-1' })
+      await act(async () => { for (let i = 0; i < 5; i++) await Promise.resolve() })
+      expect(screen.getByLabelText('Pod')).toHaveValue(ALL_PODS)
+    })
+
+    it('falls back to the default pod when the selected one is gone', async () => {
+      render(<PodLogsViewer knightName="galahad" />)
+      await waitFor(() => expect(logsText()).toHaveTextContent('galahad-abc-2'))
+      await reload({ pods: [pod('galahad-abc-5'), pod('galahad-abc-6')], default: 'galahad-abc-6' })
+      await waitFor(() => expect(screen.getByLabelText('Pod')).toHaveValue('galahad-abc-6'))
+      await waitFor(() => expect(logsText()).toHaveTextContent('line from galahad-abc-6'))
+    })
+
+    it('falls back to the first pod when there is no default', async () => {
+      render(<PodLogsViewer knightName="galahad" />)
+      await waitFor(() => expect(logsText()).toHaveTextContent('galahad-abc-2'))
+      await reload({ pods: [pod('galahad-abc-5'), pod('galahad-abc-6')] })
+      await waitFor(() => expect(screen.getByLabelText('Pod')).toHaveValue('galahad-abc-5'))
+    })
+
+    it('selects nothing when the pods are all gone', async () => {
+      render(<PodLogsViewer knightName="galahad" />)
+      await waitFor(() => expect(logsText()).toHaveTextContent('galahad-abc-2'))
+      await reload({ pods: [] })
+      await screen.findByRole('option', { name: 'No pods' })
+      expect(screen.getByLabelText('Pod')).toHaveValue('')
+    })
+  })
+
+  it('resets the selection and logs when the knight changes', async () => {
+    apiGet.mockImplementation(async (url: string) =>
+      url.includes('/percival/')
+        ? { pods: [pod('percival-x-1'), pod('percival-x-2')], default: 'percival-x-2' }
+        : podsResp,
+    )
+    const { rerender } = render(<PodLogsViewer knightName="galahad" />)
+    await waitFor(() => expect(logsText()).toHaveTextContent('line from galahad-abc-2'))
+    fireEvent.change(screen.getByLabelText('Container'), { target: { value: 'nats-sidecar' } })
+    fireEvent.click(screen.getByLabelText('Previous'))
+    await waitFor(() => expect(lastUrl()).toContain('previous=true'))
+    apiGetText.mockClear()
+    apiGetText.mockImplementation(() => new Promise<string>(() => {}))
+    let release!: (v: KnightPodsResponse) => void
+    apiGet.mockImplementation(() => new Promise<KnightPodsResponse>((r) => { release = r }))
+    rerender(<PodLogsViewer knightName="percival" />)
+    await waitFor(() => expect(release).toBeDefined())
+    // The old knight's flags are gone before the new pods arrive.
+    expect(screen.getByLabelText('Previous')).not.toBeChecked()
+    apiGetText.mockImplementation(async (url: string) => logsFor(url))
+    await act(async () => { release({ pods: [pod('percival-x-1'), pod('percival-x-2')], default: 'percival-x-2' }) })
+    await waitFor(() => expect(logsText()).toHaveTextContent('line from percival-x-2'))
+    expect(lastUrl()).toBe('/api/fleet/percival/logs?pod=percival-x-2')
+    expect(screen.getByLabelText('Previous')).not.toBeChecked()
+    expect(screen.getByLabelText('Container')).toHaveValue('')
+  })
+
+  describe('merged view details', () => {
+    const merged = async () => {
+      render(<PodLogsViewer knightName="galahad" />)
+      await waitFor(() => expect(apiGetText).toHaveBeenCalled())
+      fireEvent.change(screen.getByLabelText('Pod'), { target: { value: ALL_PODS } })
+    }
+
+    it('says no logs when every pod answers empty', async () => {
+      apiGetText.mockResolvedValue('')
+      await merged()
+      await waitFor(() => expect(logsText()).toHaveTextContent('No logs available'))
+    })
+
+    it('does not say no logs when there are lines', async () => {
+      await merged()
+      await waitFor(() => expect(logsText()).toHaveTextContent('[abc-1]'))
+      expect(logsText()).not.toHaveTextContent('No logs available')
+    })
+
+    it('shows only the errors, not "No logs available", when every pod fails', async () => {
+      apiGetText.mockImplementation(async (url: string) => {
+        if (url.includes('timestamps')) throw new Error('denied')
+        return logsFor(url)
+      })
+      await merged()
+      await waitFor(() => expect(logsText()).toHaveTextContent('[abc-3] Error: denied'))
+      expect(logsText()).not.toHaveTextContent('No logs available')
+    })
+
+    it('shows an error and lines together', async () => {
+      apiGetText.mockImplementation(async (url: string) => {
+        if (url.includes('abc-3')) throw new Error('denied')
+        return logsFor(url)
+      })
+      await merged()
+      await waitFor(() => expect(logsText()).toHaveTextContent('[abc-3] Error: denied'))
+      expect(logsText()).toHaveTextContent('[abc-1] line from galahad-abc-1')
+      expect(logsText()).not.toHaveTextContent('No logs available')
+    })
+
+    it('colours error rows by the pod position, and falls back to the first colour', async () => {
+      apiGetText.mockImplementation(async (url: string) => {
+        if (url.includes('abc-3')) throw new Error('denied')
+        return logsFor(url)
+      })
+      await merged()
+      await waitFor(() => expect(logsText()).toHaveTextContent('Error: denied'))
+      const row = Array.from(logsText().children).find((c) => c.textContent?.includes('Error: denied'))!
+      // abc-3 is the third pod in the list.
+      expect(row.firstElementChild).toHaveClass(podColor(2))
+      expect(row.firstElementChild).not.toHaveClass(podColor(0))
+    })
+
+    it('colours skipped rows by the pod position', async () => {
+      apiGet.mockResolvedValue({
+        pods: [pod('galahad-abc-1'), pod('galahad-abc-2'), pod('galahad-abc-3', { containers: oneContainer })],
+        default: 'galahad-abc-1',
+      })
+      await merged()
+      await waitFor(() => expect(logsText()).toHaveTextContent('[abc-2]'))
+      fireEvent.change(screen.getByLabelText('Container'), { target: { value: 'nats-sidecar' } })
+      await waitFor(() => expect(logsText()).toHaveTextContent('skipped'))
+      const row = Array.from(logsText().children).find((c) => c.textContent?.includes('skipped'))!
+      expect(row.firstElementChild).toHaveClass(podColor(2))
+    })
+
+    it('shows the fallback message for a non-Error rejection', async () => {
+      apiGetText.mockImplementation(async (url: string) => {
+        if (url.includes('abc-3')) throw 'plain string'
+        return logsFor(url)
+      })
+      await merged()
+      await waitFor(() => expect(logsText()).toHaveTextContent('[abc-3] Error: Unknown error'))
+    })
+
+    it('stays empty when the pod list is emptied while merged', async () => {
+      await merged()
+      await waitFor(() => expect(logsText()).toHaveTextContent('[abc-1]'))
+      apiGetText.mockClear()
+      apiGet.mockResolvedValue({ pods: [] })
+      fireEvent.click(screen.getByRole('button', { name: 'Refresh' }))
+      await waitFor(() => expect(logsText()).toHaveTextContent('No logs available'))
+      await act(async () => { for (let i = 0; i < 5; i++) await Promise.resolve() })
+      for (const [u] of apiGetText.mock.calls) expect(u).not.toContain('pod=undefined')
+      expect(logsText()).toHaveTextContent('No logs available')
+    })
+  })
+
+  it('shows the fallback message for a non-Error rejection of a single pod', async () => {
+    apiGetText.mockRejectedValue('plain string')
+    render(<PodLogsViewer knightName="galahad" />)
+    await waitFor(() => expect(logsText()).toHaveTextContent('Error: Unknown error'))
+  })
+
+  it('says no logs for an empty single-pod answer', async () => {
+    apiGetText.mockResolvedValue('')
+    render(<PodLogsViewer knightName="galahad" />)
+    await waitFor(() => expect(apiGetText).toHaveBeenCalled())
+    await waitFor(() => expect(logsText()).toHaveTextContent('No logs available'))
   })
 })
