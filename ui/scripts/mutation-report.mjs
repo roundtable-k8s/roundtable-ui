@@ -3,8 +3,8 @@
 // cluster run hands on (see CONTRIBUTING.md, "Mutation testing"):
 //   summary.md     the score, the change since the last run, the history and the files with
 //                  the most survivors; the body of the tracking issue
-//   summary.json   the same as data, with one entry per file that has survivors
-//   issues/*.md    one groomed issue body per file with survivors, ready to file as it is
+//   summary.json   the same as data, with one entry per file below the target score
+//   issues/*.md    one groomed issue body per file below the target score, ready to file as it is
 //   node scripts/mutation-report.mjs --out <dir> [--history <file.jsonl>] [mutation.json]
 // --history names a file this script appends one line per run to; without it there is no
 // trend. COMMIT and RUN_DATE (YYYY-MM-DD, default today) are named in the text.
@@ -19,6 +19,8 @@ const HISTORY_ROWS = 12
 // GitHub cuts an issue body at 65,536 characters; a file with more rows than this names the rest by count.
 const MAX_ROWS = 150
 export const TRACKING_TITLE = 'Mutation testing: score'
+// A file at or above this score gets no issue: the last few survivors cost more review rounds than they are worth.
+export const TARGET_SCORE = 90
 
 const pct = (c) => {
   const detected = c.Killed + c.Timeout
@@ -59,7 +61,7 @@ export function issueBody(f, rows, { commit, date } = {}) {
     '## Context',
     '',
     `- Found by the full mutation run${from ? ` ${from}` : ''}. How to read a survivor and which ones are acceptable: CONTRIBUTING.md, "Mutation testing".`,
-    `- To repeat it for this file: \`cd ui && npx stryker run --mutate ${f.file}\`. The HTML report shows each original and changed line.`,
+    `- To repeat it for this file: \`cd ui && timeout 900 npx stryker run --mutate ${f.file} --concurrency 2\`. It takes a few minutes; with other work on the machine, longer. Let it finish: a run that is stopped early reports nothing. \`reports/mutation/mutation.json\` and the HTML report next to it show each original and changed line.`,
     `- Reached by a test that does not notice the change: ${f.Survived}. In code no test reaches: ${f.NoCoverage}.`,
     '',
     '| Line | Change | Why it matters | Mutator |',
@@ -71,12 +73,17 @@ export function issueBody(f, rows, { commit, date } = {}) {
     '',
     '- [ ] For each row, write or tighten a test that fails when the change is made. Assert through what a user sees or what the code returns, not through a class name or a mock of the logic.',
     '- [ ] Where a change has no behaviour to check (CONTRIBUTING.md, "Acceptable survivors"), say so in the source instead: `// Stryker disable next-line <Mutator>: <reason>` above the line. Later runs then skip it.',
-    `- [ ] Run \`npx stryker run --mutate ${f.file}\` and put the new score in the pull request.`,
+    `- [ ] Run the command above once when the tests are written, and once more after each round of review changes. Put the score and the survivors that are left (line, change) in the pull request body.`,
     '',
     '## Acceptance criteria',
     '',
-    '- Every row is either caught by a test or disabled in the source with a reason.',
+    `- The file's mutation score is ${TARGET_SCORE}% or higher, by the run in the pull request body. The survivors that are left are listed there; the next full run reports them again if the file falls below ${TARGET_SCORE}%.`,
     '- `npm test` and `npm run lint` pass.',
+    '',
+    '## Review',
+    '',
+    '- Review the tests and the disable reasons against the score and the survivor list in the pull request body. Do not run Stryker again to check them.',
+    `- At ${TARGET_SCORE}% or higher, ask for changes only for a test that asserts nothing a user sees or the code returns, or a disable comment whose reason is wrong. Do not ask for the last survivors.`,
     '',
     '## Out of scope',
     '',
@@ -118,7 +125,7 @@ export function summary(t, history, { commit, date } = {}) {
   } else {
     out.push('No surviving mutants.', '')
   }
-  out.push('This issue is rewritten by each full run on the cluster. Each file with survivors gets its own issue. How to read a survivor: CONTRIBUTING.md, "Mutation testing".', '')
+  out.push(`This issue is rewritten by each full run on the cluster. Each file below ${TARGET_SCORE}% gets its own issue. How to read a survivor: CONTRIBUTING.md, "Mutation testing".`, '')
   return out.join('\n')
 }
 
@@ -137,7 +144,7 @@ export function writeReport(report, outDir, { historyPath, commit, date } = {}) 
   rmSync(resolve(outDir, 'issues'), { recursive: true, force: true })
   mkdirSync(resolve(outDir, 'issues'), { recursive: true })
   const files = []
-  for (const f of t.files.filter((x) => x.undetected > 0)) {
+  for (const f of t.files.filter((x) => x.undetected > 0 && x.score < TARGET_SCORE)) {
     const body = `issues/${slug(f.file)}.md`
     writeFileSync(resolve(outDir, body), issueBody(f, rowsByFile.get(f.file) ?? [], { commit, date }))
     files.push({ file: f.file, survived: f.Survived, noCoverage: f.NoCoverage, score: f.score, title: issueTitle(f.file), marker: marker(f.file), body })
@@ -170,7 +177,7 @@ function main(argv) {
   const report = JSON.parse(readFileSync(opts.report, 'utf8'))
   const date = process.env.RUN_DATE || new Date().toISOString().slice(0, 10)
   const data = writeReport(report, resolve(opts.out), { historyPath: opts.history ? resolve(opts.history) : null, commit: process.env.COMMIT || null, date })
-  console.log(`Mutation score ${show(data.score)}; ${data.files.length} files with survivors; report in ${resolve(opts.out)}`)
+  console.log(`Mutation score ${show(data.score)}; ${data.files.length} files below ${TARGET_SCORE}%; report in ${resolve(opts.out)}`)
   return 0
 }
 
