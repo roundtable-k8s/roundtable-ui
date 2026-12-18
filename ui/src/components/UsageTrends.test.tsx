@@ -6,6 +6,7 @@ import { KnightUsageSection } from './knight-drawer/KnightUsageSection'
 import { baseKnight } from '../test/fixtures/knightDrawer'
 import { USAGE_NOW, usageByKind, usageByKnight, usageByModel, usageByStatus, usageEmpty } from '../test/fixtures/usage'
 import { resetPolledStore } from '../lib/polledStore'
+import type { UsageResponse } from '../lib/usage'
 
 const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } })
 const unavailable = () => new Response('{"error":"usage not available"}', { status: 503 })
@@ -161,5 +162,42 @@ describe('KnightUsageSection', () => {
     stub(unavailable)
     const { container } = render(<KnightUsageSection knight={baseKnight} now={USAGE_NOW} />)
     await waitFor(() => expect(container).toBeEmptyDOMElement())
+  })
+  it('shows the day counts per outcome in the chart label', async () => {
+    // Records on the last day of the window, so each outcome's latest value is its count that day.
+    const lastDay: UsageResponse = {
+      oldestRecordAt: '2026-02-25T08:00:00Z',
+      rows: [
+        { bucket: '2026-03-01T00:00:00Z', group: { knight: 'galahad', status: 'succeeded' }, tasks: 4 },
+        { bucket: '2026-03-01T00:00:00Z', group: { knight: 'galahad', status: 'failed' }, tasks: 2 },
+      ],
+    }
+    stub(() => json(lastDay))
+    render(<KnightUsageSection knight={baseKnight} now={USAGE_NOW} />)
+    expect(await screen.findByRole('img', { name: /Tasks by outcome: .*Succeeded latest 4/ })).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: /failed latest 2/ })).toBeInTheDocument()
+  })
+  it('moves the window when the date changes', async () => {
+    stub(full)
+    const { rerender } = render(<KnightUsageSection knight={baseKnight} now={USAGE_NOW} />)
+    await waitFor(() => expect(urls().some((u) => u.includes('groupBy=status'))).toBe(true))
+    const before = urls().slice(-1)[0]
+    rerender(<KnightUsageSection knight={baseKnight} now={USAGE_NOW + 7 * 86400000} />)
+    await waitFor(() => expect(urls().slice(-1)[0]).not.toBe(before))
+  })
+  it('says the chart is loading while the request is pending', async () => {
+    vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>(() => {})))
+    render(<KnightUsageSection knight={baseKnight} now={USAGE_NOW} />)
+    expect(await screen.findByText('Loading…')).toBeInTheDocument()
+  })
+  it('says the chart could not load when the request fails', async () => {
+    stub(() => new Response('{"error":"boom"}', { status: 500 }))
+    render(<KnightUsageSection knight={baseKnight} now={USAGE_NOW} />)
+    expect(await screen.findByText('Could not load this chart')).toBeInTheDocument()
+  })
+  it('says there are no records when the range is empty', async () => {
+    stub(() => json(usageEmpty))
+    render(<KnightUsageSection knight={baseKnight} now={USAGE_NOW} />)
+    expect(await screen.findByText('No usage records in this range')).toBeInTheDocument()
   })
 })
