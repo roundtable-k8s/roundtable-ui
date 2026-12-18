@@ -16,6 +16,7 @@ import { formatCost, formatDateTime } from '../lib/format'
 import { tokensText, parseUSD, NO_COST_YET } from '../lib/cost'
 import { chainHref } from '../lib/links'
 
+// Stryker disable next-line StringLiteral: style classes only, no behaviour to check
 const sectionCls = 'mb-4 rounded-xl border border-roundtable-steel bg-roundtable-slate p-4'
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
@@ -51,6 +52,7 @@ function MissionBody({ m }: { m: Mission }) {
     .filter(({ c, plain }) => c.status !== 'True' || plain !== null)
   // A knight scaled to zero is asleep, not broken: look it up in the fleet
   // only when some mission knight is not ready.
+  // Stryker disable next-line ArrayDeclaration: asleep() reads k.name from each element of the fleet, and a string element has no name, so an initial ['Stryker was here'] gives the same answer as []
   const { data: fleet } = usePolledFetch<Knight[]>(notReady.length > 0 ? '/api/fleet' : null, 0, [])
   const asleep = (name: string) => Array.isArray(fleet) && fleet.some(k => k.name === name && isAsleep(k))
   const budget = parseFloat(m.costBudgetUSD) || 0
