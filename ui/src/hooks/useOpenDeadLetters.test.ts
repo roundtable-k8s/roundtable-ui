@@ -38,6 +38,7 @@ describe('useOpenDeadLetters', () => {
     apiGet.mockReturnValue(new Promise(() => {}))
     const { result, unmount } = renderHook(() => useOpenDeadLetters(''))
     expect(result.current.loading).toBe(true)
+    expect(result.current.capped).toBe(false)
     unmount() // the request is shared per url: drop the pending one before the next hook asks
     apiGet.mockResolvedValue({ deadLetters: [] })
     const done = renderHook(() => useOpenDeadLetters(''))
@@ -49,6 +50,8 @@ describe('useOpenDeadLetters', () => {
     const { result } = renderHook(() => useOpenDeadLetters(''))
     await waitFor(() => expect(result.current.error).toBe(true))
     expect(result.current.count).toBe(0)
+    expect(result.current.loading).toBe(false)
+    expect(result.current.capped).toBe(false)
     expect(deadLetterBadge(result.current)).toEqual({ text: '?', title: 'dead-letter count unavailable' })
   })
 
@@ -71,6 +74,66 @@ describe('useOpenDeadLetters', () => {
     const { result } = renderHook(() => useOpenDeadLetters('', 20))
     await waitFor(() => expect(result.current.count).toBe(1))
     expect(result.current.error).toBeUndefined()
+  })
+
+  it('counts every table when no table is given', async () => {
+    apiGet.mockResolvedValue({ deadLetters: [{ taskId: '1', table: 'alpha' }, { taskId: '2', table: 'beta' }] })
+    const { result } = renderHook(() => useOpenDeadLetters())
+    await waitFor(() => expect(result.current.count).toBe(2))
+  })
+
+  it('treats a list at the cap as capped even when the gateway reports no total', async () => {
+    apiGet.mockResolvedValue({ deadLetters: Array.from({ length: 100 }, (_, i) => ({ taskId: String(i) })) })
+    const { result } = renderHook(() => useOpenDeadLetters(''))
+    await waitFor(() => expect(result.current.capped).toBe(true))
+    expect(result.current.total).toBeUndefined()
+    expect(deadLetterBadge(result.current).text).toBe('100+')
+  })
+
+  it('is capped when the gateway total is above the listed count, and exposes it', async () => {
+    apiGet.mockResolvedValue({ deadLetters: [{ taskId: '1' }, { taskId: '2' }, { taskId: '3' }], total: 10 })
+    const { result } = renderHook(() => useOpenDeadLetters(''))
+    await waitFor(() => expect(result.current.capped).toBe(true))
+    expect(result.current.total).toBe(10)
+  })
+
+  it('is not capped when the gateway total equals the listed count', async () => {
+    apiGet.mockResolvedValue({ deadLetters: [{ taskId: '1' }, { taskId: '2' }, { taskId: '3' }], total: 3 })
+    const { result } = renderHook(() => useOpenDeadLetters(''))
+    await waitFor(() => expect(result.current.total).toBe(3))
+    expect(result.current.capped).toBe(false)
+  })
+
+  it('ignores a total that is not a number', async () => {
+    apiGet.mockResolvedValue({ deadLetters: [{ taskId: '1' }, { taskId: '2' }, { taskId: '3' }], total: '500' })
+    const { result } = renderHook(() => useOpenDeadLetters(''))
+    await waitFor(() => expect(result.current.count).toBe(3))
+    expect(result.current.capped).toBe(false)
+    expect(result.current.total).toBeUndefined()
+  })
+
+  it('hides the total while a table filter applies, since it counts every table', async () => {
+    apiGet.mockResolvedValue({ deadLetters: [{ taskId: '1', table: 'alpha' }, { taskId: '2', table: 'beta' }, { taskId: '3' }], total: 10 })
+    const { result } = renderHook(() => useOpenDeadLetters('alpha'))
+    await waitFor(() => expect(result.current.count).toBe(1))
+    expect(result.current.capped).toBe(true)
+    expect(result.current.total).toBeUndefined()
+  })
+
+  it('treats a response without a list as no dead letters', async () => {
+    apiGet.mockResolvedValue({})
+    const { result } = renderHook(() => useOpenDeadLetters(''))
+    await waitFor(() => expect(result.current.loading).toBe(false))
+    expect(result.current.count).toBe(0)
+    expect(result.current.capped).toBe(false)
+  })
+
+  it('keeps the last count and flags the error when a later poll fails', async () => {
+    apiGet.mockResolvedValueOnce({ deadLetters: [{ taskId: '1' }] }).mockRejectedValue(new Error('boom'))
+    const { result } = renderHook(() => useOpenDeadLetters('', 20))
+    await waitFor(() => expect(result.current.error).toBe(true))
+    expect(result.current.count).toBe(1)
+    expect(result.current.capped).toBe(false)
   })
 })
 
