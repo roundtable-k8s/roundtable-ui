@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest'
+import { describe, it, expect, vi, afterEach } from 'vitest'
 import { render, screen, waitFor, fireEvent } from '@testing-library/react'
 import { ReactFlowProvider } from '@xyflow/react'
 import { KnightNode, FleetGraph, buildEdges } from './FleetGraph'
@@ -27,6 +27,10 @@ const renderNode = (status: string, busy: boolean) =>
       <KnightNode {...nodeProps(status, busy)} />
     </ReactFlowProvider>,
   )
+
+afterEach(() => {
+  vi.restoreAllMocks()
+})
 
 describe('KnightNode status text', () => {
   it('says online when idle', () => {
@@ -194,7 +198,7 @@ describe('KnightNode rendering details', () => {
     const on = renderWith({ status: 'online' })
     expect((on.container.firstChild as HTMLElement).style.filter).toBe('none')
   })
-  it('dims a knight with another non-online status too? no: only offline', () => {
+  it('dims only an offline knight, not one with another status', () => {
     const { container } = renderWith({ status: 'degraded' })
     expect((container.firstChild as HTMLElement).style.filter).toBe('none')
     expect(screen.getByText('degraded')).toBeInTheDocument()
@@ -293,7 +297,7 @@ describe('FleetGraph layout and hub', () => {
     expect(await screen.findByText('offline')).toBeInTheDocument()
   })
 
-  it('shows recent task counts and clears busy after the result', async () => {
+  it('shows recent task counts and marks a knight with tasks in flight busy', async () => {
     const ev = [taskEvent('galahad', '', 't1'), taskEvent('galahad', '', 't2')]
     render(<FleetGraph knights={fleet('galahad')} events={ev} connected knightStatuses={{ galahad: 'online' }} />)
     expect(await screen.findByText('2 tasks')).toBeInTheDocument()
@@ -313,7 +317,7 @@ describe('FleetGraph layout and hub', () => {
     expect(screen.queryByText('busy')).toBeNull()
   })
 
-  it('keeps a dragged node position when the fleet grows', async () => {
+  it('keeps existing node positions when the fleet grows or shrinks', async () => {
     const { container, rerender } = render(<FleetGraph knights={fleet('a', 'b')} events={[]} connected />)
     await waitFor(() => expect(container.querySelectorAll('.react-flow__node-knight')).toHaveLength(2))
     const before = pos(knightEl(container, 'a'))
@@ -334,10 +338,11 @@ describe('FleetGraph layout and hub', () => {
     expect(onClick).toHaveBeenCalledWith('galahad')
   })
 
-  it('does not throw on knight click without a handler', async () => {
+  it('ignores a knight click when no handler is given', async () => {
     const { container } = render(<FleetGraph knights={fleet('galahad')} events={[]} connected />)
     await waitFor(() => expect(container.querySelector('.react-flow__node-knight')).not.toBeNull())
-    fireEvent.click(knightEl(container, 'galahad'))
+    expect(() => fireEvent.click(knightEl(container, 'galahad'))).not.toThrow()
+    expect(knightEl(container, 'galahad')).toBeInTheDocument()
   })
 
   it('renders the empty state and the legend', () => {
@@ -362,8 +367,6 @@ describe('FleetGraph edges over time', () => {
     rerender(<FleetGraph knights={fleet('galahad')} events={[taskEvent('galahad')]} connected />)
     expect(delays(set)).toHaveLength(2)
     expect(clear.mock.calls.length).toBeGreaterThan(before)
-    set.mockRestore()
-    clear.mockRestore()
   })
 
   it('clears the pending rebuild on unmount', () => {
@@ -372,14 +375,12 @@ describe('FleetGraph edges over time', () => {
     const before = clear.mock.calls.length
     unmount()
     expect(clear.mock.calls.length).toBeGreaterThan(before)
-    clear.mockRestore()
   })
 
   it('does not schedule edges for an empty fleet', () => {
     const set = vi.spyOn(globalThis, 'setTimeout')
     render(<FleetGraph knights={[]} events={[]} connected />)
     expect(delays(set)).toHaveLength(0)
-    set.mockRestore()
   })
 })
 
@@ -397,8 +398,6 @@ describe('FleetGraph fitView', () => {
     expect(raf).toHaveBeenCalledTimes(2)
     expect(caf).toHaveBeenCalled()
     unmount()
-    raf.mockRestore()
-    caf.mockRestore()
   })
 })
 
@@ -456,6 +455,16 @@ describe('buildEdges details', () => {
   it('merges opposite directions into the same edge', () => {
     const edges = buildEdges(names, [taskEvent('galahad', 'kay'), taskEvent('kay', 'galahad')])
     expect(edges.filter((e) => e.id.includes('->'))).toHaveLength(1)
+  })
+
+  it('does not merge a new edge into an unrelated edge that merely starts at its target', () => {
+    const edges = buildEdges(['galahad', 'kay', 'bors'], [taskEvent('kay', 'galahad'), taskEvent('galahad', 'bors')], new Map([['galahad', 'galahad'], ['kay', 'kay'], ['bors', 'bors']]))
+    expect(edges.filter((e) => e.id.includes('->')).map((e) => e.id).sort()).toEqual(['bors->galahad', 'galahad->kay'])
+  })
+
+  it('merges a reverse result from the second knight into the existing edge', () => {
+    const edges = buildEdges(names, [taskEvent('kay', 'galahad'), result('galahad', 'kay')])
+    expect(edges.filter((e) => e.id.includes('->')).map((e) => e.id)).toEqual(['galahad->kay'])
   })
 
   it('creates a knight-to-knight edge with an arrow id for a task and a result', () => {

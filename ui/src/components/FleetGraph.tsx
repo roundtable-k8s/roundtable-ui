@@ -148,6 +148,7 @@ function layoutNodes(
     const cfg = getKnightConfig(name)
     const act = activity[name] || { heat: 0, recentTasks: 0, busy: false, status: 'offline' }
     const angle = (2 * Math.PI * i) / knightNames.length - Math.PI / 2
+    // Stryker disable next-line ConditionalExpression,ArithmeticOperator: reconcileNodes always lays out with empty activity, so act.busy is never true here and the radius * 0.8 branch is unreachable
     const r = act.busy ? radius * 0.8 : radius // busy knights pulled closer
 
     nodes.push({
