@@ -90,6 +90,7 @@ export function useSessionData(knights: Knight[]) {
     const controller = new AbortController()
     const opts = { timeoutMs: SESSION_TIMEOUT_MS, signal: controller.signal }
     apiGet<{ sessions?: SessionHistoryItem[] }>(`/api/fleet/${encodeURIComponent(selectedKnight)}/session?type=history`, opts)
+      // Stryker disable next-line BlockStatement: an aborted request is always already cancelled (the `cancelled` guard), so rethrowing or not is unobservable
       .catch(e => { if (isAbortError(e)) throw e; return null })
       .then(async d => {
         if (cancelled) return
