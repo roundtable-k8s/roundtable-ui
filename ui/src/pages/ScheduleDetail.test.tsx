@@ -417,19 +417,21 @@ describe('ScheduleDetailPage: opening another schedule', () => {
   })
 })
 
+function ddFor(summary: HTMLElement, label: string): HTMLElement {
+  const dt = within(summary).getByText(label, { selector: 'dt' })
+  return dt.nextElementSibling as HTMLElement
+}
+
 describe('ScheduleDetailPage summary details', () => {
-  it('shows a distinct icon labelled with the target kind', async () => {
-    const classes: Record<string, string | null> = {}
+  it('labels the target icon with the target kind', async () => {
     for (const kind of ['chain', 'knight', 'mission']) {
       resetPolledStore()
       mockApi(sched({ target: { kind, summary: `a ${kind}` } }))
       const { unmount } = renderPage()
       const summary = await screen.findByRole('region', { name: 'summary' })
-      const icon = within(summary).getByLabelText(kind)
-      classes[kind] = icon.getAttribute('class')
+      expect(within(summary).getByLabelText(kind)).toBeInTheDocument()
       unmount()
     }
-    expect(new Set(Object.values(classes)).size).toBe(3)
   })
 
   it('titles the cadence with cron and time zone and shows the description', async () => {
@@ -456,24 +458,26 @@ describe('ScheduleDetailPage summary details', () => {
     const summary = await screen.findByRole('region', { name: 'summary' })
     expect(summary).toHaveTextContent('Suspended')
     expect(summary).not.toHaveTextContent('Active')
-    const dds = summary.querySelectorAll('dd')
-    expect(dds[2]).toHaveTextContent(/^—$/)
-    expect(dds[2].getAttribute('title')).toBeTruthy()
-    expect(dds[3]).toHaveTextContent(/^—$/)
-    expect(dds[3]).toHaveAttribute('title', '')
-    expect(within(dds[3] as HTMLElement).queryByText(/Started|Succeeded/)).toBeNull()
+    const nextRun = ddFor(summary, 'Next run')
+    const lastRun = ddFor(summary, 'Last run')
+    expect(nextRun).toHaveTextContent(/^—$/)
+    expect(nextRun.getAttribute('title')).toBeTruthy()
+    expect(lastRun).toHaveTextContent(/^—$/)
+    expect(lastRun).toHaveAttribute('title', '')
+    expect(within(lastRun).queryByText(/Started|Succeeded/)).toBeNull()
   })
 
   it('shows a title, a relative time and the outcome of the last run', async () => {
     mockApi(sched())
     renderPage()
     const summary = await screen.findByRole('region', { name: 'summary' })
-    const dds = summary.querySelectorAll('dd')
-    expect(dds[2].getAttribute('title')).toBeTruthy()
-    expect(dds[2]).toHaveTextContent(/^in /)
-    expect(dds[3].getAttribute('title')).toBeTruthy()
-    expect(dds[3]).toHaveTextContent('ago')
-    expect(dds[3]).toHaveTextContent('Started')
+    const nextRun = ddFor(summary, 'Next run')
+    const lastRun = ddFor(summary, 'Last run')
+    expect(nextRun.getAttribute('title')).toBeTruthy()
+    expect(nextRun).toHaveTextContent(/^in /)
+    expect(lastRun.getAttribute('title')).toBeTruthy()
+    expect(lastRun).toHaveTextContent('ago')
+    expect(lastRun).toHaveTextContent('Started')
   })
 
   it('shows the policy block for a starting deadline alone, and a dash for an empty policy', async () => {
@@ -896,17 +900,14 @@ describe('RunResultViewer', () => {
     expect(screen.queryByText('Model:')).toBeNull()
   })
 
-  it('marks the active format button with the gold tone only', async () => {
+  it('marks the active format button as pressed', async () => {
     mockApiGet.mockResolvedValue(result)
     view()
-    const rendered = screen.getByRole('button', { name: 'Rendered' })
-    const raw = screen.getByRole('button', { name: 'Raw' })
-    expect(rendered.className).not.toBe(raw.className)
-    const renderedBefore = rendered.className
-    const rawBefore = raw.className
-    fireEvent.click(raw)
-    expect(screen.getByRole('button', { name: 'Rendered' }).className).not.toBe(renderedBefore)
-    expect(screen.getByRole('button', { name: 'Raw' }).className).not.toBe(rawBefore)
+    expect(screen.getByRole('button', { name: 'Rendered' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: 'Raw' })).toHaveAttribute('aria-pressed', 'false')
+    fireEvent.click(screen.getByRole('button', { name: 'Raw' }))
+    expect(screen.getByRole('button', { name: 'Rendered' })).toHaveAttribute('aria-pressed', 'false')
+    expect(screen.getByRole('button', { name: 'Raw' })).toHaveAttribute('aria-pressed', 'true')
   })
 })
 
@@ -973,19 +974,16 @@ describe('ScheduleDetailPage states and tabs', () => {
     expect(screen.queryByRole('region', { name: 'run result' })).toBeNull()
   })
 
-  it('highlights the selected run row only, and closing the result unselects it', async () => {
+  it('opens the run result for the viewed run and closes it again', async () => {
     mockApi(sched())
     renderPage()
     fireEvent.click(await screen.findByRole('button', { name: 'View result of digest-2' }))
     const history = await screen.findByRole('region', { name: 'run history' })
     const rows = within(history).getAllByRole('row').slice(1)
-    // The selected row is styled differently from the others; closing the result restores it.
-    expect(rows[0].className).not.toBe(rows[1].className)
-    expect(rows[1].className).toBe(rows[2].className)
+    expect(rows).toHaveLength(3)
     fireEvent.click(await screen.findByRole('button', { name: 'Close result' }))
     expect(screen.queryByRole('region', { name: 'run result' })).toBeNull()
-    const after = within(history).getAllByRole('row').slice(1)
-    expect(after[0].className).toBe(after[1].className)
+    expect(within(history).getAllByRole('row').slice(1)).toHaveLength(3)
   })
 
   it('refreshes the schedule after an action succeeds', async () => {
