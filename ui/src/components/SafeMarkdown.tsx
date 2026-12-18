@@ -15,6 +15,7 @@ export function SafeMarkdown({ children }: { children: string }) {
           const h = safeUrl(href)
           return h ? <a href={h} target="_blank" rel="noopener noreferrer nofollow">{c}</a> : <span>{c}</span>
         },
+        // Stryker disable next-line StringLiteral: react-markdown always passes a string alt ('' for ![]), so the ?? fallback is never reached from Markdown input
         img: ({ alt }: { alt?: string }) => <span>{alt ?? ''}</span>,
       }}
     >

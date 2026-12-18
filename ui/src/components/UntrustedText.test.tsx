@@ -36,6 +36,18 @@ describe('SafeMarkdown', () => {
     expect(links[0].getAttribute('rel')).toContain('noopener')
   })
 
+  it('shows an image as its alt text, never as an image', () => {
+    const { container } = render(<SafeMarkdown>{'See ![load chart](http://x/y.png) here.'}</SafeMarkdown>)
+    expect(container.querySelector('img')).toBeNull()
+    expect(container.textContent).toBe('See load chart here.')
+  })
+
+  it('shows nothing for an image with no alt text', () => {
+    const { container } = render(<SafeMarkdown>{'Before ![](http://x/y.png) after.'}</SafeMarkdown>)
+    expect(container.querySelector('img')).toBeNull()
+    expect(container.textContent).toBe('Before  after.')
+  })
+
   it('safeUrl allows only http(s) and local paths', () => {
     expect(safeUrl('javascript:alert(1)')).toBe('')
     expect(safeUrl('data:text/html,x')).toBe('')
