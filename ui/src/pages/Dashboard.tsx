@@ -71,6 +71,7 @@ export function DashboardPage() {
   const sessionCostsRequested = useRef<Set<string>>(new Set())
   useEffect(() => {
     const fresh = knights.map((k) => k.name).filter((n) => !sessionCostsRequested.current.has(n))
+    // Stryker disable next-line ConditionalExpression: forcing the check false only calls loadSessionStats([]), which fetches nothing
     if (fresh.length === 0) return
     fresh.forEach((n) => sessionCostsRequested.current.add(n))
     void loadSessionStats(fresh)
@@ -110,6 +111,7 @@ export function DashboardPage() {
       void loadSessionStats(names)
     }, SESSION_COST_REFRESH_MS)
   }, [events, loadSessionStats])
+  // Stryker disable next-line ConditionalExpression,ArrayDeclaration: clearTimeout(null) does nothing, and the effect has no changing inputs, so a different deps list behaves the same
   useEffect(() => () => { if (refreshTimer.current) clearTimeout(refreshTimer.current) }, [])
 
   const stats = useMemo(() => {
