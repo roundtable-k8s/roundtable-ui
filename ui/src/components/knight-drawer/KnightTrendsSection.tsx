@@ -12,6 +12,7 @@ const fmt = (v: number) => formatSecondsLadder(v)
 /** Task duration and queue wait (p50, p95) for one knight. Renders nothing when history is not configured. */
 export function KnightTrendsSection({ knight, now = Date.now() }: { knight: Knight; now?: number }) {
   const { index } = useHistoryIndex()
+  // Stryker disable next-line StringLiteral: an empty key matches no option, so the fallback to options[0] (also 24 hours) shows the same range
   const [rangeKey, setRangeKey] = useState('24h')
   const options = useMemo(() => rangeOptions(index?.limits), [index?.limits])
   const range = options.find((o) => o.key === rangeKey) ?? options[0]
@@ -23,7 +24,9 @@ export function KnightTrendsSection({ knight, now = Date.now() }: { knight: Knig
   const duration = useHistorySeries(showDuration ? 'duration' : null, win, opts)
   const wait = useHistorySeries(showWait ? 'queue-wait' : null, win, opts)
 
-  if (!index || !win || (!showDuration && !showWait)) return null
+  // Stryker disable next-line LogicalOperator,ConditionalExpression: win is set exactly when index is, and with no index no query is listed, so this check and the one below give the same result
+  if (!index || !win) return null
+  if (!showDuration && !showWait) return null
 
   return (
     <div>
