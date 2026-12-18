@@ -42,7 +42,7 @@ export function useTitleBadge(events: NatsEvent[]): TitleBadge {
     // Stryker disable next-line ConditionalExpression, EqualityOperator, BlockStatement: memory bound only; the parent passes at most 200 events (MAX_EVENTS), which the trimmed set always keeps, so when this trims does not change any count
     if (seen.size > MAX_SEEN_KEYS) {
       const keys = Array.from(seen)
-      // Stryker disable next-line MethodExpression, ArithmeticOperator: memory bound only; the newest 200 events stay in the set whichever way it is trimmed
+      // Stryker disable next-line MethodExpression: memory bound only; the newest 200 events stay in the set whichever way it is trimmed
       seenKeys.current = new Set(keys.slice(keys.length - MAX_SEEN_KEYS / 2))
     }
 

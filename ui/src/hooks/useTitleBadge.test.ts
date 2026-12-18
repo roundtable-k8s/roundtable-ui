@@ -27,6 +27,7 @@ beforeEach(() => {
 })
 afterEach(() => {
   delete (document as unknown as Record<string, unknown>).hidden
+  vi.restoreAllMocks()
 })
 
 describe('useTitleBadge', () => {
@@ -126,8 +127,6 @@ describe('useTitleBadge', () => {
     unmount()
     expect(added).toBeTypeOf('function')
     expect(removeSpy).toHaveBeenCalledWith('visibilitychange', added)
-    addSpy.mockRestore()
-    removeSpy.mockRestore()
   })
 
   it('does not recount recent events when the seen set is trimmed', () => {
