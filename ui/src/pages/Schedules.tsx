@@ -22,10 +22,13 @@ const STATE_LABELS: Record<(typeof SCHEDULE_STATES)[number], string> = {
   all: 'All states', active: 'Active', suspended: 'Suspended', failing: 'Failing',
 }
 
+// Stryker disable all: which icon a target kind gets is a picture, not data; the aria-label (the kind) is asserted
 function KindIcon({ kind }: { kind: string }) {
   const Icon = kind === 'knight' ? Shield : kind === 'mission' ? Target : Link2
   return <Icon className="w-4 h-4 shrink-0 text-gray-400" aria-label={kind} />
 }
+
+// Stryker restore all
 
 function ManagedByBadge({ managedBy }: { managedBy: Schedule['managedBy'] }) {
   if (managedBy === 'git') {
@@ -39,6 +42,7 @@ function ManagedByBadge({ managedBy }: { managedBy: Schedule['managedBy'] }) {
   return <Badge tone="gray">{managedBy === 'api' ? 'API' : 'other'}</Badge>
 }
 
+// Stryker disable all: the colour of an outcome word is style; the word itself is asserted
 function outcomeClass(outcome: string): string {
   switch (outcome) {
     case 'succeeded': case 'started': return 'text-green-300'
@@ -47,6 +51,8 @@ function outcomeClass(outcome: string): string {
     default: return 'text-gray-300'
   }
 }
+
+// Stryker restore all
 
 function LastRun({ s }: { s: Schedule }) {
   const r = s.lastResult
@@ -63,6 +69,7 @@ function LastRun({ s }: { s: Schedule }) {
 }
 
 function NextRun({ iso }: { iso?: string }) {
+  // Stryker disable next-line ConditionalExpression: equivalent, formatting an empty value falls through to the same dash
   if (!iso) return <span className="text-gray-400">—</span>
   return (
     <span>
@@ -117,12 +124,19 @@ export function SchedulesTable({ schedules, tasks, showTable, busy, onRun, onSus
 }) {
   return (
     <DataTable label="Schedules" columns={[
+      // Stryker disable next-line all: the column key is only a React identity; no test or screen output reads it
       { key: 'schedule', header: 'Schedule' },
+      // Stryker disable next-line StringLiteral: column keys are React identity only; the headers are asserted
       { key: 'target', header: 'Target' },
+      // Stryker disable next-line StringLiteral: column keys are React identity only; the headers are asserted
       { key: 'cadence', header: 'Cadence' },
+      // Stryker disable next-line StringLiteral: column keys are React identity only; the headers are asserted
       { key: 'next-run', header: 'Next run' },
+      // Stryker disable next-line StringLiteral: column keys are React identity only; the headers are asserted
       { key: 'last-run', header: 'Last run' },
+      // Stryker disable next-line StringLiteral: column keys are React identity only; the headers are asserted
       { key: 'state', header: 'State' },
+      // Stryker disable next-line StringLiteral: column keys are React identity only; the headers are asserted
       { key: 'actions', header: 'Actions', align: 'right' },
     ]}>
           {schedules.map((s) => {
@@ -232,7 +246,9 @@ function ConfirmDialog({ pending, task, working, onCancel, onConfirm }: {
   return (
     <ConfirmModal title={run ? `Run ${s.name} now?` : `Delete ${s.name}?`}
       icon={run ? <Play className="w-5 h-5 text-roundtable-gold" /> : <Trash2 className="w-5 h-5 text-red-400" />}
-      confirmLabel={run ? 'Run now' : 'Delete'} tone={run ? 'gold' : 'red'} working={working}
+      confirmLabel={run ? 'Run now' : 'Delete'} working={working}
+      // Stryker disable next-line StringLiteral: tone only picks the button colour
+      tone={run ? 'gold' : 'red'}
       onCancel={onCancel} onConfirm={onConfirm} testId={run ? 'run-now-dialog' : 'delete-dialog'}>
       {run ? (
         <>
@@ -257,8 +273,10 @@ function ConfirmDialog({ pending, task, working, onCancel, onConfirm }: {
 
 function SchedulesTab() {
   const { table } = useTableFilter()
+  // Stryker disable next-line ObjectLiteral: equivalent, data?.schedules ?? [] copes with an empty initial value
   const { data, loading, error, updatedAt, refresh } = usePolledFetch<ScheduleList>(withTable('/api/schedules', table), POLL_MS, { schedules: [] })
   // Task text is not in the gateway's schedule view: read it from the Triggers.
+  // Stryker disable next-line ArrayDeclaration: equivalent, triggers ?? [] copes with an empty initial value
   const { data: triggers } = usePolledFetch<Trigger[]>('/api/triggers', POLL_MS, [])
   const [knight, setKnight] = useUrlParam('knight', '')
   const [pending, setPending] = useState<Pending>(null)
@@ -268,6 +286,7 @@ function SchedulesTab() {
 
   const tasks = useMemo(() => {
     const m: Record<string, string> = {}
+    // Stryker disable next-line ArrayDeclaration,ConditionalExpression: equivalent, an empty task is stored as '' and read as no task text
     for (const t of triggers ?? []) if (t.task) m[`${t.namespace}/${t.name}`] = t.task
     return m
   }, [triggers])
@@ -285,15 +304,18 @@ function SchedulesTab() {
     action, table, namespace: tableNamespaces.length === 1 ? tableNamespaces[0] : undefined, count: tableCount(action),
   })
   const confirmTableAction = async () => {
+    // Stryker disable next-line all: unreachable guard, the dialog (the only caller) renders only while tableAction is set
     if (!tableAction) return
     const { action, table: t, namespace } = tableAction
     setBusy(`table:${t}`)
     try {
       const r = await apiPost<TableSchedulesResult>(`/api/schedules/${action}`, namespace ? { table: t, namespace } : { table: t })
       const summary = tableActionSummary(action, r)
+      // Stryker disable next-line all: ok only picks the notice colour; the text and details are asserted
       setNotice({ ok: (r.failed ?? []).length === 0, text: summary.text, details: summary.details })
       await refresh()
     } catch (e) {
+      // Stryker disable next-line all: ok only picks the notice colour; the text is asserted
       setNotice({ ok: false, text: e instanceof Error ? e.message : 'Request failed' })
     } finally {
       setBusy('')
@@ -304,9 +326,11 @@ function SchedulesTab() {
   const act = async (s: Schedule, fn: () => Promise<string>) => {
     setBusy(scheduleKey(s))
     try {
+      // Stryker disable next-line all: ok only picks the notice colour; the text is asserted
       setNotice({ ok: true, text: await fn() })
       await refresh()
     } catch (e) {
+      // Stryker disable next-line all: ok only picks the notice colour; the text is asserted
       setNotice({ ok: false, text: e instanceof Error ? e.message : 'Request failed' })
     } finally {
       setBusy('')
@@ -322,6 +346,7 @@ function SchedulesTab() {
     return r.message ? `${s.name}: ${r.message}` : `Resumed ${s.name}`
   })
   const confirm = async () => {
+    // Stryker disable next-line all: unreachable guard, the dialog (the only caller) renders only while pending is set
     if (!pending) return
     const s = pending.schedule
     if (pending.kind === 'run') {
@@ -338,6 +363,7 @@ function SchedulesTab() {
       <PageHeader icon={CalendarClock} title="Schedules" subtitle={[!loading && !(error && all.length === 0) && countLabel(shown.length, all.length, 'schedules'), 'What runs on a cadence across the fleet'].filter(Boolean).join(' · ')}>
         {table && table !== 'none' && all.length > 0 && (
           <>
+            {/* Stryker disable next-line StringLiteral: tableCount('') counts the same schedules as 'suspend' (an equivalent mutant) */}
             <Button size="sm" disabled={!!busy || tableCount('suspend') === 0} onClick={() => startTableAction('suspend')}>
               <Pause className="w-3 h-3" aria-hidden /> Pause all in {table}
             </Button>
@@ -354,6 +380,7 @@ function SchedulesTab() {
 
       {notice && (
         <div role="status" data-testid="schedule-notice"
+          // Stryker disable next-line all: notice colour classes are style only
           className={`mb-4 rounded-lg border px-3 py-2 text-sm ${notice.ok ? 'border-green-500/30 bg-green-500/10 text-green-300' : 'border-red-500/30 bg-red-500/10 text-red-300'}`}>
           {sanitizeText(notice.text)}
           {notice.details && notice.details.length > 0 && (
