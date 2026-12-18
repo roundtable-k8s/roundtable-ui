@@ -146,14 +146,9 @@ export function KnightCard({ knight, onClick, activity, card, showTable, queue, 
   const titleClass = `text-sm ${config.color}`
   // Stryker disable next-line StringLiteral: class names only, no behaviour to check
   const labelClass = `text-xs ${display.text}`
-  const pulseClass =
-    display.pulse
-      ? 'animate-pulse'
-      // Stryker disable next-line StringLiteral: an extra class name instead of none is not observable
-      : ''
   // Stryker disable next-line StringLiteral: class names only, no behaviour to check
-  const dotClass = `w-2.5 h-2.5 rounded-full ${display.dot} ${pulseClass}`
-  // Stryker disable next-line ConditionalExpression,LogicalOperator,EqualityOperator: active only picks the green or grey colour of the bars
+  const dotClass = ['w-2.5 h-2.5 rounded-full', display.dot, display.pulse && 'animate-pulse'].filter(Boolean).join(' ')
+  // Stryker disable next-line ConditionalExpression,LogicalOperator,EqualityOperator,BooleanLiteral: active only picks the green or grey colour of the bars
   const sparkActive = activity ? activity.recent > 0 || activity.busy : false
   // Stryker disable next-line StringLiteral,ConditionalExpression,LogicalOperator,EqualityOperator: only the footer spacing and divider classes change
   const footerClass = `${activity || (knight.tasksCompleted !== undefined || knight.totalCost !== undefined) ? 'mt-2' : 'mt-3 pt-3 border-t border-roundtable-steel/50'} flex items-center justify-between`
