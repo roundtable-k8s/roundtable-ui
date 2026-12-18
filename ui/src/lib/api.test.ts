@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { parseRetryAfter, ApiError, DEFAULT_TIMEOUT_MS, apiDelete, apiFetch, apiGet, apiGetText, apiPost, apiPut } from './api'
+import { parseRetryAfter, ApiError, DEFAULT_TIMEOUT_MS, apiDelete, apiFetch, apiGet, apiGetText, apiGetWithTotal, apiPost, apiPut } from './api'
 
 const fetchMock = vi.fn()
 
@@ -275,5 +275,119 @@ describe('ApiError retryAfterMs (#628)', () => {
     const e = await apiGet('/api/x').catch((x) => x)
     expect(e).toBeInstanceOf(ApiError)
     expect(e.retryAfterMs).toBe(30_000)
+  })
+})
+
+describe('parseRetryAfter edge cases', () => {
+  it('trims whitespace and treats blank as absent', () => {
+    expect(parseRetryAfter('  30  ')).toBe(30_000)
+    expect(parseRetryAfter('   ')).toBeUndefined()
+  })
+
+  it('accepts only whole-number seconds, not numbers with other text around them', () => {
+    expect(parseRetryAfter('30abc')).toBeUndefined()
+    expect(parseRetryAfter('abc30')).toBeUndefined()
+  })
+})
+
+describe('error body edge cases', () => {
+  it('falls back to the status line for a whitespace-only body', async () => {
+    fetchMock.mockResolvedValue(res(503, ' \n ', 'Service Unavailable'))
+    expect((await apiGet('/x').catch((e) => e)).message).toBe('503 Service Unavailable')
+  })
+
+  it('ignores a field that is not a non-empty string', async () => {
+    for (const field of [5, '', null, true]) {
+      fetchMock.mockResolvedValue(res(400, JSON.stringify({ error: 'bad', field })))
+      const err = await apiGet('/x').catch((e) => e)
+      expect(err.message).toBe('bad')
+      expect(err.field).toBeUndefined()
+    }
+  })
+
+  it('surfaces a JSON null body as text', async () => {
+    fetchMock.mockResolvedValue(res(500, 'null'))
+    const err = await apiGet('/x').catch((e) => e)
+    expect(err.message).toBe('null')
+    expect(err.field).toBeUndefined()
+  })
+
+  it('copes with a response that has no headers', async () => {
+    fetchMock.mockResolvedValue({ ok: false, status: 500, statusText: 'Oops', text: async () => '' })
+    const err = await apiGet('/x').catch((e) => e)
+    expect(err).toBeInstanceOf(ApiError)
+    expect(err.message).toBe('500 Oops')
+    expect(err.retryAfterMs).toBeUndefined()
+  })
+})
+
+describe('caller signal listener', () => {
+  it('registers a one-shot abort listener', async () => {
+    const ctl = new AbortController()
+    const add = vi.spyOn(ctl.signal, 'addEventListener')
+    fetchMock.mockResolvedValue(res(200, '{}'))
+    await apiGet('/x', { signal: ctl.signal })
+    expect(add).toHaveBeenCalledWith('abort', expect.any(Function), { once: true })
+  })
+
+  it('removes the listener when the request fails, but keeps it on success', async () => {
+    const ctl = new AbortController()
+    const remove = vi.spyOn(ctl.signal, 'removeEventListener')
+    fetchMock.mockResolvedValue(res(200, '{}'))
+    await apiGet('/x', { signal: ctl.signal })
+    expect(remove).not.toHaveBeenCalled()
+
+    fetchMock.mockRejectedValue(new TypeError('network'))
+    await expect(apiGet('/x', { signal: ctl.signal })).rejects.toThrow('network')
+    expect(remove).toHaveBeenCalledWith('abort', expect.any(Function))
+  })
+
+  it('forwards the caller abort reason to fetch', async () => {
+    const ctl = new AbortController()
+    let seen: AbortSignal | undefined
+    fetchMock.mockImplementation((_u: string, init: RequestInit) => {
+      seen = init.signal ?? undefined
+      return Promise.resolve(res(200, '{}'))
+    })
+    await apiGet('/x', { signal: ctl.signal })
+    ctl.abort('stop')
+    expect(seen?.aborted).toBe(true)
+    expect(seen?.reason).toBe('stop')
+  })
+})
+
+describe('empty and total answers', () => {
+  it('treats a whitespace-only 2xx body as empty for apiPost', async () => {
+    fetchMock.mockResolvedValue(res(200, '  \n '))
+    expect(await apiPost('/x', {})).toBeNull()
+  })
+
+  it('apiGetWithTotal returns X-Total-Count only when it is a positive number', async () => {
+    const cases: Array<[string | null, number | null]> = [
+      [null, null], ['0', null], ['-3', null], ['abc', null], ['', null], ['7', 7],
+    ]
+    for (const [header, want] of cases) {
+      const headers = header === null ? {} : { 'X-Total-Count': header }
+      fetchMock.mockResolvedValue(new Response('[1,2]', { status: 200, headers }))
+      expect(await apiGetWithTotal('/x')).toEqual({ items: [1, 2], total: want })
+    }
+  })
+
+  it('apiGetWithTotal throws an ApiError on a non-2xx answer', async () => {
+    fetchMock.mockResolvedValue(res(500, '{"error":"boom"}'))
+    await expect(apiGetWithTotal('/x')).rejects.toMatchObject({ status: 500, message: 'boom' })
+  })
+})
+
+describe('apiPut', () => {
+  it('sends a PUT with the JSON body and throws on failure', async () => {
+    fetchMock.mockResolvedValue(res(200, '{"ok":true}'))
+    expect(await apiPut('/x', { a: 1 })).toEqual({ ok: true })
+    const [, init] = fetchMock.mock.calls[0]
+    expect(init.method).toBe('PUT')
+    expect(init.body).toBe('{"a":1}')
+
+    fetchMock.mockResolvedValue(res(409, '{"error":"conflict"}'))
+    await expect(apiPut('/x', {})).rejects.toMatchObject({ status: 409, message: 'conflict' })
   })
 })
