@@ -46,7 +46,9 @@ function stepInterval(step: ChainStep, now: number): Interval | null {
 
 function roundIntervals(step: ChainStep, now: number): { iteration: number; iv: Interval }[] {
   const out: { iteration: number; iv: Interval }[] = []
+  // Stryker disable next-line ArrayDeclaration: a fallback entry is a string with no steps, so its round is dropped as if the list were empty
   for (const r of step.loop?.rounds ?? []) {
+    // Stryker disable next-line ArrayDeclaration: the fallback entry is a string with no startTime, so it yields no interval and the round is dropped either way
     const ivs = (r.steps ?? [])
       .map(s => interval(s.startTime, s.completionTime, now))
       .filter((i): i is Interval => i !== null)
@@ -75,6 +77,7 @@ export function timelineRows(chain: Chain, now: number): TimelineRow[] {
   const span = Math.max(0, spanEnd - spanStart)
 
   const pct = (t: number) => (span === 0 ? 0 : Math.min(100, Math.max(0, ((t - spanStart) / span) * 100)))
+  // Stryker disable next-line ArithmeticOperator: pct(end) <= 100, so pct(end) - pct(start) is never above 100 - pct(start) and the min is the same with 100 + pct(start)
   const width = (iv: Interval) => (span === 0 ? 100 : Math.min(100 - pct(iv.start), pct(iv.end) - pct(iv.start)))
 
   return steps.map((step, i) => {
