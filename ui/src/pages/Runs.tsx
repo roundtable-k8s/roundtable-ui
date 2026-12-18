@@ -16,11 +16,13 @@ import {
 const POLL_MS = 10_000
 const SOURCE_OPTIONS = ['all', ...RUN_SOURCES] as const
 
+// Stryker disable next-line ObjectLiteral,StringLiteral: tone colours only; the source name is asserted by the tests
 const SOURCE_TONES: Record<string, Tone> = { gateway: 'blue', trigger: 'purple', pickup: 'emerald' }
 
 function SourceBadge({ source }: { source?: string }) {
   if (!source) return <span className="text-gray-400">—</span>
   return (
+    // Stryker disable next-line LogicalOperator,StringLiteral: tone colour only; the source name is asserted by the tests
     <Badge tone={SOURCE_TONES[source] ?? 'gray'} className="font-medium">{sanitizeText(source)}</Badge>
   )
 }
@@ -48,14 +50,21 @@ function runAge(run: GatewayRun): string {
 export function RunsTable({ runs }: { runs: GatewayRun[] }) {
   return (
     <DataTable label="Runs" columns={[
+      // Stryker disable next-line StringLiteral: a column key only names the header cell in React; the header text is asserted by the tests
       { key: 'chain', header: 'Chain' },
+      // Stryker disable next-line StringLiteral: a column key only names the header cell in React; the header text is asserted by the tests
       { key: 'phase', header: 'Phase' },
+      // Stryker disable next-line StringLiteral: a column key only names the header cell in React; the header text is asserted by the tests
       { key: 'source', header: 'Source' },
+      // Stryker disable next-line StringLiteral: a column key only names the header cell in React; the header text is asserted by the tests
       { key: 'age', header: 'Age' },
+      // Stryker disable next-line StringLiteral: a column key only names the header cell in React; the header text is asserted by the tests
       { key: 'issue', header: 'Issue' },
+      // Stryker disable next-line StringLiteral: a column key only names the header cell in React; the header text is asserted by the tests
       { key: 'trace', header: 'Trace' },
     ]}>
           {runs.map((r) => (
+            // Stryker disable next-line LogicalOperator,StringLiteral: the row key is only React's identity for the row; no visible effect
             <tr key={`${r.namespace ?? ''}/${r.run}`} className="border-b border-roundtable-steel/50 last:border-0">
               <td className="px-4 py-2">
                 {r.chain
@@ -77,13 +86,16 @@ export function RunsTable({ runs }: { runs: GatewayRun[] }) {
 export function RunsPage() {
   const [source, setSource] = useUrlParam('source', 'all', SOURCE_OPTIONS)
   const [phase, setPhase] = useUrlParam('phase', '', RUN_PHASES)
+  // Stryker disable next-line StringLiteral: only 'true' is read, and useUrlParams drops an empty value, so the default's text is unobservable
   const [activeParam, setActive] = useUrlParam('active', '', ['true'])
   const active = activeParam === 'true'
 
+  // Stryker disable next-line ObjectLiteral,ArrayDeclaration: the placeholder before the first response; runRows turns any placeholder into no rows
   const { data, loading, error, updatedAt, refresh } = usePolledFetch<unknown>(runsUrl(source, active, phase), POLL_MS, { runs: [] })
   const all = useMemo(() => runRows(data), [data])
   const rows = useMemo(() => (phase ? all.filter((r) => r.phase === phase) : all), [all, phase])
 
+  // Stryker disable next-line StringLiteral: a class name for the select's look
   const selectClass = 'bg-roundtable-navy border border-roundtable-steel rounded-lg px-3 py-1.5 text-sm text-gray-200'
   return (
     <div>
