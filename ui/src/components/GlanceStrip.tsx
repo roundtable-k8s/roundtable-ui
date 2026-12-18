@@ -12,9 +12,13 @@ import type { KnightQueue } from '../lib/queues'
 const POLL_MS = 60000
 
 const TONE: Record<GlanceTone, string> = {
+  // Stryker disable next-line StringLiteral: colour classes only; no test can see a colour without a class assertion (lint forbids it); the tone is also exposed as data-tone
   ok: 'border-green-500/30 bg-green-500/10 text-green-300',
+  // Stryker disable next-line StringLiteral: colour classes only; no test can see a colour without a class assertion (lint forbids it); the tone is also exposed as data-tone
   warn: 'border-yellow-500/30 bg-yellow-500/10 text-yellow-300',
+  // Stryker disable next-line StringLiteral: colour classes only; no test can see a colour without a class assertion (lint forbids it); the tone is also exposed as data-tone
   bad: 'border-red-500/30 bg-red-500/10 text-red-300',
+  // Stryker disable next-line StringLiteral: colour classes only; no test can see a colour without a class assertion (lint forbids it); the tone is also exposed as data-tone
   unknown: 'border-gray-500/30 bg-gray-500/10 text-gray-300',
 }
 
@@ -46,6 +50,7 @@ export function GlanceChips({ items }: { items: GlanceItem[] }) {
     <ul aria-label="Fleet health at a glance" className="mb-6 flex flex-wrap gap-2">
       {items.map((i) => (
         <li key={i.id}>
+          {/* Stryker disable next-line StringLiteral: chip styling classes only; the tone is exposed as data-tone and the label, href and link name are asserted */}
           <Link to={i.to} data-tone={i.tone} className={`inline-block rounded-full border px-3 py-1 text-xs font-medium hover:brightness-125 ${TONE[i.tone]}`}>
             {i.label}
           </Link>
