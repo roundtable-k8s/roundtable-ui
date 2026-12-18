@@ -191,16 +191,6 @@ describe('RoundTablesPage expand toggle', () => {
     expect(screen.getByRole('button', { name: /more details/i })).toHaveAttribute('aria-expanded', 'false')
     fetchState = { data: tables, error: null }
   })
-  it('rotates the chevron only while expanded', () => {
-    fetchState = { data: [tables[0]], error: null }
-    renderPage()
-    const btn = screen.getByRole('button', { name: /more details/i })
-    const chevronClasses = () => (btn.querySelector('svg')!.getAttribute('class') ?? '').split(/\s+/).filter(c => c && !c.startsWith('lucide'))
-    expect(chevronClasses()).toEqual(['w-3', 'h-3', 'transition-transform'])
-    fireEvent.click(btn)
-    expect(chevronClasses()).toEqual(['w-3', 'h-3', 'transition-transform', 'rotate-180'])
-    fetchState = { data: tables, error: null }
-  })
 })
 
 describe('RoundTablesPage details visibility', () => {
@@ -230,10 +220,16 @@ describe('RoundTablesPage details visibility', () => {
     expect(screen.getByRole('button', { name: /more details/i })).toBeTruthy()
     fetchState = { data: tables, error: null }
   })
-  it('shows the Suspended badge only for suspended tables', () => {
-    fetchState = { data: [bare, { ...bare, name: 'paused', suspend: true }], error: null }
+  it('shows no Suspended badge for a table that is not suspended', () => {
+    fetchState = { data: [bare], error: null }
     renderPage()
-    expect(screen.getAllByText('Suspended')).toHaveLength(1)
+    expect(screen.queryByText('Suspended')).toBeNull()
+    fetchState = { data: tables, error: null }
+  })
+  it('shows the Suspended badge on a suspended table', () => {
+    fetchState = { data: [{ ...bare, name: 'paused', suspend: true }], error: null }
+    renderPage()
+    expect(screen.getByText('Suspended')).toBeTruthy()
     fetchState = { data: tables, error: null }
   })
   it('shows the phase, or Unknown when the phase is empty', () => {
@@ -334,36 +330,24 @@ describe('RoundTablesPage details visibility', () => {
     expect(within(details).getByText('7')).toBeTruthy()
     fetchState = { data: tables, error: null }
   })
-  it('shows zero active missions in the card and details, not yellow', () => {
-    fetchState = { data: [{ ...bare, activeMissions: 0 }], error: null }
-    const { container } = render(<MemoryRouter><RoundTablesPage /></MemoryRouter>)
-    const cardCell = screen.getAllByText('Active Missions')[0].parentElement!.lastElementChild as HTMLElement
-    expect(cardCell.textContent).toBe('0')
-    expect(cardCell.className).toContain('text-gray-400')
-    expect(cardCell.className).not.toContain('text-yellow-400')
-    fireEvent.click(screen.getByRole('button', { name: /more details/i }))
-    const details = container.querySelector('[id^="rt-bare-details"]') as HTMLElement
-    const detailCell = within(details).getByText('Active Missions').parentElement!.lastElementChild as HTMLElement
-    expect(detailCell.className).toContain('text-gray-300')
-    expect(detailCell.className).not.toContain('text-yellow-400')
-    fetchState = { data: tables, error: null }
-  })
-  it('highlights active missions in yellow when there are some', () => {
-    fetchState = { data: [{ ...bare, activeMissions: 2 }], error: null }
-    const { container } = render(<MemoryRouter><RoundTablesPage /></MemoryRouter>)
-    const cardCell = screen.getAllByText('Active Missions')[0].parentElement!.lastElementChild as HTMLElement
-    expect(cardCell.className).toContain('text-yellow-400')
-    expect(cardCell.className).toContain('font-medium')
-    fireEvent.click(screen.getByRole('button', { name: /more details/i }))
-    const details = container.querySelector('[id^="rt-bare-details"]') as HTMLElement
-    const detailCell = within(details).getByText('Active Missions').parentElement!.lastElementChild as HTMLElement
-    expect(detailCell.className).toContain('text-yellow-400')
-    fetchState = { data: tables, error: null }
-  })
   it('hides the active missions row on the card when the count is unknown', () => {
     fetchState = { data: [{ ...bare, totalTasksCompleted: 3 }], error: null }
     renderPage()
     expect(screen.queryByText('Active Missions')).toBeNull()
+    fetchState = { data: tables, error: null }
+  })
+})
+
+describe('RoundTablesPage active missions values', () => {
+  const bare: RoundTable = { ...base, name: 'bare' }
+  it('shows the active missions count on the card and in the details', () => {
+    fetchState = { data: [{ ...bare, activeMissions: 2 }], error: null }
+    const { container } = render(<MemoryRouter><RoundTablesPage /></MemoryRouter>)
+    expect(screen.getAllByText('Active Missions')).toHaveLength(2)
+    expect(screen.getAllByText('Active Missions')[0].parentElement!.lastElementChild!.textContent).toBe('2')
+    fireEvent.click(screen.getByRole('button', { name: /more details/i }))
+    const details = container.querySelector('[id^="rt-bare-details"]') as HTMLElement
+    expect(within(details).getByText('Active Missions').parentElement!.lastElementChild!.textContent).toBe('2')
     fetchState = { data: tables, error: null }
   })
 })

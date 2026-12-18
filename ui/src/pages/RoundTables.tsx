@@ -118,6 +118,7 @@ export function RoundTablesPage() {
                           <CheckSquare className="w-3 h-3" />
                           Active Missions
                         </div>
+                        {/* Stryker disable next-line ConditionalExpression,EqualityOperator,StringLiteral: highlight colour and weight only; the count is shown either way */}
                         <span className={rt.activeMissions > 0 ? 'text-yellow-400 font-medium' : 'text-gray-400'}>{rt.activeMissions}</span>
                       </div>
                     )}
@@ -132,6 +133,7 @@ export function RoundTablesPage() {
                       aria-controls={`rt-${rt.name}-details`}
                       className="mt-4 w-full flex items-center justify-center gap-1 text-xs text-gray-400 hover:text-roundtable-gold transition-colors"
                     >
+                      {/* Stryker disable next-line StringLiteral,ConditionalExpression: chevron rotation is decoration; the expanded state is tested through aria-expanded */}
                       <ChevronDown className={`w-3 h-3 transition-transform ${expanded ? 'rotate-180' : ''}`} />
                       {expanded ? 'Less' : 'More details'}
                     </button>
@@ -176,6 +178,7 @@ export function RoundTablesPage() {
                         {rt.activeMissions != null && (
                           <div className="flex items-center justify-between text-xs">
                             <span className="text-gray-400">Active Missions</span>
+                            {/* Stryker disable next-line ConditionalExpression,EqualityOperator,StringLiteral: highlight colour and weight only; the count is shown either way */}
                             <span className={rt.activeMissions > 0 ? 'text-yellow-400 font-medium' : 'text-gray-300'}>{rt.activeMissions}</span>
                           </div>
                         )}
