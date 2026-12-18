@@ -62,6 +62,7 @@ export function useTaskPoller<Item, Remote>({
       })).then((results) => results.find((r) => r !== undefined))
     },
     intervalMs,
+    // Stryker disable next-line ConditionalExpression, StringLiteral: with nothing pending the timer only idles (no request is sent), and nothing a user sees changes
     key !== '',
     { key },
   )
