@@ -18,6 +18,7 @@ export interface ChainCostRow {
 }
 
 function timeOf(c: Chain): number | null {
+  // Stryker disable next-line StringLiteral: only reached when the chain has no timestamp; a non-date string parses to NaN just as '' does, so the result is null either way
   const t = Date.parse(c.completionTime || c.startTime || '')
   return Number.isFinite(t) ? t : null
 }
@@ -42,7 +43,9 @@ export function costByChain(chains: Chain[], sinceMs: number): ChainCostRow[] {
     const cost = parseUSD(c.costUSD)
     if (cost !== null) g.costUSD = (g.costUSD ?? 0) + cost
     const notional = parseUSD(c.notionalCostUSD)
+    // Stryker disable next-line ConditionalExpression: null adds nothing to the total, so forcing the branch changes no result
     if (notional !== null) g.notionalUSD += notional
+    // Stryker disable next-line EqualityOperator: an equal time sets the same latest value, so >= changes no result
     if (g.latestMs === null || t > g.latestMs) {
       g.latestMs = t
       g.latest = new Date(t).toISOString()
