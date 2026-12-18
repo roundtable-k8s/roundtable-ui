@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { renderHook, waitFor, act } from '@testing-library/react'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter, useNavigate } from 'react-router-dom'
 import type { ReactNode } from 'react'
 import { useSessionData } from './useSessionData'
 import { apiGet, apiFetch, ApiError } from '../../lib/api'
@@ -102,16 +102,15 @@ describe('useSessionData defaults and knight selection', () => {
     expect(result.current.error).toBeNull()
   })
 
-  it('does not override an already selected knight when the fleet reloads', async () => {
+  it('picks the first knight once the fleet loads', async () => {
     route({ 'type=history': () => ({}), 'type=stats': () => ({}), 'type=recent': () => ({}) })
-    const wrapper = ({ children }: { children: ReactNode }) => <MemoryRouter initialEntries={['/sessions?knight=percival']}>{children}</MemoryRouter>
+    const wrapper = ({ children }: { children: ReactNode }) => <MemoryRouter initialEntries={['/sessions']}>{children}</MemoryRouter>
     let fleet: Knight[] = []
-    const { result, rerender } = renderHook(() => useSessionData(fleet), { wrapper })
-    await waitFor(() => expect(result.current.selectedKnight).toBe('percival'))
+    const hook = renderHook(() => useSessionData(fleet), { wrapper })
+    expect(hook.result.current.selectedKnight).toBe('')
     fleet = knights
-    rerender()
-    await act(async () => { await Promise.resolve() })
-    expect(result.current.selectedKnight).toBe('percival')
+    hook.rerender()
+    await waitFor(() => expect(hook.result.current.selectedKnight).toBe('galahad'))
   })
 })
 
@@ -139,6 +138,17 @@ describe('useSessionData ?knight= deep link', () => {
     expect(calls('/api/fleet/percival/session?type=history').length).toBeGreaterThan(0)
     expect(calls('/api/fleet/galahad/')).toHaveLength(0)
     rerender()
+  })
+
+  it('follows an in-app navigation to a different ?knight= while mounted', async () => {
+    const wrapper = ({ children }: { children: ReactNode }) => <MemoryRouter initialEntries={['/sessions?knight=galahad']}>{children}</MemoryRouter>
+    const { result } = renderHook(() => ({ d: useSessionData(knights), nav: useNavigate() }), { wrapper })
+    await waitFor(() => expect(result.current.d.selectedKnight).toBe('galahad'))
+    await waitFor(() => expect(calls('/api/fleet/galahad/session?type=history').length).toBeGreaterThan(0))
+    act(() => result.current.nav('/sessions?knight=percival'))
+    await waitFor(() => expect(result.current.d.selectedKnight).toBe('percival'))
+    await waitFor(() => expect(calls('/api/fleet/percival/session?type=history').length).toBeGreaterThan(0))
+    expect(result.current.d.selectedSession).toBe('live')
   })
 
   it('selects the session the link points at', async () => {
@@ -243,7 +253,7 @@ describe('useSessionData history list', () => {
     expect(result.current.sessions).toEqual([])
   })
 
-  it('a failing history request with a ?pod= link falls back to an empty list and no probe', async () => {
+  it('a failing history request with a ?pod= link falls back to an empty list and and still probes the pod', async () => {
     route({
       'type=history': () => { throw new ApiError(500, 'x') },
       'type=stats': () => ({}),
