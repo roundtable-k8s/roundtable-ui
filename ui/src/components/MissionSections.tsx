@@ -26,7 +26,6 @@ export function KnightStatusList({ statuses, asleep }: { statuses: KnightStatus[
     <div className="space-y-2">
       {statuses.map((knight) => {
         const config = getKnightConfig(knight.name)
-        // Stryker disable next-line BooleanLiteral, UnaryOperator: sleeping is only read in truthy checks (label and icon), so dropping the !! coercion changes nothing
         const sleeping = !knight.ready && !!asleep?.(knight.name)
         const label = knight.ready ? 'Ready' : sleeping ? 'Asleep' : 'Not Ready'
         // Stryker disable next-line StringLiteral: the three colour classes are styling only; the label text next to them carries the state and is tested
