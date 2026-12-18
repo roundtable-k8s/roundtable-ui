@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, renderHook, screen, waitFor, within, fireEvent } from '@testing-library/react'
 import { ChainTrends, SuccessSparkline, useChainSuccess } from './ChainTrends'
 import { chainUsageUrl, historyWindow, rangeOptions, USAGE_MAX_RANGE } from '../lib/history'
@@ -11,6 +11,8 @@ const t0 = Math.floor(NOW / 1000) - 86400
 
 let index: Response
 let usage: Response
+afterEach(() => { vi.restoreAllMocks() })
+
 beforeEach(() => {
   vi.stubGlobal('fetch', vi.fn((url: string) => {
     if (url === '/api/history') return Promise.resolve(index.clone())
@@ -213,7 +215,7 @@ describe('ChainTrends mutation guards', () => {
     fireEvent.click(await screen.findByRole('radio', { name: '30 days' }))
     const w = historyWindow(rangeOptions(limits30)[2], NOW, limits30, true)
     // Only meaningful when the window is exactly 30 days (any time zone without a DST change in it).
-    if (w.to - w.from !== USAGE_MAX_RANGE) return
+    expect(w.to - w.from).toBe(USAGE_MAX_RANGE)
     await screen.findByText('Cost per day')
     expect(screen.queryByText(/Cost charts show only the last 30 days/)).toBeNull()
   })
@@ -221,13 +223,9 @@ describe('ChainTrends mutation guards', () => {
     vi.spyOn(Intl, 'DateTimeFormat').mockImplementation((() => { throw new Error('no tz') }) as unknown as typeof Intl.DateTimeFormat)
     index = json({ configured: true, queries: allQueries, limits })
     usage = json(usageRows)
-    try {
-      render(<ChainTrends chain="nightly" now={NOW} />)
-      await waitFor(() => expect(urls().some((u) => u.startsWith('/api/usage'))).toBe(true))
-      expect(urls().filter((u) => u.startsWith('/api/usage')).every((u) => !u.includes('tz='))).toBe(true)
-    } finally {
-      vi.restoreAllMocks()
-    }
+    render(<ChainTrends chain="nightly" now={NOW} />)
+    await waitFor(() => expect(urls().some((u) => u.startsWith('/api/usage'))).toBe(true))
+    expect(urls().filter((u) => u.startsWith('/api/usage')).every((u) => !u.includes('tz='))).toBe(true)
   })
   it('sends the time zone with the usage query', async () => {
     index = json({ configured: true, queries: allQueries, limits })
@@ -246,6 +244,10 @@ describe('SuccessSparkline drawing', () => {
     expect(svg.querySelector('title')?.textContent).toBe('Success rate, latest 0%')
     expect(svg.querySelector('path')).toHaveAttribute('d', 'M0.0 1.0 L40.0 9.0 L80.0 17.0')
     expect(svg.querySelector('circle')).toBeNull()
+  })
+  it('puts the latest rate in the tooltip', () => {
+    render(<SuccessSparkline chain="n" step={D} points={[{ t: 0, v: 1 }, { t: D, v: 0.5 }]} />)
+    expect(screen.getByTestId('success-sparkline').querySelector('title')?.textContent).toBe('Success rate, latest 50%')
   })
   it('draws a lone point as a dot in the middle', () => {
     render(<SuccessSparkline chain="n" step={D} points={[{ t: 5 * D, v: 0.5 }]} />)
