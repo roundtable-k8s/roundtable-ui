@@ -104,8 +104,13 @@ describe('useSessionData defaults and knight selection', () => {
 
   it('does not override an already selected knight when the fleet reloads', async () => {
     route({ 'type=history': () => ({}), 'type=stats': () => ({}), 'type=recent': () => ({}) })
-    const { result } = render('/sessions?knight=percival')
+    const wrapper = ({ children }: { children: ReactNode }) => <MemoryRouter initialEntries={['/sessions?knight=percival']}>{children}</MemoryRouter>
+    let fleet: Knight[] = []
+    const { result, rerender } = renderHook(() => useSessionData(fleet), { wrapper })
     await waitFor(() => expect(result.current.selectedKnight).toBe('percival'))
+    fleet = knights
+    rerender()
+    await act(async () => { await Promise.resolve() })
     expect(result.current.selectedKnight).toBe('percival')
   })
 })
@@ -130,7 +135,7 @@ describe('useSessionData ?knight= deep link', () => {
   it('applies a link that names a different knight than the current one', async () => {
     const { result, rerender } = render('/sessions?knight=percival')
     await waitFor(() => expect(result.current.selectedKnight).toBe('percival'))
-    expect(calls('knight=')).toHaveLength(0)
+    await waitFor(() => expect(calls('/api/fleet/percival/session?type=history').length).toBeGreaterThan(0))
     expect(calls('/api/fleet/percival/session?type=history').length).toBeGreaterThan(0)
     expect(calls('/api/fleet/galahad/')).toHaveLength(0)
     rerender()
@@ -238,6 +243,18 @@ describe('useSessionData history list', () => {
     expect(result.current.sessions).toEqual([])
   })
 
+  it('a failing history request with a ?pod= link falls back to an empty list and no probe', async () => {
+    route({
+      'type=history': () => { throw new ApiError(500, 'x') },
+      'type=stats': () => ({}),
+      'type=recent': () => ({ entries: [] }),
+    })
+    mFetch.mockResolvedValue(json(200, {}))
+    const { result } = render('/sessions?knight=percival&pod=pod-a&runId=run-1')
+    await waitFor(() => expect(result.current.linkNotice).toBe('No session found for pod pod-a in run run-1; showing the live session.'))
+    expect(result.current.sessions).toEqual([])
+  })
+
   it('treats a missing sessions field as an empty list', async () => {
     route({ 'type=history': () => ({}), 'type=stats': () => ({}), 'type=recent': () => ({ entries: [] }) })
     const { result } = render()
@@ -275,11 +292,15 @@ describe('useSessionData history list', () => {
   })
 
   it('keeps the list when the history request is aborted', async () => {
-    route({ 'type=history': () => { throw abortErr() }, 'type=stats': () => ({}), 'type=recent': () => ({ entries: [] }) })
+    let abort = false
+    route({ 'type=history': () => { if (abort) throw abortErr(); return { sessions: [{ id: 's1', pod: 'p1', messageCount: 1 }] } }, 'type=stats': () => ({}), 'type=recent': () => ({ entries: [] }) })
     const { result } = render()
-    await waitFor(() => expect(calls('type=history')).toHaveLength(1))
+    await waitFor(() => expect(result.current.sessions).toHaveLength(1))
+    abort = true
+    act(() => result.current.setSelectedKnight('percival'))
+    await waitFor(() => expect(calls('/api/fleet/percival/session?type=history')).toHaveLength(1))
     await act(async () => { await Promise.resolve() })
-    expect(result.current.sessions).toEqual([])
+    expect(result.current.sessions).toHaveLength(1)
   })
 })
 
@@ -362,19 +383,23 @@ describe('useSessionData fetchData', () => {
   })
 
   it('an unsupported entries request clears entries quietly (timeline and tree)', async () => {
+    let unsupported = false
     route({
       'type=history': () => ({ sessions: [] }),
       'type=stats': () => ({}),
-      'type=tree': () => { throw new ApiError(404, 'x') },
-      'type=recent': () => { throw new ApiError(404, 'x') },
+      'type=tree': () => { if (unsupported) throw new ApiError(404, 'x'); return { nodes: [{ id: 'n1', parentId: null }] } },
+      'type=recent': () => { if (unsupported) throw new ApiError(404, 'x'); return { entries: [{ id: 'e1', type: 'message' }] } },
     })
     const { result } = render()
-    await waitFor(() => expect(calls('type=recent')).toHaveLength(1))
-    await waitFor(() => expect(result.current.loading).toBe(false))
-    expect(result.current.error).toBeNull()
+    await waitFor(() => expect(result.current.filteredEntries).toHaveLength(1))
     act(() => result.current.setView('tree'))
-    await waitFor(() => expect(calls('type=tree')).toHaveLength(1))
-    await waitFor(() => expect(result.current.loading).toBe(false))
+    await waitFor(() => expect(result.current.tree).toHaveLength(1))
+    unsupported = true
+    await act(async () => { await result.current.fetchData() })
+    expect(result.current.tree).toEqual([])
+    expect(result.current.error).toBeNull()
+    act(() => result.current.setView('timeline'))
+    await waitFor(() => expect(result.current.filteredEntries).toHaveLength(0))
     expect(result.current.error).toBeNull()
   })
 
