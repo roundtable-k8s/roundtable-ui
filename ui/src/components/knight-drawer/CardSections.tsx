@@ -21,11 +21,13 @@ export function KnightCardSection({ entry, fallbackMax }: { entry: CardEntry; fa
   const rt = card.roundtable
   const load = cardLoad(entry, fallbackMax)
   const state = rt.suspended ? 'Suspended' : live ? 'Live' : 'Not live'
+  // Stryker disable StringLiteral: style classes only, no behaviour to check
   const stateClass = rt.suspended
     ? 'bg-red-500/10 text-red-400 border-red-500/20'
     : live
       ? 'bg-green-500/10 text-green-400 border-green-500/20'
       : 'bg-gray-500/10 text-gray-400 border-gray-500/20'
+  // Stryker restore StringLiteral
   return (
     <div data-testid="knight-card-section">
       <h3 className="text-sm font-medium text-gray-400 mb-3 flex items-center gap-2">
@@ -35,6 +37,7 @@ export function KnightCardSection({ entry, fallbackMax }: { entry: CardEntry; fa
       <div className="bg-roundtable-slate rounded-lg p-3 space-y-2">
         {card.description && <p className="text-sm text-gray-300">{sanitizeText(card.description)}</p>}
         <CardRow label="State">
+          {/* Stryker disable next-line StringLiteral: style classes only, no behaviour to check */}
           <span className={`text-xs px-2 py-0.5 rounded-full border ${stateClass}`}>{state}</span>
         </CardRow>
         <CardRow label="Load">
@@ -117,6 +120,7 @@ export function KnightIsolationSection({ isolation: iso }: { isolation: KnightIs
         <Shield className="w-4 h-4" />
         Isolation
       </h3>
+      {/* Stryker disable next-line StringLiteral: style classes only, no behaviour to check */}
       <div className={`bg-roundtable-slate rounded-lg p-3 space-y-2 ${optedOut ? 'border border-red-500/40' : ''}`}>
         <CardRow label="State"><IsolationBadge isolation={iso} /></CardRow>
         {optedOut && (
