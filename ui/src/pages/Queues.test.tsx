@@ -270,6 +270,7 @@ describe('QueuesTable cells (#884)', () => {
   it('shows only the error, not "No consumer yet", when both apply', () => {
     render(<QueuesTable queues={[queue({ consumerFound: false, error: 'lookup failed' })]} history={[]} />)
     expect(screen.getByText('lookup failed')).toBeInTheDocument()
+    expect(screen.getByText('lookup failed').tagName).toBe('DIV')
     expect(screen.queryByText('No consumer yet')).toBeNull()
   })
 
@@ -277,6 +278,8 @@ describe('QueuesTable cells (#884)', () => {
     render(<QueuesTable queues={[queue()]} history={[]} />)
     const row = screen.getByTestId('queue-row-galahad')
     expect(within(row).queryByText('No consumer yet')).toBeNull()
+    // only the name and consumer lines: no error block, notice or empty warning wrapper
+    expect(within(row).getAllByRole('cell')[0].children).toHaveLength(2)
   })
 
   it('shows a clock for a long wait and an alert icon for saturation', () => {

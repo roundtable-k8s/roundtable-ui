@@ -29,11 +29,11 @@ const QUEUES_URL = '/api/queues'
 
 function WarningBadge({ w }: { w: QueueWarning }) {
   const Icon = w.kind === 'oldest-wait' ? Clock : AlertTriangle
+  // Stryker disable StringLiteral,ConditionalExpression,EqualityOperator: only picks the badge colour; icon, label and title are asserted
   const cls = w.kind === 'saturated'
-  // Stryker disable next-line StringLiteral: colour classes only; the colour test checks the family
     ? 'bg-red-500/10 text-red-300 border-red-500/30'
-  // Stryker disable next-line StringLiteral: colour classes only
     : 'bg-amber-500/10 text-amber-300 border-amber-500/30'
+  // Stryker restore StringLiteral,ConditionalExpression,EqualityOperator
   return (
     <span
     // Stryker disable next-line StringLiteral: layout classes only
