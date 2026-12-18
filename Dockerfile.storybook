@@ -1,5 +1,6 @@
 # Static image of the component catalogue: Storybook at /, the Vitest HTML
-# report at /tests/. No API behind it: stories make no network requests.
+# report at /tests/ and the coverage report at /coverage/. No API behind it:
+# stories make no network requests.
 
 # Stage 1: dependencies, shared by the two build stages below
 FROM node:26-alpine AS deps
@@ -12,7 +13,8 @@ COPY ui/ .
 FROM deps AS storybook
 RUN npm run build-storybook -- --output-dir /out
 
-# Stage 3: test report. A failing test fails the image build.
+# Stage 3: test report. A failing test fails the image build. Coverage is on in
+# vitest.config.ts, so the same run writes its HTML report to ./coverage.
 FROM deps AS tests
 RUN npx vitest run --reporter=default --reporter=html --outputFile.html=/out/index.html
 
@@ -23,6 +25,7 @@ LABEL org.opencontainers.image.source="https://github.com/roundtable-k8s/roundta
       org.opencontainers.image.description="Round Table dashboard Storybook and test report"
 COPY --from=storybook /out /public
 COPY --from=tests /out /public/tests
+COPY --from=tests /build/ui/coverage /public/coverage
 ENV SERVER_PORT=8080 \
     SERVER_ROOT=/public \
     SERVER_HEALTH=true

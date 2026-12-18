@@ -125,7 +125,8 @@ jobs:
             ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest
 
   # The component catalogue as its own static image (Dockerfile.storybook):
-  # Storybook at /, the Vitest HTML report at /tests/. Built on every run,
+  # Storybook at /, the Vitest HTML report at /tests/, the coverage report at
+  # /coverage/. Built on every run,
   # pushed only from main, like the dashboard image. Its own job, so it does
   # not slow the dashboard image down.
   storybook-image:
@@ -195,9 +196,16 @@ jobs:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ steps.pw.outputs.version }}-chromium-shell
 
+      # Retried: the only failure of this job so far was this download.
       - name: Install Chromium
         working-directory: ui
-        run: npx playwright install --with-deps --only-shell chromium
+        run: |
+          for attempt in 1 2 3; do
+            if npx playwright install --with-deps --only-shell chromium; then exit 0; fi
+            echo "::warning::Chromium install failed (attempt $attempt of 3)"
+            sleep 15
+          done
+          exit 1
 
       - name: Download Storybook build
         uses: actions/download-artifact@v4

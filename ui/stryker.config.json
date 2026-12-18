@@ -20,7 +20,7 @@
   "incremental": true,
   "incrementalFile": "reports/mutation/stryker-incremental.json",
   "tempDirName": ".stryker-tmp",
-  "ignorePatterns": ["api", "coverage", "reports", "storybook-static", "layout-check-output"],
+  "ignorePatterns": ["/coverage", "/reports", "/storybook-static", "/layout-check-output"],
   "concurrency": 4,
   "dryRunTimeoutMinutes": 20,
   "timeoutMS": 30000,
