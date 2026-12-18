@@ -146,7 +146,7 @@ export function KnightCard({ knight, onClick, activity, card, showTable, queue, 
   const titleClass = `text-sm ${config.color}`
   // Stryker disable next-line StringLiteral: class names only, no behaviour to check
   const labelClass = `text-xs ${display.text}`
-  // Stryker disable next-line StringLiteral: class names only, no behaviour to check
+  // Stryker disable next-line StringLiteral,MethodExpression: class names only, and a stray "false" class name is not observable
   const dotClass = ['w-2.5 h-2.5 rounded-full', display.dot, display.pulse && 'animate-pulse'].filter(Boolean).join(' ')
   // Stryker disable next-line ConditionalExpression,LogicalOperator,EqualityOperator,BooleanLiteral: active only picks the green or grey colour of the bars
   const sparkActive = activity ? activity.recent > 0 || activity.busy : false
