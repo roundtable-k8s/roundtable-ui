@@ -27,10 +27,12 @@ export function FleetPerformance({ allKnightStats }: { allKnightStats: Record<st
         <div className="space-y-2">
           {Object.entries(allKnightStats)
             .filter(([, s]) => s.session)
+            // Stryker disable next-line OptionalChaining: the filter above keeps only entries with a session, so the ?. never short-circuits
             .sort((a, b) => (b[1].session?.cost || 0) - (a[1].session?.cost || 0))
             .map(([name, s]) => {
               const cfg = getKnightConfig(name)
               const maxCost = Math.max(...Object.values(allKnightStats).map(s => s.session?.cost || 0))
+              // Stryker disable next-line OptionalChaining: the filter above keeps only entries with a session, so the ?. never short-circuits
               const barWidth = maxCost > 0 ? ((s.session?.cost || 0) / maxCost * 100) : 0
               return (
                 <div key={name} className="flex items-center gap-3">
@@ -38,6 +40,7 @@ export function FleetPerformance({ allKnightStats }: { allKnightStats: Record<st
                   <div className="flex-1 relative">
                     <ProgressBar percent={barWidth} fillClass="bg-roundtable-gold/30" heightClass="h-5" />
                     <span className="absolute right-2 top-0.5 text-[10px] text-gray-400">
+                      {/* Stryker disable next-line OptionalChaining: the filter above keeps only entries with a session, so the ?. never short-circuits */}
                       {formatCost(s.session?.cost || 0)} · {s.session?.toolCalls || 0} tools · {formatNumber(s.session?.tokens.total || 0)} tokens
                     </span>
                   </div>
