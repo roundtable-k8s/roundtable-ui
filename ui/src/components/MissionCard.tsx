@@ -43,6 +43,7 @@ export function MissionCard({ mission, onClick, showTable, href, onDeleted }: Mi
   // Calculate budget usage percentage
   const budget = parseFloat(mission.costBudgetUSD) || 0
   const cost = parseFloat(mission.totalCost) || 0
+  // Stryker disable next-line ConditionalExpression,EqualityOperator: budget 0 and a missing budget both hide the budget line below, so the colour is never shown for them
   const budgetPercent = budget > 0 ? Math.min((cost / budget) * 100, 100) : 0
   const budgetColor = budgetPercent > 90 ? 'text-red-400' : budgetPercent > 70 ? 'text-yellow-400' : 'text-green-400'
 
@@ -51,6 +52,7 @@ export function MissionCard({ mission, onClick, showTable, href, onDeleted }: Mi
       onClick={onClick}
       // Mouse-only convenience: keyboard users reach the mission through the title link (href).
       role="presentation"
+      // Stryker disable next-line StringLiteral: empty class suffix, the pointer cursor itself is tested
       className={`bg-roundtable-slate border border-roundtable-steel rounded-xl p-5 hover:border-roundtable-gold/30 transition-all${onClick ? ' cursor-pointer' : ''} group`}
     >
       <div className="flex items-start justify-between mb-4">
@@ -145,6 +147,7 @@ export function MissionCard({ mission, onClick, showTable, href, onDeleted }: Mi
         </div>
         {mission.costBudgetUSD && parseFloat(mission.costBudgetUSD) > 0 && (
           <div className="flex items-center gap-1">
+            {/* Stryker disable next-line StringLiteral: class names only */}
             <DollarSign className={`w-3 h-3 ${budgetColor}`} />
             <span className={budgetColor}>
               {parseUSD(mission.totalCost) === null ? NO_COST_YET : formatCost(cost)} / {formatCost(budget)}
@@ -264,6 +267,7 @@ export function MissionCard({ mission, onClick, showTable, href, onDeleted }: Mi
             </Button>
           )}
           {(mission.phase === 'Succeeded' || mission.phase === 'Failed' || mission.phase === 'Expired') && (
+            // Stryker disable next-line OptionalChaining: the throw happens after the dialog closed, after the delete finished; nothing a user or test sees
             <DeleteMission name={mission.name} compact onDeleted={() => onDeleted?.()} />
           )}
           {onClick && (

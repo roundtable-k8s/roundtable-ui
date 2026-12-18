@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest'
 import { apiGet, apiDelete, ApiError } from '../lib/api'
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, within, cleanup } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
 import userEvent from '@testing-library/user-event'
 import { MissionCard } from './MissionCard'
 import type { Mission } from '../hooks/useMissions'
@@ -180,5 +181,154 @@ describe('MissionCard knights (#851)', () => {
     const row = screen.getByLabelText('mission knights')
     expect(within(row).getByRole('img', { name: 'planned-scout' })).toBeInTheDocument()
     expect(within(row).getByRole('img', { name: 'galahad' })).toBeInTheDocument()
+  })
+})
+
+describe('MissionCard mutant coverage', () => {
+  const R = (ui: React.ReactElement) => render(<MemoryRouter>{ui}</MemoryRouter>)
+
+  it('treats a card with null knights and chains as empty', () => {
+    R(<MissionCard mission={mission({ knights: null, chains: null })} />)
+    expect(within(screen.getByLabelText('mission knights')).queryAllByRole('img')).toHaveLength(0)
+    expect(screen.getByText('Chains').nextElementSibling).toBeNull()
+    expect(screen.getAllByText('0').length).toBeGreaterThan(0)
+  })
+
+  it.each(['Succeeded', 'Failed', 'Expired'])('shows %s without a completion time as finished', (phase) => {
+    R(<MissionCard mission={mission({ phase })} />)
+    expect(screen.getByText('Finished (time unknown)')).toBeInTheDocument()
+  })
+
+  it('shows the completion time of a finished mission', () => {
+    R(<MissionCard mission={mission({ completedAt: '2026-01-01T00:01:00Z' })} />)
+    expect(screen.getByText(/^Completed /)).toBeInTheDocument()
+  })
+
+  it('does not treat running phases as finished', () => {
+    R(<MissionCard mission={mission({ phase: 'Active' })} />)
+    expect(screen.getByText('Not started')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /results/ })).toBeNull()
+  })
+
+  it('shows a started time for a running mission', () => {
+    R(<MissionCard mission={mission({ phase: 'Active', startedAt: '2026-01-01T00:00:00Z' })} />)
+    expect(screen.getByText(/^Started /)).toBeInTheDocument()
+  })
+
+  it('shows the planner status only while planning and hides the plan result then', () => {
+    const planningResult = { completedAt: '', chainsGenerated: 1, knightsGenerated: 2, skillsGenerated: 3 }
+    const { unmount } = R(<MissionCard mission={mission({ phase: 'Planning', planningResult })} />)
+    expect(screen.getByText('Planner generating execution plan...')).toBeInTheDocument()
+    expect(screen.queryByText('Planning Complete')).toBeNull()
+    unmount()
+    R(<MissionCard mission={mission({ phase: 'Active', planningResult })} />)
+    expect(screen.queryByText('Planner generating execution plan...')).toBeNull()
+    expect(screen.getByText('Planning Complete')).toBeInTheDocument()
+  })
+
+  it('shows no plan result when there is none', () => {
+    R(<MissionCard mission={mission({ phase: 'Active' })} />)
+    expect(screen.queryByText('Planning Complete')).toBeNull()
+  })
+
+  it('shows the table badge and Meta tag only when asked', () => {
+    const { unmount } = R(<MissionCard mission={mission({ table: 'alpha' })} />)
+    expect(screen.queryByTestId('table-badge')).toBeNull()
+    expect(screen.queryByText('Meta')).toBeNull()
+    unmount()
+    R(<MissionCard showTable mission={mission({ table: 'alpha', metaMission: true })} />)
+    expect(screen.getByTestId('table-badge')).toHaveTextContent('alpha')
+    expect(screen.getByText('Meta')).toBeInTheDocument()
+  })
+
+  it('links the name without opening the card', async () => {
+    const onClick = vi.fn()
+    R(<MissionCard mission={mission()} href="/m/costly" onClick={onClick} />)
+    await userEvent.click(screen.getByRole('link', { name: 'costly' }))
+    expect(onClick).not.toHaveBeenCalled()
+  })
+
+  it('lists three knights and counts the rest', () => {
+    const { unmount } = R(<MissionCard mission={mission({ knights: ['a', 'b', 'c', 'd', 'e'] })} />)
+    expect(within(screen.getByLabelText('mission knights')).getAllByRole('img')).toHaveLength(3)
+    expect(screen.getByText('+2')).toBeInTheDocument()
+    unmount()
+    R(<MissionCard mission={mission({ knights: ['a', 'b', 'c', 'd'] })} />)
+    expect(screen.getByText('+1')).toBeInTheDocument()
+    cleanup()
+    R(<MissionCard mission={mission({ knights: ['a', 'b', 'c'] })} />)
+    expect(screen.queryByText(/^\+\d/)).toBeNull()
+  })
+
+  it.each(['', '0', '-5'])('shows no budget line for budget "%s"', (b) => {
+    R(<MissionCard mission={mission({ costBudgetUSD: b, totalCost: '1' })} />)
+    expect(screen.queryByText(/ \/ /)).toBeNull()
+    expect(screen.queryByText('0')).toBeNull()
+  })
+
+  it('toggles knight statuses, stopping the click', async () => {
+    const onClick = vi.fn()
+    R(<MissionCard onClick={onClick} mission={mission({ knightStatuses: [{ name: 'galahad', ready: true, tasksCompleted: 1, ephemeral: false }] })} />)
+    const b = screen.getByRole('button', { name: /Knights \(1\)/ })
+    expect(b).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.queryByText('Ready')).toBeNull()
+    await userEvent.click(b)
+    expect(b).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByText('Ready')).toBeInTheDocument()
+    await userEvent.click(b)
+    expect(screen.queryByText('Ready')).toBeNull()
+    expect(onClick).not.toHaveBeenCalled()
+  })
+
+  it('has no status toggles for empty lists', () => {
+    R(<MissionCard mission={mission({ knightStatuses: [], chainStatuses: [] })} />)
+    expect(screen.queryByRole('button', { name: /Knights \(/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: /Chains \(/ })).toBeNull()
+  })
+
+  it('toggles chain statuses without opening the card', async () => {
+    const onClick = vi.fn()
+    R(<MissionCard onClick={onClick} mission={mission({ chainStatuses: [{ name: 'build', chainCRName: 'c', phase: 'Succeeded' }] })} />)
+    expect(screen.queryByLabelText('build cost')).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: /Chains \(1\)/ }))
+    expect(screen.getByLabelText('build cost')).toBeInTheDocument()
+    expect(onClick).not.toHaveBeenCalled()
+  })
+
+  it('toggles success criteria and briefing, only when present', async () => {
+    const onClick = vi.fn()
+    const { unmount } = R(<MissionCard mission={mission()} />)
+    expect(screen.queryByRole('button', { name: /Success Criteria/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: /Briefing/ })).toBeNull()
+    unmount()
+    R(<MissionCard onClick={onClick} mission={mission({ successCriteria: 'all green', briefing: 'do it well' })} />)
+    expect(screen.queryByText('all green')).toBeNull()
+    expect(screen.queryByText('do it well')).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: /Success Criteria/ }))
+    expect(screen.getByText('all green')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: /Success Criteria/ }))
+    expect(screen.queryByText('all green')).toBeNull()
+    const br = screen.getByRole('button', { name: /Briefing/ })
+    await userEvent.click(br)
+    expect(br).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByText('do it well')).toBeInTheDocument()
+    await userEvent.click(br)
+    expect(screen.queryByText('do it well')).toBeNull()
+    expect(onClick).not.toHaveBeenCalled()
+  })
+
+  it('shows results only after asking and does not open the card', async () => {
+    const onClick = vi.fn()
+    R(<MissionCard onClick={onClick} mission={mission()} />)
+    expect(screen.queryByText('No results stored yet')).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: 'results' }))
+    expect(onClick).not.toHaveBeenCalled()
+  })
+
+  it('deletes without an onDeleted callback', async () => {
+    R(<MissionCard mission={mission()} />)
+    await userEvent.click(screen.getByRole('button', { name: 'Delete mission costly' }))
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete' }))
+    await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   })
 })
