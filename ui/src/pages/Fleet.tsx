@@ -76,9 +76,9 @@ export function FleetPage() {
   const loads = useKnightLoad()
   // Success rate per day per knight from the usage records (#765); no sparkline when usage is not available.
   // Stryker disable next-line ArithmeticOperator: usageDay is only a memo key that changes once an hour; any monotonic value works
-const usageDay = Math.floor(Date.now() / 3600000)
+  const usageDay = Math.floor(Date.now() / 3600000)
   // Stryker disable next-line ArrayDeclaration: the dependency list only avoids recomputing the window within the hour; same result
-const usageWin = useMemo(() => usageWindow(7, Date.now()), [usageDay]) // eslint-disable-line react-hooks/exhaustive-deps
+  const usageWin = useMemo(() => usageWindow(7, Date.now()), [usageDay]) // eslint-disable-line react-hooks/exhaustive-deps
   const usage = useUsage(usageWin, { table: table || undefined, groupBy: ['knight', 'status'] })
   const hasLoad = knights.some((k) => loads.has(namespacedKey(k)))
   const [{ q, status, load: loadParam, sort: sortValue, knight: knightParam }, setParams] = useUrlParams(FLEET_DEFAULTS, FLEET_ALLOWED)
