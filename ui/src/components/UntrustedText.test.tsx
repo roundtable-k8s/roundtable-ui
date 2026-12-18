@@ -24,6 +24,32 @@ describe('UntrustedText', () => {
     fireEvent.click(screen.getByText(/Show all/))
     expect(screen.getByText('a'.repeat(50))).toBeTruthy()
   })
+
+  it('shows only the first collapseAfter characters, followed by an ellipsis, until expanded', () => {
+    const { container } = render(<UntrustedText text={'0123456789ABCDEF'} collapseAfter={10} />)
+    expect(container.querySelector('pre')?.textContent).toBe('0123456789…')
+    expect(container.textContent).not.toContain('ABCDEF')
+    fireEvent.click(screen.getByRole('button', { name: 'Show all (16 chars)' }))
+    expect(container.querySelector('pre')?.textContent).toBe('0123456789ABCDEF')
+  })
+
+  it('offers a "Show less" button that collapses the content again', () => {
+    const { container } = render(<UntrustedText text={'0123456789ABCDEF'} collapseAfter={10} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Show all (16 chars)' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Show less' }))
+    expect(container.querySelector('pre')?.textContent).toBe('0123456789…')
+  })
+
+  it('does not collapse content whose length equals collapseAfter', () => {
+    const { container } = render(<UntrustedText text={'a'.repeat(10)} collapseAfter={10} />)
+    expect(container.querySelector('pre')?.textContent).toBe('a'.repeat(10))
+    expect(screen.queryByRole('button', { name: /Show all/ })).toBeNull()
+  })
+
+  it('collapses content one character longer than collapseAfter', () => {
+    render(<UntrustedText text={'a'.repeat(11)} collapseAfter={10} />)
+    expect(screen.getByRole('button', { name: 'Show all (11 chars)' })).toBeTruthy()
+  })
 })
 
 describe('SafeMarkdown', () => {
