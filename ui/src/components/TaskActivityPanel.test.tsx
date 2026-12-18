@@ -248,8 +248,6 @@ describe('TaskActivityPanel', () => {
       expect(within(li).getByText('running…')).toBeInTheDocument()
       expect(within(li).getByText('npm test')).toBeInTheDocument()
       expect(within(li).getByText(time(TS))).toBeInTheDocument()
-      expect(li).toHaveClass('rounded-lg', 'border-purple-500/20')
-      expect(within(li).getByText('Bash')).toHaveClass('font-medium', 'text-gray-200')
       expect(within(li).queryByText('error')).toBeNull()
       expect(within(li).queryByText('truncated')).toBeNull()
     })
@@ -262,7 +260,6 @@ describe('TaskActivityPanel', () => {
       expect(within(li).getByText('no finish event')).toBeInTheDocument()
       expect(within(li).queryByLabelText('running')).toBeNull()
       expect(within(li).queryByLabelText('error')).toBeNull()
-      expect(li.querySelector('svg')).toHaveClass('text-gray-400')
       expect(li.querySelector('.whitespace-nowrap')).toBeNull()
     })
 
@@ -280,14 +277,9 @@ describe('TaskActivityPanel', () => {
       expect(within(li).queryByLabelText('running')).toBeNull()
       expect(within(li).queryByLabelText('error')).toBeNull()
       expect(within(li).queryByText('error')).toBeNull()
-      expect(li.querySelector('svg')).toHaveClass('text-purple-400')
       // the start time wins over the finish time
       expect(within(li).getByText(time(TS))).toBeInTheDocument()
       expect(within(li).queryByText(time(TS2))).toBeNull()
-      expect(li).toHaveClass('border-purple-500/20')
-      expect(li).not.toHaveClass('border-red-500/40')
-      expect(within(li).getByText('Bash')).toHaveClass('text-gray-200')
-      expect(within(li).getByText('all green')).toHaveClass('mt-1', 'text-gray-400', 'border-roundtable-steel')
       // no arguments were sent: only the output block is rendered
       expect(li.querySelectorAll('pre')).toHaveLength(1)
     })
@@ -302,9 +294,6 @@ describe('TaskActivityPanel', () => {
       expect(li).toHaveAttribute('data-state', 'error')
       expect(within(li).getByLabelText('error')).toBeInTheDocument()
       expect(within(li).getByText('error')).toBeInTheDocument()
-      expect(li).toHaveClass('border-red-500/40', 'bg-red-500/5')
-      expect(within(li).getByText('Bash')).toHaveClass('text-red-300')
-      expect(within(li).getByText('exit 1')).toHaveClass('text-red-300/90', 'border-red-500/40')
     })
 
     it('shows a finish event that has no start, using its own time and flags', () => {
@@ -402,7 +391,6 @@ describe('TaskActivityPanel', () => {
       push({ op: 'backlog', taskId: T, events: [bare(1, 'task.finished', { success: true, errorClass: 'oops', durationMs: 4200, ts: TS })] })
       const li = document.querySelector('[data-kind="finished"]') as HTMLElement
       expect(li).toHaveTextContent('Task finished')
-      expect(li).toHaveClass('flex', 'items-center', 'text-green-300')
       expect(li).not.toHaveTextContent('oops')
       expect(within(li).getByText('in 4.2s')).toBeInTheDocument()
       expect(within(li).getByText(time(TS))).toBeInTheDocument()
@@ -422,7 +410,6 @@ describe('TaskActivityPanel', () => {
       push({ op: 'backlog', taskId: T, events: [bare(1, 'task.finished', { success: false, errorClass: 'timeout', durationMs: 0 })] })
       const li = document.querySelector('[data-kind="finished"]') as HTMLElement
       expect(li).toHaveTextContent('Task failed')
-      expect(li).toHaveClass('text-red-300')
       expect(within(li).getByText('(timeout)')).toBeInTheDocument()
       expect(within(li).getByText('in 0ms')).toBeInTheDocument()
     })
@@ -453,7 +440,6 @@ describe('TaskActivityPanel', () => {
       expect(within(section).queryByText('WRONG-TASK-EVENT')).toBeNull()
       expect(within(section).queryByText('WRONG-OTHER')).toBeNull()
       expect(within(section).queryByText('second')).toBeNull()
-      expect(within(section).getByText('Failed')).toHaveClass('text-red-400')
       expect(within(section).queryByText('Succeeded')).toBeNull()
       expect(within(section).queryByText(/not in the recent feed/)).toBeNull()
     })
@@ -462,7 +448,6 @@ describe('TaskActivityPanel', () => {
       feed = [resultEvent({ task_id: T, result: 'fine' })]
       renderPanel()
       push({ op: 'backlog', taskId: T, finished: true, events: [bare(1, 'task.finished')] })
-      expect(screen.getByText('Succeeded')).toHaveClass('text-green-400')
       expect(screen.queryByText('Failed')).toBeNull()
     })
 

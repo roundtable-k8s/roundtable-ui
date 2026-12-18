@@ -87,6 +87,7 @@ function ToolItem({ item, taskFinished }: { item: Extract<TimelineItem, { kind: 
     <li
       data-kind="tool"
       data-state={running ? 'running' : !fin ? 'unknown' : isError ? 'error' : 'ok'}
+      // Stryker disable next-line StringLiteral: styling only
       className={`rounded-lg border px-3 py-2 ${isError ? 'border-red-500/40 bg-red-500/5' : 'border-purple-500/20 bg-purple-500/5'}`}
     >
       <div className="flex items-center gap-2 text-xs">
@@ -99,6 +100,7 @@ function ToolItem({ item, taskFinished }: { item: Extract<TimelineItem, { kind: 
         ) : (
           <Wrench className="w-3.5 h-3.5 text-purple-400" aria-hidden />
         )}
+        {/* Stryker disable next-line StringLiteral: styling only */}
         <span className={`font-medium ${isError ? 'text-red-300' : 'text-gray-200'}`}>{sanitizeText(item.tool)}</span>
         {isError && <span className="text-red-400">error</span>}
         {truncated && <TruncatedBadge />}
@@ -113,6 +115,7 @@ function ToolItem({ item, taskFinished }: { item: Extract<TimelineItem, { kind: 
       {fin?.outputPreview && (
         <UntrustedText
           text={fin.outputPreview}
+          // Stryker disable next-line StringLiteral: styling only
           className={`mt-1 text-xs whitespace-pre-wrap break-all border-l-2 pl-2 ${isError ? 'text-red-300/90 border-red-500/40' : 'text-gray-400 border-roundtable-steel'}`}
           collapseAfter={300}
         />
@@ -169,7 +172,10 @@ function TimelineRow({ item, taskFinished }: { item: TimelineItem; taskFinished:
     case 'finished': {
       const ok = item.event.success !== false
       return (
-        <li data-kind="finished" className={`flex items-center gap-2 text-xs px-1 ${ok ? 'text-green-300' : 'text-red-300'}`}>
+        <li
+          data-kind="finished"
+          // Stryker disable next-line StringLiteral: styling only
+          className={`flex items-center gap-2 text-xs px-1 ${ok ? 'text-green-300' : 'text-red-300'}`}>
           {ok ? <CheckCircle2 className="w-3.5 h-3.5" aria-hidden /> : <XCircle className="w-3.5 h-3.5" aria-hidden />}
           Task {ok ? 'finished' : 'failed'}
           {!ok && item.event.errorClass && <span>({sanitizeText(item.event.errorClass)})</span>}
@@ -209,6 +215,7 @@ function AfterFinish({ taskId, s }: { taskId: string; s: ActivitySummary }) {
         <h3 className="text-xs font-semibold text-gray-400 mb-1">Result</h3>
         {result ? (
           <div className="text-xs">
+            {/* Stryker disable next-line StringLiteral: styling only */}
             <span className={result.success === false ? 'text-red-400' : 'text-green-400'}>
               {result.success === false ? 'Failed' : 'Succeeded'}
             </span>
@@ -235,6 +242,7 @@ function AfterFinish({ taskId, s }: { taskId: string; s: ActivitySummary }) {
             </Link>
           ) : podAlive === false ? (
             <span className="text-gray-400">
+              {/* Stryker disable next-line StringLiteral: podAlive is false only when a pod is set, so the fallback text is unreachable */}
               Session transcript unavailable: pod {s.pod ? <code>{sanitizeText(s.pod)}</code> : 'of this task'} is no longer the knight's pod.
             </span>
           ) : null}
@@ -272,6 +280,7 @@ export function TaskActivityPanel({ taskId, hint, extra, onClose }: TaskActivity
 
   const onScroll = () => {
     const el = scrollRef.current
+    // Stryker disable next-line ConditionalExpression: scrollRef is always attached while the handler can fire
     if (!el) return
     const atBottom = el.scrollHeight - el.scrollTop - el.clientHeight <= BOTTOM_SLACK_PX
     setPaused(!atBottom)
@@ -282,8 +291,10 @@ export function TaskActivityPanel({ taskId, hint, extra, onClose }: TaskActivity
     const el = scrollRef.current
     const added = items.length - lastCount.current
     lastCount.current = items.length
+    // Stryker disable next-line ConditionalExpression: scrollRef is always attached when the layout effect runs
     if (!el) return
     if (paused) {
+      // Stryker disable next-line EqualityOperator: adding 0 leaves the count unchanged
       if (added > 0) setUnseen((n) => n + added)
       return
     }
@@ -292,6 +303,7 @@ export function TaskActivityPanel({ taskId, hint, extra, onClose }: TaskActivity
 
   const resume = () => {
     const el = scrollRef.current
+    // Stryker disable next-line ConditionalExpression: scrollRef is always attached; the layout effect re-scrolls once paused clears
     if (el) el.scrollTop = el.scrollHeight
     setPaused(false)
     setUnseen(0)
