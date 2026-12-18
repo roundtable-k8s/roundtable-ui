@@ -94,9 +94,12 @@ export function useKnightSession() {
     const c = new AbortController()
     controllers.current[kind] = c
     return c.signal
+  // Stryker disable next-line ArrayDeclaration: hook dependency list; every dependency is stable (refs, setState, begin), so a different list never changes behaviour
   }, [])
   useEffect(() => () => {
+    // Stryker disable next-line OptionalChaining: Object.values of the controllers map never holds undefined, so the guard is never exercised
     for (const c of Object.values(controllers.current)) c?.abort()
+  // Stryker disable next-line ArrayDeclaration: hook dependency list; every dependency is stable (refs, setState, begin), so a different list never changes behaviour
   }, [])
 
   const fetchStats = useCallback(async (knight: string, timeoutMs = SESSION_TIMEOUT_MS) => {
@@ -121,6 +124,7 @@ export function useKnightSession() {
     } finally {
       if (!stale()) setLoading(false)
     }
+  // Stryker disable next-line ArrayDeclaration: hook dependency list; every dependency is stable (refs, setState, begin), so a different list never changes behaviour
   }, [begin])
 
   const fetchRecent = useCallback(async (knight: string, limit = 20, timeoutMs = SESSION_TIMEOUT_MS) => {
@@ -137,6 +141,7 @@ export function useKnightSession() {
       const kind = classifyIntrospectError(e)
       if (kind !== 'unsupported') setError(introspectErrorMessage(kind))
     }
+  // Stryker disable next-line ArrayDeclaration: hook dependency list; every dependency is stable (refs, setState, begin), so a different list never changes behaviour
   }, [begin])
 
   const fetchTree = useCallback(async (knight: string, timeoutMs = SESSION_TIMEOUT_MS) => {
@@ -153,10 +158,12 @@ export function useKnightSession() {
       const kind = classifyIntrospectError(e)
       if (kind !== 'unsupported') setError(introspectErrorMessage(kind))
     }
+  // Stryker disable next-line ArrayDeclaration: hook dependency list; every dependency is stable (refs, setState, begin), so a different list never changes behaviour
   }, [begin])
 
   // Drop the current knight's data (and invalidate in-flight requests) when the knight changes.
   const reset = useCallback(() => {
+    // Stryker disable next-line OptionalChaining: Object.values of the controllers map never holds undefined, so the guard is never exercised
     for (const c of Object.values(controllers.current)) c?.abort()
     latest.current.stats++
     latest.current.recent++
@@ -165,6 +172,7 @@ export function useKnightSession() {
     setRecent([])
     setTree([])
     setError(null)
+  // Stryker disable next-line ArrayDeclaration: hook dependency list; every dependency is stable (refs, setState, begin), so a different list never changes behaviour
   }, [])
 
   return { stats, recent, tree, loading, error, fetchStats, fetchRecent, fetchTree, reset }
