@@ -20,62 +20,145 @@ env:
   IMAGE_NAME: ${{ github.repository }}
 
 jobs:
-  build:
+  # The pipeline is split so that nothing waits for work it does not need:
+  #   ui          the UI tests (once, with the HTML and coverage reports) and the UI build
+  #   storybook   the Storybook build, which ui-layout and storybook-image use
+  #   go          gofmt, vet and the API tests
+  #   image       the dashboard image
+  # `build` at the end is the required check: it passes when those four did.
+
+  ui:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      packages: write
-    outputs:
-      ui: ${{ steps.changes.outputs.ui }}
     steps:
       - uses: actions/checkout@v4
-
-      # The layout check (ui-layout job) runs only on pull requests that touch ui/.
-      - name: Detect UI changes
-        id: changes
-        if: github.event_name == 'pull_request'
-        run: |
-          git fetch --no-tags --depth=1 origin "${{ github.event.pull_request.base.sha }}"
-          if git diff --name-only "${{ github.event.pull_request.base.sha }}" HEAD | grep -q '^ui/'; then
-            echo "ui=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "ui=false" >> "$GITHUB_OUTPUT"
-          fi
-
-      - name: Setup Go
-        uses: actions/setup-go@v5
         with:
-          go-version-file: api/go.mod
-          cache-dependency-path: api/go.sum
+          persist-credentials: false
 
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
           node-version: '26'
+          cache: npm
+          cache-dependency-path: ui/package-lock.json
 
       - name: Install UI deps
         working-directory: ui
         run: npm ci
 
+      # `npm test` plus the HTML report. Coverage is on in vitest.config.ts and
+      # goes to ui/coverage. Both end up in the Storybook image, so the tests
+      # run once per pipeline and not again while that image builds.
       - name: UI tests
         working-directory: ui
-        run: npm test
+        run: npx vitest run --reporter=default --reporter=html --outputFile.html=test-report/index.html
 
       - name: Build UI
         working-directory: ui
         run: npm run build
+
+      - name: Upload the test and coverage reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-reports
+          path: |
+            ui/test-report
+            ui/coverage
+          retention-days: 3
+
+  storybook:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      ui: ${{ steps.changes.outputs.ui }}
+      playwright: ${{ steps.pw.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      # The layout check (ui-layout job) runs only on pull requests that touch ui/.
+      - name: Detect UI changes
+        id: changes
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          git fetch --no-tags --depth=1 origin "$BASE_SHA"
+          if git diff --name-only "$BASE_SHA" HEAD | grep -q '^ui/'; then
+            echo "ui=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ui=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '26'
+          cache: npm
+          cache-dependency-path: ui/package-lock.json
+
+      - name: Install UI deps
+        working-directory: ui
+        run: npm ci
+
+      # Names the browser cache that ui-layout restores.
+      - name: Playwright version
+        id: pw
+        working-directory: ui
+        run: echo "version=$(node -p "require('playwright/package.json').version")" >> "$GITHUB_OUTPUT"
 
       - name: Build Storybook
         working-directory: ui
         run: npm run build-storybook
 
       - name: Upload Storybook build
-        if: steps.changes.outputs.ui == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: storybook-static
           path: ui/storybook-static
           retention-days: 3
+
+      # A pull request can only read caches saved on main, and ui-layout never
+      # runs on main. So main keeps the browser cache filled: one download per
+      # Playwright version, none on pull requests.
+      - name: Look for the Playwright browser cache
+        id: pwcache
+        if: github.event_name == 'push'
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.pw.outputs.version }}-chromium-shell
+          lookup-only: true
+
+      - name: Download Chromium for the cache
+        if: github.event_name == 'push' && steps.pwcache.outputs.cache-hit != 'true'
+        working-directory: ui
+        run: npx playwright install --only-shell chromium
+
+      - name: Save the Playwright browser cache
+        if: github.event_name == 'push' && steps.pwcache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.pw.outputs.version }}-chromium-shell
+
+  go:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: api/go.mod
+          cache-dependency-path: api/go.sum
 
       - name: Go fmt
         working-directory: api
@@ -94,6 +177,16 @@ jobs:
       - name: Go test
         working-directory: api
         run: go test -race ./...
+
+  image:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Short version
         run: echo "SHORT_SHA=${GITHUB_SHA::7}" >> "$GITHUB_ENV"
@@ -124,18 +217,51 @@ jobs:
             ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ github.sha }}
             ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest
 
+  # The required check (the protect-main ruleset names `build`). It runs even
+  # when a job above failed or was cancelled, and passes only if all four
+  # succeeded: a job that is merely skipped would otherwise count as passed.
+  build:
+    needs: [ui, storybook, go, image]
+    if: always()
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: All parts passed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "ui, storybook, go, image: $RESULTS"
+          for r in $RESULTS; do
+            if [ "$r" != success ]; then exit 1; fi
+          done
+
   # The component catalogue as its own static image (Dockerfile.storybook):
   # Storybook at /, the Vitest HTML report at /tests/, the coverage report at
-  # /coverage/. Built on every run,
-  # pushed only from main, like the dashboard image. Its own job, so it does
-  # not slow the dashboard image down.
+  # /coverage/. Built on every run, pushed only from main, like the dashboard
+  # image. It packs what the ui and storybook jobs already produced (the
+  # `prebuilt` stage), so nothing is built or tested a second time here.
   storybook-image:
+    needs: [ui, storybook]
     runs-on: ubuntu-latest
     permissions:
       contents: read
       packages: write
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Download Storybook build
+        uses: actions/download-artifact@v4
+        with:
+          name: storybook-static
+          path: ci-out/storybook
+
+      - name: Download the test and coverage reports
+        uses: actions/download-artifact@v4
+        with:
+          name: ui-reports
+          path: ci-out/reports
 
       - uses: docker/setup-buildx-action@v3
 
@@ -152,26 +278,31 @@ jobs:
         with:
           context: .
           file: Dockerfile.storybook
+          target: prebuilt
           push: ${{ github.event_name == 'push' }}
-          cache-from: type=gha,scope=storybook
-          cache-to: type=gha,mode=max,scope=storybook
           tags: |
             ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}-storybook:${{ github.sha }}
             ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}-storybook:latest
 
   # Opens every story in headless Chromium and fails on new overlap, horizontal
   # overflow, clipped text and low contrast (ui/scripts/story-layout-check.mjs).
-  # Not a required check yet. Move it to another runner by setting the
-  # UI_BROWSER_RUNNER repository variable.
+  # Not a required check yet. It waits only for the Storybook build. Chromium
+  # comes from a cache that the storybook job fills on main, so a pull request
+  # downloads nothing; the system libraries and fonts are still installed here.
+  # (Playwright's own container image was tried and dropped: its default fonts
+  # differ from the runner's, which changes what overflows.) Move it to another
+  # runner by setting the UI_BROWSER_RUNNER repository variable.
   ui-layout:
-    needs: build
-    if: needs.build.outputs.ui == 'true'
+    needs: storybook
+    if: needs.storybook.outputs.ui == 'true'
     runs-on: ${{ vars.UI_BROWSER_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 15
     permissions:
       contents: read
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Setup Node
         uses: actions/setup-node@v4
@@ -184,19 +315,14 @@ jobs:
         working-directory: ui
         run: npm ci
 
-      - name: Playwright version
-        id: pw
-        working-directory: ui
-        run: echo "version=$(node -p "require('playwright/package.json').version")" >> "$GITHUB_OUTPUT"
-
       - name: Restore Playwright browser cache
-        id: pwcache
         uses: actions/cache/restore@v4
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ steps.pw.outputs.version }}-chromium-shell
+          key: playwright-${{ runner.os }}-${{ needs.storybook.outputs.playwright }}-chromium-shell
 
-      # Retried: the only failure of this job so far was this download.
+      # With the cache restored this installs only the system libraries and
+      # fonts. Retried: the failures of this job so far were this step's network.
       - name: Install Chromium
         working-directory: ui
         run: |
@@ -231,14 +357,6 @@ jobs:
       - name: Layout check
         working-directory: ui
         run: npm run check:layout
-
-      # Saved even when the check is red, so a failing run does not redownload Chromium.
-      - name: Save Playwright browser cache
-        if: always() && steps.pwcache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v4
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ steps.pw.outputs.version }}-chromium-shell
 
       - name: Upload screenshots of failing stories
         if: failure()

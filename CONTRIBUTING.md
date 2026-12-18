@@ -118,7 +118,9 @@ The catalogue is also published as a static image, `ghcr.io/roundtable-k8s/round
 (`Dockerfile.storybook`, pushed from `main` with the commit SHA and `latest` tags). It serves
 Storybook at `/`, the Vitest HTML report at `/tests/` and the coverage report at `/coverage/` on port 8080, runs as a non-root user and
 writes nothing, so it works with a read-only root filesystem. `GET /health` answers 200 for probes.
-A failing test fails the image build. To try it locally:
+A local build runs the tests itself, and a failing test fails it. CI builds the `prebuilt` stage
+instead, from what its `ui` and `storybook` jobs produced, so the tests run once per pipeline.
+To try it locally:
 
 ```bash
 docker build -f Dockerfile.storybook -t roundtable-ui-storybook .
@@ -253,7 +255,8 @@ The job runs on `${{ vars.UI_BROWSER_RUNNER || 'ubuntu-latest' }}`; set that
 repository variable to move it to another runner. A self-hosted runner also needs
 passwordless sudo and apt, because the job runs `playwright install --with-deps`
 (or Chromium and its system libraries preinstalled and that step removed), so
-moving it may take more than the variable.
+moving it may take more than the variable. The browser itself comes from a cache that
+the `storybook` job fills on `main`; a pull request only installs the system libraries.
 
 ### Mutation testing
 

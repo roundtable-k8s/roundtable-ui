@@ -7,3 +7,4 @@ api/roundtable-ui
 .DS_Store
 ui/reports/
 ui/.stryker-tmp/
+ci-out/

@@ -4,3 +4,4 @@ storybook-static
 tsconfig.tsbuildinfo
 layout-check-output
 coverage/
+test-report/
