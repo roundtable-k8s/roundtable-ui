@@ -777,6 +777,8 @@ describe('DashboardPage behaviour details', () => {
     it('counts only running tasks of the selected table, and those without a table under "none"', () => {
       const tt = (id: string, table?: string) => [id, { taskId: id, knight: 'galahad', status: 'running', startedAt: '', table }] as const
       setRunning(tt('a', 'a'), tt('b', 'b'), tt('c', 'b'), tt('d'))
+      // the chains request carries the table, which the default api mock does not answer with a list
+      withChains([])
       window.history.replaceState(null, '', '/?table=b')
       renderDashboard()
       expect(statValue('Running Tasks')).toBe('2')
