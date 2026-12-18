@@ -24,6 +24,7 @@ export function shouldBackOff(e: unknown): boolean {
  */
 export function nextDelay(baseMs: number, failures: number, retryAfterMs = 0): number {
   const cap = Math.min(5 * baseMs, 60_000)
+  // Stryker disable next-line EqualityOperator: at failures = 0 both branches return baseMs, so `>= 0` is the same result
   const backoff = failures > 0 ? Math.min(baseMs * 2 ** failures, Math.max(cap, baseMs)) : baseMs
   return Math.max(backoff, retryAfterMs)
 }
