@@ -19,12 +19,34 @@ describe('shortPodName', () => {
     expect(shortPodName('galahad-7d9f-x2k', 'Galahad')).toBe('7d9f-x2k')
     expect(shortPodName('other-1', 'galahad')).toBe('other-1')
   })
+  it('keeps a pod name that does not start with the knight prefix, even when longer', () => {
+    expect(shortPodName('other-long-pod-name', 'galahad')).toBe('other-long-pod-name')
+  })
+  it('keeps the full name when the pod is exactly the prefix', () => {
+    expect(shortPodName('galahad-', 'galahad')).toBe('galahad-')
+  })
 })
 
 describe('podColor', () => {
   it('cycles the palette', () => {
     expect(podColor(0)).toBe(POD_COLORS[0])
     expect(podColor(POD_COLORS.length)).toBe(POD_COLORS[0])
+  })
+  it('uses the exact palette, in order, so each pod keeps its colour', () => {
+    expect(POD_COLORS).toEqual([
+      'text-sky-400',
+      'text-emerald-400',
+      'text-amber-400',
+      'text-fuchsia-400',
+      'text-rose-400',
+      'text-lime-400',
+      'text-cyan-400',
+      'text-orange-400',
+    ])
+    expect(POD_COLORS.map((_, i) => podColor(i))).toEqual(POD_COLORS)
+  })
+  it('wraps negative indexes into the palette', () => {
+    expect(podColor(-1)).toBe(POD_COLORS[POD_COLORS.length - 1])
   })
 })
 
@@ -38,6 +60,50 @@ describe('parseTimestampedLine', () => {
   it('keeps lines without a timestamp', () => {
     expect(parseTimestampedLine('  at foo()')).toEqual({ ts: null, text: '  at foo()' })
   })
+  it('accepts a timestamp without fractional seconds', () => {
+    expect(parseTimestampedLine('2026-11-24T10:00:00Z hi')).toEqual({
+      ts: Date.parse('2026-11-24T10:00:00Z'),
+      text: 'hi',
+    })
+  })
+  it('accepts numeric UTC offsets, positive and negative', () => {
+    expect(parseTimestampedLine('2026-11-24T10:00:00+02:00 hi')).toEqual({
+      ts: Date.parse('2026-11-24T10:00:00+02:00'),
+      text: 'hi',
+    })
+    expect(parseTimestampedLine('2026-11-24T10:00:00.5-05:00 hi')).toEqual({
+      ts: Date.parse('2026-11-24T10:00:00.5-05:00'),
+      text: 'hi',
+    })
+  })
+  it('requires the timestamp at the start of the line', () => {
+    expect(parseTimestampedLine('note 2026-11-24T10:00:00Z hi')).toEqual({
+      ts: null,
+      text: 'note 2026-11-24T10:00:00Z hi',
+    })
+  })
+  it('requires the space and the T separator', () => {
+    expect(parseTimestampedLine('2026-11-24 10:00:00Z hi')).toEqual({ ts: null, text: '2026-11-24 10:00:00Z hi' })
+    expect(parseTimestampedLine('2026-11-2410:00:00Z hi')).toEqual({ ts: null, text: '2026-11-2410:00:00Z hi' })
+    expect(parseTimestampedLine('2026-11-24T10:00:00Zhi')).toEqual({ ts: null, text: '2026-11-24T10:00:00Zhi' })
+  })
+  it('requires seconds and a zone, and two-digit fields', () => {
+    expect(parseTimestampedLine('2026-11-24T10:00 hi')).toEqual({ ts: null, text: '2026-11-24T10:00 hi' })
+    expect(parseTimestampedLine('2026-11-24T10:00:00 hi')).toEqual({ ts: null, text: '2026-11-24T10:00:00 hi' })
+    expect(parseTimestampedLine('2026-1-24T10:00:00Z hi')).toEqual({ ts: null, text: '2026-1-24T10:00:00Z hi' })
+  })
+  it('keeps an empty message after the timestamp', () => {
+    expect(parseTimestampedLine('2026-11-24T10:00:00Z ')).toEqual({
+      ts: Date.parse('2026-11-24T10:00:00Z'),
+      text: '',
+    })
+  })
+  it('keeps the line when the timestamp is out of range', () => {
+    expect(parseTimestampedLine('2026-13-01T10:00:00Z hi')).toEqual({
+      ts: null,
+      text: '2026-13-01T10:00:00Z hi',
+    })
+  })
 })
 
 describe('mergePodLogs', () => {
@@ -50,5 +116,31 @@ describe('mergePodLogs', () => {
   })
   it('skips empty lines', () => {
     expect(mergePodLogs([{ pod: 'a', text: '\n\n' }])).toEqual([])
+  })
+  it('keeps untimestamped lines that open a stream before every timed line', () => {
+    const merged = mergePodLogs([
+      { pod: 'a', text: '2026-11-24T10:00:01Z a1\n' },
+      { pod: 'b', text: 'orphan\n2026-11-24T10:00:02Z b1\n' },
+    ])
+    expect(merged).toEqual([
+      { pod: 'b', ts: null, text: 'orphan' },
+      { pod: 'a', ts: Date.parse('2026-11-24T10:00:01Z'), text: 'a1' },
+      { pod: 'b', ts: Date.parse('2026-11-24T10:00:02Z'), text: 'b1' },
+    ])
+  })
+  it('keeps the input order for lines with the same time, across and within pods', () => {
+    const merged = mergePodLogs([
+      { pod: 'a', text: '2026-11-24T10:00:01Z a1\n2026-11-24T10:00:01Z a2\n' },
+      { pod: 'b', text: '2026-11-24T10:00:01Z b1\n2026-11-24T10:00:01Z b2\n2026-11-24T10:00:01Z b3\n' },
+      { pod: 'c', text: '2026-11-24T10:00:01Z c1\n' },
+    ])
+    expect(merged.map((l) => `${l.pod}:${l.text}`)).toEqual(['a:a1', 'a:a2', 'b:b1', 'b:b2', 'b:b3', 'c:c1'])
+  })
+  it('keeps a continuation line with the time of the line before it', () => {
+    const merged = mergePodLogs([
+      { pod: 'a', text: '2026-11-24T10:00:05Z late\n  cont\n' },
+      { pod: 'b', text: '2026-11-24T10:00:03Z early\n' },
+    ])
+    expect(merged.map((l) => `${l.pod}:${l.text}`)).toEqual(['b:early', 'a:late', 'a:  cont'])
   })
 })
