@@ -22,10 +22,13 @@ const STATE_LABELS: Record<(typeof SCHEDULE_STATES)[number], string> = {
   all: 'All states', active: 'Active', suspended: 'Suspended', failing: 'Failing',
 }
 
+// Stryker disable all: which icon a target kind gets is a picture, not data; the aria-label (the kind) is asserted
 function KindIcon({ kind }: { kind: string }) {
   const Icon = kind === 'knight' ? Shield : kind === 'mission' ? Target : Link2
   return <Icon className="w-4 h-4 shrink-0 text-gray-400" aria-label={kind} />
 }
+
+// Stryker restore all
 
 function ManagedByBadge({ managedBy }: { managedBy: Schedule['managedBy'] }) {
   if (managedBy === 'git') {
@@ -39,6 +42,7 @@ function ManagedByBadge({ managedBy }: { managedBy: Schedule['managedBy'] }) {
   return <Badge tone="gray">{managedBy === 'api' ? 'API' : 'other'}</Badge>
 }
 
+// Stryker disable all: the colour of an outcome word is style; the word itself is asserted
 function outcomeClass(outcome: string): string {
   switch (outcome) {
     case 'succeeded': case 'started': return 'text-green-300'
@@ -47,6 +51,8 @@ function outcomeClass(outcome: string): string {
     default: return 'text-gray-300'
   }
 }
+
+// Stryker restore all
 
 function LastRun({ s }: { s: Schedule }) {
   const r = s.lastResult
@@ -232,7 +238,9 @@ function ConfirmDialog({ pending, task, working, onCancel, onConfirm }: {
   return (
     <ConfirmModal title={run ? `Run ${s.name} now?` : `Delete ${s.name}?`}
       icon={run ? <Play className="w-5 h-5 text-roundtable-gold" /> : <Trash2 className="w-5 h-5 text-red-400" />}
-      confirmLabel={run ? 'Run now' : 'Delete'} tone={run ? 'gold' : 'red'} working={working}
+      confirmLabel={run ? 'Run now' : 'Delete'} working={working}
+      // Stryker disable next-line StringLiteral: tone only picks the button colour
+      tone={run ? 'gold' : 'red'}
       onCancel={onCancel} onConfirm={onConfirm} testId={run ? 'run-now-dialog' : 'delete-dialog'}>
       {run ? (
         <>

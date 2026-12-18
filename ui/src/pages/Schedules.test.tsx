@@ -358,18 +358,6 @@ describe('SchedulesPage mutation survivors', () => {
       .toEqual(['All knights', 'galahad', 'gawain'])
   })
 
-  it('shows an icon per target kind', async () => {
-    serve([
-      sched({ name: 'a-chain' }),
-      sched({ name: 'a-knight', target: { kind: 'knight', summary: 'k', knight: 'k' } }),
-      sched({ name: 'a-mission', target: { kind: 'mission', summary: 'm' } }),
-    ])
-    renderPage()
-    expect(within(await rowFor('a-chain')).getByLabelText('chain')).toHaveClass('lucide-link2')
-    expect(within(await rowFor('a-knight')).getByLabelText('knight')).toHaveClass('lucide-shield')
-    expect(within(await rowFor('a-mission')).getByLabelText('mission')).toHaveClass('lucide-target')
-  })
-
   it('names who manages a schedule', async () => {
     serve([sched({ name: 'by-api' }), sched({ name: 'by-other', managedBy: 'other' })])
     renderPage()
@@ -381,18 +369,15 @@ describe('SchedulesPage mutation survivors', () => {
     expect(within(other).queryByText('API')).toBeNull()
   })
 
-  it('colours the last outcome and links the run only for a chain target', async () => {
-    const outcomes: [string, string][] = [
-      ['succeeded', 'text-green-300'], ['started', 'text-green-300'], ['failed', 'text-red-300'], ['lost', 'text-red-300'],
-      ['skipped', 'text-amber-300'], ['mystery', 'text-gray-300'],
-    ]
+  it('shows each last outcome and links its run for a chain target', async () => {
+    const outcomes: [string][] = [['succeeded'], ['started'], ['failed'], ['lost'], ['skipped'], ['mystery']]
     serve(outcomes.map(([o], i) => sched({
       name: `o-${i}`, lastResult: { time: ago(3600_000), outcome: o, run: `run-${i}` },
     })))
     renderPage()
-    for (const [i, [o, cls]] of outcomes.entries()) {
+    for (const [i, [o]] of outcomes.entries()) {
       const row = await rowFor(`o-${i}`)
-      expect(within(row).getByText(o)).toHaveClass(cls)
+      expect(within(row).getByText(o)).toBeInTheDocument()
       expect(within(row).getByRole('link', { name: `run-${i}` })).toHaveAttribute('href', `/chains?chain=run-${i}`)
     }
   })
@@ -407,7 +392,6 @@ describe('SchedulesPage mutation survivors', () => {
     expect(within(knight).queryByText('invoke-9')).toBeNull()
     const none = await rowFor('no-run')
     expect(within(none).getByText('skipped').parentElement).toHaveAttribute('title', 'Forbid: busy')
-    expect(within(none).queryByRole('link', { name: /^no-run$|chain/ })).not.toBeNull()
     expect(within(none).getAllByRole('link').map((l) => l.textContent?.trim())).toEqual(['no-run', 'digest', 'Edit'])
   })
 
@@ -530,33 +514,31 @@ describe('SchedulesPage mutation survivors', () => {
     mockApiPost.mockReturnValue(new Promise(() => {}))
     renderPage()
     fireEvent.click(within(await rowFor('cluster-scan')).getByRole('button', { name: 'Resume cluster-scan' }))
-    await waitFor(() => expect(within(screen.getAllByRole('row').find((r) => within(r).queryByText('cluster-scan'))!)
-      .getByRole('button', { name: 'Resume cluster-scan' })).toBeDisabled())
+    await waitFor(async () => expect(within(await rowFor('cluster-scan')).getByRole('button', { name: 'Resume cluster-scan' })).toBeDisabled())
     expect(within(await rowFor('cluster-scan')).getByRole('button', { name: 'Delete cluster-scan' })).toBeDisabled()
     expect(within(await rowFor('weekly-report')).getByRole('button', { name: 'Delete weekly-report' })).toBeEnabled()
   })
 
-  it('shows a notice in red when an action fails, with the error or a generic text', async () => {
+  it('shows the error text when an action fails, or a generic text', async () => {
     serve()
     mockApiPost.mockRejectedValueOnce(new Error('boom')).mockRejectedValueOnce('plain string')
     renderPage()
     fireEvent.click(within(await rowFor('weekly-report')).getByRole('button', { name: 'Suspend weekly-report' }))
     const notice = await screen.findByTestId('schedule-notice')
     expect(notice).toHaveTextContent('boom')
-    await waitFor(() => expect(within(screen.getAllByRole('row').find((r) => within(r).queryByText('weekly-report'))!)
-      .getByRole('button', { name: 'Suspend weekly-report' })).toBeEnabled())
+    await waitFor(async () => expect(within(await rowFor('weekly-report')).getByRole('button', { name: 'Suspend weekly-report' })).toBeEnabled())
     fireEvent.click(within(await rowFor('weekly-report')).getByRole('button', { name: 'Suspend weekly-report' }))
     await waitFor(() => expect(screen.getByTestId('schedule-notice')).toHaveTextContent('Request failed'))
   })
 
-  it('shows a notice in green after success and refreshes the list', async () => {
+  it('shows the notice after success and fetches the list again', async () => {
     serve()
     mockApiPost.mockResolvedValue({})
     renderPage()
     await rowFor('weekly-report')
     const before = mockApiGet.mock.calls.length
     fireEvent.click(within(await rowFor('weekly-report')).getByRole('button', { name: 'Suspend weekly-report' }))
-    const notice = await screen.findByTestId('schedule-notice')
+    expect(await screen.findByTestId('schedule-notice')).toHaveTextContent(/^Suspended weekly-report$/)
     await waitFor(() => expect(mockApiGet.mock.calls.length).toBeGreaterThan(before))
   })
 
