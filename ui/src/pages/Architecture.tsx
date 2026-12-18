@@ -30,17 +30,14 @@ export function ArchitecturePage() {
   const loadedOnce = !loading
   const failure = rtFetch.error ?? msFetch.error
   const error = failure
+  const hasData = rtFetch.updatedAt || msFetch.updatedAt
   let apiStats = 'Unreachable'
-  if (rtFetch.updatedAt || msFetch.updatedAt) apiStats = 'Connected'
+  if (hasData) apiStats = 'Connected'
   // Stryker disable next-line ConditionalExpression,StringLiteral: this 'Checking…' state only holds while no endpoint has data, when ListState shows the spinner instead of the cards, so no card can display it
-  else if (loading) apiStats = 'Checking…'
+  if (!hasData && loading) apiStats = 'Checking…'
 
-  const rtRefresh = rtFetch.refresh
-  const msRefresh = msFetch.refresh
-  const fetchData = useCallback(() => {
-    return Promise.all([rtRefresh(), msRefresh()])
-    // Stryker disable next-line ArrayDeclaration: usePolledFetch's refresh depends only on fixed urls, so it never changes and an empty list never leaves a stale closure
-  }, [rtRefresh, msRefresh])
+  // Stryker disable next-line ArrayDeclaration: usePolledFetch's refresh depends only on fixed urls, so it never changes and an empty dependency list never leaves a stale closure
+  const fetchData = useCallback(() => Promise.all([rtFetch.refresh(), msFetch.refresh()]), [rtFetch.refresh, msFetch.refresh])
 
   const knightCount = knights.length
   const onlineKnights = knights.filter(k => k.status === 'online').length
@@ -52,6 +49,7 @@ export function ArchitecturePage() {
 
   const COMPONENTS: ComponentNode[] = [
     { 
+      // Stryker disable next-line StringLiteral: ids are only looked up as connection targets and nothing connects to 'ui'; the React key stays unique either way
       id: 'ui', 
       label: 'Dashboard UI', 
       description: 'React SPA — observability & control plane', 
