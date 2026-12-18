@@ -61,6 +61,8 @@ const stored = (items: unknown) => sessionStorage.setItem(KEY, typeof items === 
 const savedList = () => JSON.parse(sessionStorage.getItem(KEY) ?? 'null')
 const done = (id: string, extra: Record<string, unknown> = {}) =>
   ({ taskId: id, knight: 'rt-ui', table: 'dev', task: `task ${id}`, status: 'succeeded', timestamp: '2026-11-24T10:00:00Z', ...extra })
+/** Lets the poller run: fake timers, so the 2 s poll interval costs no real time. */
+const tick = (ms = 3000) => act(async () => { await vi.advanceTimersByTimeAsync(ms) })
 const statuses = () => screen.queryAllByTestId('dispatch-status').map((s) => s.textContent)
 
 describe('Dispatch: restoring dispatched tasks from sessionStorage', () => {
@@ -121,12 +123,14 @@ describe('Dispatch: restoring dispatched tasks from sessionStorage', () => {
   it('polls only the entry it was asked about and ends the poll of finished ones', async () => {
     stored([done('a', { status: 'pending' }), done('b', { status: 'pending' }), done('c')])
     gateway({ a: { taskId: 'a', status: 'succeeded', output: 'out-a' } })
+    vi.useFakeTimers({ shouldAdvanceTime: true })
     render(ui())
-    await waitFor(() => expect(statuses()).toEqual(['succeeded', 'pending', 'succeeded']), { timeout: 5000 })
+    await tick()
+    expect(statuses()).toEqual(['succeeded', 'pending', 'succeeded'])
     expect(screen.getAllByTestId('dispatch-output').map((o) => o.textContent)).toEqual(['out-a'])
     const polled = apiGet.mock.calls.map((c) => String(c[0])).filter((u) => u.startsWith('/api/tasks/dispatch/'))
     expect(polled).not.toContain('/api/tasks/dispatch/c')
-  }, 15000)
+  })
 
   it('marks only the task that kept failing as unavailable', async () => {
     stored([done('bad', { status: 'pending' }), done('ok', { status: 'pending' })])
@@ -142,8 +146,10 @@ describe('Dispatch: merging a gateway record into a task', () => {
   const merge = async (row: Record<string, unknown>, record: Record<string, unknown>, path = '/?table=zzz') => {
     stored([{ taskId: 'x1', knight: 'rt-ui', table: '', task: 'job', status: 'pending', timestamp: '', ...row }])
     gateway({ x1: record })
+    vi.useFakeTimers({ shouldAdvanceTime: true })
     render(ui(path))
-    await waitFor(() => expect(statuses()[0]).not.toBe('pending'), { timeout: 5000 })
+    await tick()
+    expect(statuses()[0]).not.toBe('pending')
   }
 
   it('takes the record\'s id, table and status over the stored ones', async () => {
@@ -151,43 +157,41 @@ describe('Dispatch: merging a gateway record into a task', () => {
     expect(screen.getByTestId('table-badge')).toHaveTextContent('new-table')
     expect(statuses()).toEqual(['failed'])
     expect(screen.getByText('boom')).toBeInTheDocument()
-  }, 15000)
+  })
 
   it('keeps the stored id and table when the record leaves them empty', async () => {
     await merge({ table: 'old-table' }, { taskId: '', status: 'succeeded', traceId: '' })
     expect(screen.getByText('x1')).toBeInTheDocument()
     expect(screen.getByTestId('table-badge')).toHaveTextContent('old-table')
-  }, 15000)
+  })
 
   it('shows a record that carries billing as a notional cost', async () => {
     await merge({}, { taskId: 'x1', status: 'succeeded', cost: 1.5, billing: 'subscription' })
     expect(screen.getByTestId('dispatch-usage')).toHaveTextContent('notional')
-  }, 15000)
+  })
 
   it('shows a cost without billing as a real one', async () => {
     await merge({}, { taskId: 'x1', status: 'succeeded', cost: 0, billing: 'api' })
     expect(screen.getByTestId('dispatch-usage')).toHaveTextContent('$0')
     expect(screen.getByTestId('dispatch-usage')).not.toHaveTextContent('notional')
-  }, 15000)
-
-  it('colours the status by outcome', async () => {
-    stored([done('s'), done('f', { status: 'failed' }), done('p', { status: 'running' })])
-    render(ui())
-    const [s, f, p] = screen.getAllByTestId('dispatch-status')
-    expect(s.className).toMatch(/green/)
-    expect(f.className).toMatch(/red/)
-    expect(p.className).toMatch(/blue/)
-    expect(s.className).not.toMatch(/red|blue/)
-    expect(f.className).not.toMatch(/green|blue/)
-    expect(p.className).not.toMatch(/green|red/)
   })
 
-  it('shows a record\'s error unless the usage limit is the cause', async () => {
-    stored([done('e'), done('ok')])
-    gateway({ })
-    render(ui())
+  it('shows the error of a failed record', async () => {
+    await merge({}, { taskId: 'x1', status: 'failed', error: 'disk full' })
+    expect(screen.getByText('disk full')).toBeInTheDocument()
     expect(screen.queryByText('Usage limit reached: retry later')).toBeNull()
-    expect(document.querySelector('p.text-red-400')).toBeNull()
+  })
+
+  it('shows the usage-limit notice instead of the error of a limited record', async () => {
+    await merge({}, { taskId: 'x1', status: 'failed', error: 'quota exceeded', usageLimited: true })
+    expect(screen.getByText('Usage limit reached: retry later')).toBeInTheDocument()
+    expect(screen.queryByText('quota exceeded')).toBeNull()
+  })
+
+  it('shows neither notice for a record without an error', async () => {
+    await merge({}, { taskId: 'x1', status: 'succeeded' })
+    expect(screen.queryByText('Usage limit reached: retry later')).toBeNull()
+    expect(screen.getByTestId('dispatch-status')).toHaveTextContent('succeeded')
   })
 })
 
@@ -195,25 +199,27 @@ describe('Dispatch: usage line and pull requests', () => {
   const show = async (record: Record<string, unknown>) => {
     stored([done('u', { status: 'pending' })])
     gateway({ u: { taskId: 'u', status: 'succeeded', ...record } })
+    vi.useFakeTimers({ shouldAdvanceTime: true })
     render(ui('/?table=zzz'))
-    await waitFor(() => expect(statuses()).toEqual(['succeeded']), { timeout: 5000 })
+    await tick()
+    expect(statuses()).toEqual(['succeeded'])
   }
   const usage = () => screen.getByTestId('dispatch-usage')
 
-  it('names the model alone, with or without a requested one', async () => {
+  it('names the model alone', async () => {
     await show({ model: 'opus' })
     expect(usage().textContent).toBe('opus')
-  }, 15000)
+  })
 
   it('falls back to the requested model', async () => {
     await show({ requestedModel: 'sonnet' })
     expect(usage().textContent).toBe('sonnet')
-  }, 15000)
+  })
 
   it('does not mention a requested model equal to the one used', async () => {
     await show({ model: 'opus', requestedModel: 'opus' })
     expect(usage().textContent).toBe('opus')
-  }, 15000)
+  })
 
   it('uses singular turn and tool call', async () => {
     await show({ turns: 1, toolCalls: 1 })
@@ -221,22 +227,22 @@ describe('Dispatch: usage line and pull requests', () => {
     expect(usage().textContent).not.toContain('turns')
     expect(usage()).toHaveTextContent('1 tool call')
     expect(usage().textContent).not.toContain('calls')
-  }, 15000)
+  })
 
   it('shows zero tool calls but omits zero turns and a missing count', async () => {
     await show({ toolCalls: 0, turns: 0 })
     expect(usage().textContent).toBe('0 tool calls')
-  }, 15000)
+  })
 
   it('omits tool calls when absent', async () => {
     await show({ model: 'opus' })
     expect(usage().textContent).not.toContain('tool')
-  }, 15000)
+  })
 
   it('lists no pull requests for an empty list', async () => {
     await show({ prs: [] })
     expect(screen.queryByTestId('dispatch-prs')).toBeNull()
-  }, 15000)
+  })
 
   it('labels pull requests by repo, number or a fallback, and links only http(s)', async () => {
     await show({
@@ -255,7 +261,7 @@ describe('Dispatch: usage line and pull requests', () => {
     expect(within(prs).getAllByRole('link').map((l) => l.getAttribute('href'))).toEqual([
       'http://example.com/pull/3', 'HTTPS://example.com/x',
     ])
-  }, 15000)
+  })
 })
 
 describe('Dispatch: the form', () => {

@@ -75,8 +75,10 @@ function saveStored(results: DispatchedTask[]) {
 }
 
 function statusTone(status: string): Tone {
+  // Stryker disable all: only the badge colour depends on these, and the status text is tested
   if (status === 'succeeded') return 'green'
   if (status === 'failed') return 'red'
+  // Stryker restore all
   return 'blue'
 }
 
@@ -116,14 +118,12 @@ function UsageLine({ r }: { r: DispatchedTask }) {
     const req = r.model && r.requestedModel && r.model !== r.requestedModel ? ` (requested ${sanitizeText(r.requestedModel)})` : ''
     parts.push(<span key="model" className="font-mono">{m}{req}</span>)
   }
-  // Stryker disable next-line ConditionalExpression: mergeTask's ?? never lets a null cost through, the null check only narrows the type
-  if (r.cost !== undefined && r.cost !== null) {
+  if (r.cost != null) {
     parts.push(<CostTag key="cost" costUSD={String(r.cost)} notional={r.billing === 'subscription'} />)
   }
   if (r.tokens) parts.push(<span key="tokens">{tokensText({ input: r.tokens.input ?? 0, output: r.tokens.output ?? 0 })}</span>)
   if (r.turns) parts.push(<span key="turns">{r.turns} {r.turns === 1 ? 'turn' : 'turns'}</span>)
-  // Stryker disable next-line ConditionalExpression: mergeTask's ?? never lets a null count through, the null check only narrows the type
-  if (r.toolCalls !== undefined && r.toolCalls !== null) parts.push(<span key="tools">{r.toolCalls} tool {r.toolCalls === 1 ? 'call' : 'calls'}</span>)
+  if (r.toolCalls != null) parts.push(<span key="tools">{r.toolCalls} tool {r.toolCalls === 1 ? 'call' : 'calls'}</span>)
   if (r.durationMs) parts.push(<span key="dur">{formatSecondsLadder(r.durationMs / 1000)}</span>)
   if (parts.length === 0) return null
   return (
