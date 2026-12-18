@@ -70,7 +70,7 @@ const hookMockAllowlist = [
     ],
     reason: 'useFleet/useCards/useKnightLoad/useWebSocket stubbed wholesale (#790)',
   },
-  { files: ['src/pages/Dispatch.test.tsx', 'src/pages/MessageFlow.stats.test.tsx', 'src/pages/Sessions.test.tsx', 'src/pages/chains/RunGroup.test.tsx'], reason: 'data hooks stubbed; present on main when the rule landed (#790)' },
+  { files: ['src/pages/Dispatch.test.tsx', 'src/pages/Dispatch.mutants.test.tsx', 'src/pages/MessageFlow.stats.test.tsx', 'src/pages/Sessions.test.tsx', 'src/pages/chains/RunGroup.test.tsx'], reason: 'data hooks stubbed; present on main when the rule landed (#790)' },
   { files: ['src/pages/Chains.test.tsx', 'src/pages/Running.test.tsx'], reason: 'useWebSocket/useRunning stubbed to drive live state (#790)' },
   { files: ['src/pages/Missions.test.tsx', 'src/pages/RoundTables.test.tsx', 'src/pages/Runs.test.tsx', 'src/pages/ScheduleForm.test.tsx'], reason: 'useMissions/usePolledFetch/useTables/useCards stubbed (#790)' },
 ]
