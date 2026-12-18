@@ -154,6 +154,11 @@ describe('KnightStatsBar: per-pod breakdown', () => {
     expect(list).not.toHaveTextContent('msgs')
   })
 
+  it('hides the per-pod breakdown when the session is null', () => {
+    renderBar({ stats: { supported: true, session: null, pods: [pod({}), pod({ pod: 'b' })] as never, podCount: 2 } })
+    expect(screen.queryByLabelText('Per-pod breakdown')).not.toBeInTheDocument()
+  })
+
   it('is hidden for an unsupported knight even with several pods', () => {
     renderBar({ stats: { supported: false, pods: [pod({}), pod({ pod: 'b' })] as never, podCount: 2 } })
     expect(screen.queryByLabelText('Per-pod breakdown')).not.toBeInTheDocument()
