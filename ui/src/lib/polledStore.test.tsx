@@ -403,6 +403,19 @@ describe('polledStore internals', () => {
     expect(s.getSnapshot('/grace').hasData).toBe(false)
   })
 
+  it('a fetchFresh on a subscribed url does not shorten the grace period after the last unsubscribe', async () => {
+    const s = await store()
+    const un = s.subscribe('/gf', 0, () => {})
+    await tick(0)
+    await s.fetchFresh('/gf', 60_000) // schedules nothing while subscribed
+    await tick(10_000)
+    un()
+    await tick(GRACE_MS - 1000) // 29 s after the unsubscribe, 39 s after the fetchFresh
+    expect(s.getSnapshot('/gf').hasData).toBe(true)
+    await tick(1001)
+    expect(s.getSnapshot('/gf').hasData).toBe(false)
+  })
+
   it('a one-shot subscriber loads while the tab is hidden, a polled one waits', async () => {
     const s = await store()
     setHidden(true)

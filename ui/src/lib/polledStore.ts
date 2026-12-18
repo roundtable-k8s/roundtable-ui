@@ -122,7 +122,6 @@ function syncTimer(en: Entry) {
 }
 
 function scheduleDrop(en: Entry) {
-  // Stryker disable next-line ConditionalExpression,LogicalOperator: defensive guard; the drop callback re-checks subs and the entry itself, so an extra timer has no visible effect
   if (en.subs.size > 0 || en.drop) return
   en.drop = setTimeout(() => {
     // Stryker disable next-line ConditionalExpression,LogicalOperator: defensive re-check; entryFor clears the timer on resubscribe and resetPolledStore clears it on reset
