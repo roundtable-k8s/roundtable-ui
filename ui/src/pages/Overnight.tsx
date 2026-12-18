@@ -41,9 +41,11 @@ export function OvernightPage() {
     data: chainList.data ? chainList.data.items ?? [] : null, error: chainList.error, total: chainList.data?.total ?? null,
   }), [chainList.data, chainList.error])
   const dead: Panel<DeadLetter[]> = useMemo(() => ({
+    // Stryker disable next-line ArrayDeclaration: a stand-in item is never an open dead letter, so neither the list nor the cap note changes
     data: deadList.data ? (deadList.data.deadLetters ?? []).filter((x) => inTable(table, x.table)) : null, error: deadList.error,
   }), [deadList.data, deadList.error, table])
   const schedules: Panel<Schedule[]> = useMemo(() => ({
+    // Stryker disable next-line ArrayDeclaration: a stand-in item has no lastRunAt, so summarise never lists it as fired
     data: scheduleList.data ? scheduleList.data.schedules ?? [] : null, error: scheduleList.error,
   }), [scheduleList.data, scheduleList.error])
   const [refreshing, setRefreshing] = useState(false)
@@ -62,6 +64,7 @@ export function OvernightPage() {
   const sinceMs = useMemo(() => resolveSince(since, loadedAt), [since, loadedAt])
   const isPreset = SINCE_PRESETS.some((p) => p.value === since)
   const s = useMemo(
+    // Stryker disable next-line ArrayDeclaration: summarise drops any element that is not a chain, open dead letter or fired schedule, so a stand-in item changes nothing
     () => summarise({ chains: chains.data ?? [], deadLetters: dead.data ?? [], schedules: schedules.data ?? [] }, sinceMs),
     [chains.data, dead.data, schedules.data, sinceMs],
   )
@@ -114,6 +117,7 @@ export function OvernightPage() {
           {s.failedRuns.map((c) => (
             <li key={`${c.namespace}/${c.name}`} className="text-sm">
               <Link to={`/chains?chain=${encodeURIComponent(c.name)}`} className="text-roundtable-gold hover:underline">{c.name}</Link>
+              {/* Stryker disable next-line StringLiteral: failedRuns only holds runs with a completionTime, so the empty branch is unreachable */}
               <span className="text-gray-400"> · {c.phase}{c.completionTime ? ` · ${formatTimestampOrDate(c.completionTime)}` : ''}</span>
             </li>
           ))}
@@ -149,6 +153,7 @@ export function OvernightPage() {
               <li key={`${x.namespace}/${x.name}`} className="text-sm">
                 <Link to={scheduleLink(x.namespace, x.name)} className="text-roundtable-gold hover:underline">{x.name}</Link>
                 <Badge tone={outcomeTone(outcome)} className="ml-2">{outcomeLabel(outcome)}</Badge>
+                {/* Stryker disable next-line StringLiteral: firedSchedules only holds schedules with a lastRunAt, so the empty branch is unreachable */}
                 <span className="text-gray-400">{x.lastRunAt ? ` · ${formatTimestampOrDate(x.lastRunAt)}` : ''}</span>
               </li>
             )
