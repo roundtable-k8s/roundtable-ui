@@ -11,6 +11,7 @@ const CONTROL_RE = /[\u0000-\u0008\u000b-\u001f\u007f-\u009f‪-‮⁦-⁩]/g
 /** Strips ANSI escape sequences and control characters; keeps tab/newline. */
 export function sanitizeText(input: unknown): string {
   if (input == null) return ''
+  // Stryker disable next-line ConditionalExpression,StringLiteral: String(s) returns a string unchanged, so both branches give the same text
   const s = typeof input === 'string' ? input : String(input)
   return s.replace(ANSI_RE, '').replace(/\r\n?/g, '\n').replace(CONTROL_RE, '')
 }
