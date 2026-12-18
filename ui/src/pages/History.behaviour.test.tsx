@@ -433,15 +433,15 @@ describe('HistoryEvents paging', () => {
     const pending: Array<(r: Response) => void> = []
     stubFetch((u) => {
       if (!u.includes('cursor=c2')) return json(page1)
-      return more++ === 0 ? json({}, 502) : new Promise<Response>((res) => { pending.push(res) })
+      return more++ === 0 ? new Response("boom-more", { status: 502 }) : new Promise<Response>((res) => { pending.push(res) })
     })
     renderEvents()
     fireEvent.click(await screen.findByRole('button', { name: 'Load more' }))
-    expect((await screen.findAllByText(/nope|502/i)).length).toBeGreaterThan(0)
+    expect((await screen.findAllByText(/boom-more/)).length).toBeGreaterThan(0)
     fireEvent.click(screen.getByRole('button', { name: 'Load more' }))
     const busy = await screen.findByRole('button', { name: 'Loading…' })
     expect(busy).toBeDisabled()
-    expect(screen.queryAllByText(/nope|502/i)).toHaveLength(0)
+    expect(screen.queryAllByText(/boom-more/)).toHaveLength(0)
     expect(params(2).get('cursor')).toBe('c2')
     await act(async () => { pending[0](json(page2)) })
     expect(await screen.findByText('d1')).toBeTruthy()
