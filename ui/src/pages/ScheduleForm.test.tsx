@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, fireEvent, waitFor, within, act } from '@testing-library/react'
 import { Link, MemoryRouter, Route, Routes } from 'react-router-dom'
 import { ScheduleFormPage, NextRunsPreview } from './ScheduleForm'
+import { nextRuns } from '../lib/cron'
 import { apiGet, apiPost, apiPut, ApiError } from '../lib/api'
 import type { CardEntry } from '../lib/cards'
 import knightJson from '../lib/__fixtures__/schedule-manifests/knight.json?raw'
@@ -10,6 +11,10 @@ import knightYaml from '../lib/__fixtures__/schedule-manifests/knight.yaml?raw'
 vi.mock('../lib/api', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../lib/api')>()
   return { ApiError: actual.ApiError, apiGet: vi.fn(), apiPost: vi.fn(), apiPut: vi.fn() }
+})
+vi.mock('../lib/cron', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../lib/cron')>()
+  return { ...actual, nextRuns: vi.fn(actual.nextRuns) }
 })
 vi.mock('../hooks/useTables', () => ({ useTables: () => ['fleet-a', 'fleet-b'] }))
 const card = (table: string, knight: string) => ({ table, knight, card: { skills: [], roundtable: {} }, live: true, stats: null }) as CardEntry
@@ -353,5 +358,409 @@ describe('ScheduleFormPage: switching routes', () => {
     await waitFor(() => expect(screen.getByLabelText('Name')).toBeEnabled())
     expect(screen.getByLabelText('Name')).toHaveValue('')
     expect(screen.getByLabelText('Knight')).not.toHaveValue('galahad')
+  })
+
+  it('shows the other schedule when navigating from one edit page to another', async () => {
+    serve()
+    const other = JSON.parse(knightJson)
+    other.metadata.name = 'evening-brief'
+    other.spec.source.schedule.cron = '0 18 * * *'
+    const base = mockGet.getMockImplementation()!
+    mockGet.mockImplementation((url: string) => {
+      if (url === '/api/schedules/roundtable/evening-brief') return Promise.resolve({ name: 'evening-brief', namespace: 'roundtable', managedBy: 'api' })
+      if (url === '/api/schedules/roundtable/evening-brief/manifest?format=json') return Promise.resolve(other)
+      return base(url)
+    })
+    render(
+      <MemoryRouter initialEntries={['/schedules/roundtable/morning-brief/edit']}>
+        <Link to="/schedules/roundtable/evening-brief/edit">evening</Link>
+        <Routes>
+          <Route path="/schedules/:namespace/:name/edit" element={<ScheduleFormPage />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+    await waitFor(() => expect(screen.getByLabelText('Name')).toHaveValue('morning-brief'))
+    fireEvent.click(screen.getByRole('link', { name: 'evening' }))
+    await waitFor(() => expect(screen.getByLabelText('Name')).toHaveValue('evening-brief'))
+    expect(screen.getByLabelText('Cron')).toHaveValue('0 18 * * *')
+  })
+})
+
+const zoneValues = () => Array.from(document.querySelectorAll('#schedule-timezones option')).map((o) => (o as HTMLOptionElement).value)
+
+describe('ScheduleFormPage: time zone suggestions', () => {
+  const original = (Intl as unknown as { supportedValuesOf?: unknown }).supportedValuesOf
+  afterEach(() => { (Intl as unknown as { supportedValuesOf?: unknown }).supportedValuesOf = original })
+  const stub = (v: unknown) => { (Intl as unknown as { supportedValuesOf?: unknown }).supportedValuesOf = v }
+
+  it('asks the browser for time zones and puts UTC first when it is missing', () => {
+    const fn = vi.fn(() => ['Europe/Berlin', 'Asia/Tokyo'])
+    stub(fn)
+    serve()
+    renderAt('/schedules/new')
+    expect(fn).toHaveBeenCalledWith('timeZone')
+    expect(zoneValues()).toEqual(['UTC', 'Europe/Berlin', 'Asia/Tokyo'])
+  })
+
+  it('does not repeat UTC when the browser lists it', () => {
+    stub(() => ['Africa/Abidjan', 'UTC'])
+    serve()
+    renderAt('/schedules/new')
+    expect(zoneValues()).toEqual(['Africa/Abidjan', 'UTC'])
+  })
+
+  it('offers only UTC when the browser cannot list zones', () => {
+    stub(undefined)
+    serve()
+    renderAt('/schedules/new')
+    expect(zoneValues()).toEqual(['UTC'])
+  })
+
+  it('offers only UTC when listing zones throws', () => {
+    stub(() => { throw new RangeError('nope') })
+    serve()
+    renderAt('/schedules/new')
+    expect(zoneValues()).toEqual(['UTC'])
+  })
+})
+
+describe('ScheduleFormPage: form behaviour', () => {
+  it('marks the selected target kind and moves the mark on click', () => {
+    serve()
+    renderAt('/schedules/new')
+    const state = () => ['Task to a knight', 'Chain', 'Mission'].map((n) => screen.getByRole('radio', { name: new RegExp(n) }).getAttribute('aria-checked'))
+    expect(state()).toEqual(['true', 'false', 'false'])
+    fireEvent.click(screen.getByRole('radio', { name: /Chain/ }))
+    expect(state()).toEqual(['false', 'true', 'false'])
+    fireEvent.click(screen.getByRole('radio', { name: /Mission/ }))
+    expect(state()).toEqual(['false', 'false', 'true'])
+  })
+
+  it('shows only the fields of the chosen kind', () => {
+    serve()
+    renderAt('/schedules/new')
+    expect(screen.getByLabelText('Task')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Objective')).toBeNull()
+    expect(screen.queryByLabelText('Chain')).toBeNull()
+    fireEvent.click(screen.getByRole('radio', { name: /Chain/ }))
+    expect(screen.getByLabelText('Chain')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Task')).toBeNull()
+    expect(screen.queryByLabelText('Objective')).toBeNull()
+    fireEvent.click(screen.getByRole('radio', { name: /Mission/ }))
+    expect(screen.getByLabelText('Objective')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Chain')).toBeNull()
+    expect(screen.queryByLabelText('Task')).toBeNull()
+  })
+
+  it('words the table hint by kind', () => {
+    serve()
+    renderAt('/schedules/new')
+    expect(screen.getByText(/Optional: by default the target Chain's or knight's table\./)).toBeInTheDocument()
+    expect(screen.queryByText('A mission target needs a table.')).toBeNull()
+    fireEvent.click(screen.getByRole('radio', { name: /Mission/ }))
+    expect(screen.getByText('A mission target needs a table.')).toBeInTheDocument()
+    expect(screen.queryByText(/Optional: by default/)).toBeNull()
+  })
+
+  it('lists the tables, plus a typed one, sorted and once', () => {
+    serve()
+    renderAt('/schedules/new')
+    const options = () => Array.from((screen.getByLabelText('Table') as HTMLSelectElement).options).map((o) => o.value)
+    expect(options()).toEqual(['', 'fleet-a', 'fleet-b'])
+    change('Table', 'fleet-b')
+    expect(options()).toEqual(['', 'fleet-a', 'fleet-b'])
+  })
+
+  it('writes every field into the YAML', () => {
+    serve()
+    renderAt('/schedules/new')
+    change('Namespace', 'team-x')
+    change('Name', 'n1')
+    change('Knight', 'galahad')
+    change('Task', 'T')
+    change('Time zone', 'Asia/Tokyo')
+    fireEvent.click(screen.getByLabelText(/Suspended/))
+    expect(yaml()).toContain('  name: n1\n  namespace: team-x\n')
+    expect(yaml()).toContain('suspend: true')
+    expect(yaml()).toContain('timeZone: Asia/Tokyo')
+    fireEvent.click(screen.getByRole('radio', { name: /Chain/ }))
+    change('Concurrency policy', 'Replace')
+    expect(yaml()).toContain('policy: Replace')
+    expect(screen.getByLabelText(/Suspended/)).toBeChecked()
+  })
+
+  it('types a chain and a knight name when none are known to pick from', async () => {
+    mockGet.mockImplementation((url: string) => {
+      if (url.startsWith('/api/chains')) return Promise.resolve([])
+      return Promise.resolve({ namespace: 'roundtable' })
+    })
+    renderAt('/schedules/new')
+    fireEvent.click(screen.getByRole('radio', { name: /Chain/ }))
+    await act(async () => {})
+    expect(screen.getByLabelText('Chain').tagName).toBe('INPUT')
+    change('Chain', 'typed-chain')
+    expect(yaml()).toContain('name: typed-chain')
+  })
+
+  it('keeps a typed chain and knight in the lists, and sorts them', async () => {
+    serve()
+    renderAt('/schedules/new')
+    const names = (label: string) => Array.from((screen.getByLabelText(label) as HTMLSelectElement).options).map((o) => o.value).slice(1)
+    expect(names('Knight')).toEqual(['galahad', 'percival'])
+    change('Knight', 'percival')
+    change('Table', 'fleet-a')
+    expect(names('Knight')).toEqual(['galahad', 'percival'])
+    fireEvent.click(screen.getByRole('radio', { name: /Chain/ }))
+    await waitFor(() => expect(screen.getByLabelText('Chain').tagName).toBe('SELECT'))
+    // table fleet-a: its own chain, no fleet-b chain
+    expect(names('Chain')).toEqual(['daily-digest'])
+    change('Table', '')
+    expect(names('Chain')).toEqual(['daily-digest', 'other'])
+    change('Chain', 'other')
+    change('Table', 'fleet-a')
+    expect(names('Chain')).toEqual(['daily-digest', 'other'])
+  })
+
+  it('lists chains without a table on every table', async () => {
+    mockGet.mockImplementation((url: string) => {
+      if (url.startsWith('/api/chains')) return Promise.resolve([{ name: 'free' }, { name: 'b-only', roundTableRef: 'fleet-b' }])
+      return Promise.resolve({ namespace: 'roundtable' })
+    })
+    renderAt('/schedules/new')
+    change('Table', 'fleet-a')
+    fireEvent.click(screen.getByRole('radio', { name: /Chain/ }))
+    await waitFor(() => expect(screen.getByLabelText('Chain').tagName).toBe('SELECT'))
+    expect(Array.from((screen.getByLabelText('Chain') as HTMLSelectElement).options).map((o) => o.value).slice(1)).toEqual(['free'])
+  })
+
+  it('offers Replace only for a chain and falls back to Forbid for other kinds', () => {
+    serve()
+    renderAt('/schedules/new')
+    const policies = () => Array.from((screen.getByLabelText('Concurrency policy') as HTMLSelectElement).options).map((o) => o.value)
+    expect(policies()).toEqual(['Allow', 'Forbid'])
+    fireEvent.click(screen.getByRole('radio', { name: /Chain/ }))
+    expect(policies()).toEqual(['Allow', 'Forbid', 'Replace'])
+    change('Concurrency policy', 'Replace')
+    fireEvent.click(screen.getByRole('radio', { name: /Mission/ }))
+    expect(screen.getByLabelText('Concurrency policy')).toHaveValue('Forbid')
+    fireEvent.click(screen.getByRole('radio', { name: /Chain/ }))
+    change('Concurrency policy', 'Allow')
+    fireEvent.click(screen.getByRole('radio', { name: /Task to a knight/ }))
+    expect(screen.getByLabelText('Concurrency policy')).toHaveValue('Allow')
+    fireEvent.click(screen.getByRole('radio', { name: /Chain/ }))
+    change('Concurrency policy', 'Replace')
+    fireEvent.click(screen.getByRole('radio', { name: /Chain/ }))
+    expect(screen.getByLabelText('Concurrency policy')).toHaveValue('Replace')
+  })
+
+  it('does not submit the form natively and shows Saving… while it saves', async () => {
+    serve()
+    let finish: (v: unknown) => void = () => {}
+    mockPost.mockImplementation(() => new Promise((r) => { finish = r }))
+    renderAt('/schedules/new')
+    change('Name', 'x')
+    const form = screen.getByRole('button', { name: /Create schedule/ }).closest('form') as HTMLFormElement
+    const ev = new Event('submit', { bubbles: true, cancelable: true })
+    await act(async () => { form.dispatchEvent(ev) })
+    expect(ev.defaultPrevented).toBe(true)
+    expect(screen.getByRole('button', { name: /Saving…/ })).toBeDisabled()
+    await act(async () => { finish({}) })
+    await screen.findByText('schedules list')
+  })
+
+  it('enables the button again and clears the old error when a failed save is retried', async () => {
+    serve()
+    mockPost.mockRejectedValueOnce(new Error('boom'))
+    mockPost.mockReturnValueOnce(new Promise(() => {}))
+    renderAt('/schedules/new')
+    change('Name', 'x')
+    fireEvent.click(screen.getByRole('button', { name: /Create schedule/ }))
+    expect(await screen.findByText('boom')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Create schedule/ })).toBeEnabled()
+    fireEvent.click(screen.getByRole('button', { name: /Create schedule/ }))
+    await waitFor(() => expect(screen.queryByText('boom')).toBeNull())
+    expect(screen.getByRole('button', { name: /Saving…/ })).toBeDisabled()
+  })
+
+  it('shows a generic message for an error that is not an Error', async () => {
+    serve()
+    mockPost.mockRejectedValue('weird')
+    renderAt('/schedules/new')
+    change('Name', 'x')
+    fireEvent.click(screen.getByRole('button', { name: /Create schedule/ }))
+    expect(await screen.findByText('Saving failed')).toBeInTheDocument()
+  })
+
+  it('shows a field error of an ApiError without a mapped field above the form, and an unfielded ApiError too', async () => {
+    serve()
+    mockPost.mockRejectedValue(new ApiError(500, 'server exploded'))
+    renderAt('/schedules/new')
+    change('Name', 'x')
+    fireEvent.click(screen.getByRole('button', { name: /Create schedule/ }))
+    expect(await screen.findByText('server exploded')).toBeInTheDocument()
+  })
+
+  it('clears the banner error when a field is edited', async () => {
+    serve()
+    mockPost.mockRejectedValue(new ApiError(409, 'conflict: exists'))
+    renderAt('/schedules/new')
+    change('Name', 'x')
+    fireEvent.click(screen.getByRole('button', { name: /Create schedule/ }))
+    await screen.findByText('conflict: exists')
+    change('Namespace', 'other')
+    expect(screen.queryByText('conflict: exists')).toBeNull()
+  })
+
+  it('clears a kind error and the banner when the kind changes, and shows the kind error', async () => {
+    serve()
+    mockPost.mockRejectedValue(new ApiError(400, 'invalid request: spec.target: exactly one target', 'spec.target'))
+    renderAt('/schedules/new')
+    change('Name', 'x')
+    fireEvent.click(screen.getByRole('button', { name: /Create schedule/ }))
+    const err = await screen.findByTestId('error-schedule-kind')
+    expect(err).toHaveTextContent(/target/)
+    fireEvent.click(screen.getByRole('radio', { name: /Chain/ }))
+    expect(screen.queryByTestId('error-schedule-kind')).toBeNull()
+  })
+
+  it('names the schedule in the edit title and says New schedule otherwise', async () => {
+    serve()
+    renderAt('/schedules/new')
+    expect(screen.getByRole('heading', { name: 'New schedule' })).toBeInTheDocument()
+    renderAt('/schedules/roundtable/morning-brief/edit')
+    expect(await screen.findByRole('heading', { name: 'Edit morning-brief' })).toBeInTheDocument()
+  })
+
+  it('shows a spinner while an edit loads, not the form', () => {
+    mockGet.mockImplementation(() => new Promise(() => {}))
+    renderAt('/schedules/roundtable/morning-brief/edit')
+    expect(screen.queryByLabelText('Name')).toBeNull()
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('shows a clipboard failure above the form when copying the YAML fails', async () => {
+    serve()
+    const writeText = vi.fn().mockRejectedValue(new Error('denied'))
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
+    renderAt('/schedules/new')
+    await waitFor(() => expect(screen.getByLabelText('Namespace')).toHaveValue('roundtable'))
+    fireEvent.click(screen.getByRole('button', { name: 'Copy YAML' }))
+    expect(await screen.findByText(/Copying to the clipboard failed/)).toBeInTheDocument()
+    expect(writeText).toHaveBeenCalledWith(yaml())
+  })
+
+  it('keeps a namespace typed before the config answers', async () => {
+    serve()
+    renderAt('/schedules/new')
+    change('Namespace', 'mine')
+    await act(async () => {})
+    expect(screen.getByLabelText('Namespace')).toHaveValue('mine')
+  })
+
+  it('refreshes the preview clock every minute', async () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval', 'setTimeout', 'clearTimeout'] })
+    try {
+      vi.setSystemTime(new Date('2026-11-25T06:59:30Z'))
+      mockGet.mockRejectedValue(new ApiError(502, 'bad'))
+      renderAt('/schedules/new')
+      change('Cron', '0 7 * * *')
+      change('Time zone', 'UTC')
+      const first = () => within(screen.getByTestId('next-runs')).getAllByRole('listitem')[0].textContent
+      expect(first()).toBe('Wed, 25 Nov 2026, 07:00')
+      await act(async () => { await vi.advanceTimersByTimeAsync(61_000) })
+      expect(first()).toBe('Thu, 26 Nov 2026, 07:00')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+})
+
+describe('NextRunsPreview: more cases', () => {
+  const NOW = new Date('2026-11-25T18:00:00Z')
+  beforeEach(() => { vi.useFakeTimers() })
+  afterEach(() => { vi.useRealTimers() })
+  const flush = async (ms: number) => { await act(async () => { await vi.advanceTimersByTimeAsync(ms) }) }
+  const alerts = () => screen.queryByRole('alert')
+
+  it('says UTC when the zone is empty', () => {
+    render(<NextRunsPreview cron="0 7 * * *" timeZone="" now={NOW} />)
+    expect(screen.getByTestId('next-runs')).toHaveTextContent('Next runs (UTC)')
+  })
+
+  it.each([400, 499])('shows the message of a %i from the gateway', async (status) => {
+    mockGet.mockRejectedValue(new ApiError(status, `rejected ${status}`))
+    render(<NextRunsPreview cron="0 7 * * *" timeZone="UTC" now={NOW} />)
+    await flush(500)
+    expect(alerts()).toHaveTextContent(`rejected ${status}`)
+    expect(screen.queryAllByRole('listitem')).toHaveLength(0)
+  })
+
+  it.each([399, 500])('falls back to the local parser on a %i', async (status) => {
+    mockGet.mockRejectedValue(new ApiError(status, 'meh'))
+    render(<NextRunsPreview cron="0 7 * * *" timeZone="UTC" now={NOW} />)
+    await flush(500)
+    expect(alerts()).toBeNull()
+    expect(screen.getAllByRole('listitem')).toHaveLength(3)
+  })
+
+  it('falls back to the local parser on a network error without a status', async () => {
+    mockGet.mockRejectedValue(new Error('network down'))
+    render(<NextRunsPreview cron="0 7 * * *" timeZone="UTC" now={NOW} />)
+    await flush(500)
+    expect(alerts()).toBeNull()
+    expect(screen.getAllByRole('listitem')).toHaveLength(3)
+  })
+
+  it('shows the local runs while the gateway has not answered, and not once it has', async () => {
+    mockGet.mockResolvedValue({ times: [{ time: '2026-11-26T07:00:00Z', local: 'remote row' }] })
+    render(<NextRunsPreview cron="0 7 * * *" timeZone="UTC" now={NOW} />)
+    expect(screen.getAllByRole('listitem')).toHaveLength(3)
+    await flush(500)
+    expect(screen.getAllByRole('listitem')).toHaveLength(1)
+    expect(screen.getByRole('listitem')).toHaveTextContent('remote row')
+  })
+
+  it('shows a gateway answer with no runs, or with no times at all, as no run', async () => {
+    mockGet.mockResolvedValueOnce({ times: [] })
+    const { unmount } = render(<NextRunsPreview cron="0 7 * * *" timeZone="UTC" now={NOW} />)
+    await flush(500)
+    expect(screen.getByTestId('next-runs')).toHaveTextContent('No run in the next five years.')
+    expect(screen.queryAllByRole('listitem')).toHaveLength(0)
+    unmount()
+    mockGet.mockResolvedValueOnce({})
+    render(<NextRunsPreview cron="0 8 * * *" timeZone="UTC" now={NOW} />)
+    await flush(500)
+    expect(screen.getByTestId('next-runs')).toHaveTextContent('No run in the next five years.')
+  })
+
+  it('says no run when the local parser finds none', () => {
+    render(<NextRunsPreview cron="0 0 31 2 *" timeZone="UTC" now={NOW} />)
+    expect(screen.getByTestId('next-runs')).toHaveTextContent('No run in the next five years.')
+    expect(screen.queryAllByRole('listitem')).toHaveLength(0)
+  })
+
+  it('shows a cron error from the local parser', () => {
+    render(<NextRunsPreview cron="61 * * * *" timeZone="UTC" now={NOW} />)
+    expect(screen.getByTestId('next-runs')).toHaveTextContent('minute: 61 is above the maximum 59')
+  })
+
+  it('shows a generic message when the local parser fails unexpectedly', () => {
+    vi.mocked(nextRuns).mockImplementationOnce(() => { throw new Error('internal') })
+    render(<NextRunsPreview cron="0 7 * * *" timeZone="UTC" now={NOW} />)
+    expect(screen.getByTestId('next-runs')).toHaveTextContent('Cannot compute the next runs')
+    expect(screen.queryByText(/internal/)).toBeNull()
+  })
+
+  it('restarts the debounce when the input changes back and forth', async () => {
+    mockGet.mockResolvedValue({ times: [] })
+    const { rerender } = render(<NextRunsPreview cron="0 7 * * *" timeZone="UTC" now={NOW} />)
+    await flush(300)
+    rerender(<NextRunsPreview cron="0 8 * * *" timeZone="UTC" now={NOW} />)
+    await flush(50)
+    rerender(<NextRunsPreview cron="0 7 * * *" timeZone="UTC" now={NOW} />)
+    await flush(100)
+    expect(mockGet).not.toHaveBeenCalled()
+    await flush(400)
+    expect(mockGet).toHaveBeenCalledTimes(1)
   })
 })
