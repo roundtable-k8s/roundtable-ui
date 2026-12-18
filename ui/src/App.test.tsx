@@ -247,16 +247,18 @@ describe('App shell accessibility', { timeout: 15000 }, () => {
     expect(screen.getByRole('link', { name: 'Back to Command Center' }).getAttribute('href')).toBe('/?table=dev')
   })
 
+  // The title follows the redirect one render after the tab shows, so wait for it:
+  // read at once it can still be the previous test's (#776).
   it('moves /chat to the Chat tab of Talk, keeping the query string', async () => {
     renderAt('/chat?knight=a&ns=b&run=c&table=dev')
     expect(await screen.findByRole('tab', { name: 'Chat', selected: true })).toBeTruthy()
-    expect(document.title).toBe('Talk: Chat - Round Table')
+    await waitFor(() => expect(document.title).toBe('Talk: Chat - Round Table'))
   })
 
   it('moves /quests to the Dispatch tab of Talk', async () => {
     renderAt('/quests?table=dev')
     expect(await screen.findByRole('tab', { name: 'Dispatch', selected: true })).toBeTruthy()
-    expect(document.title).toBe('Talk: Dispatch - Round Table')
+    await waitFor(() => expect(document.title).toBe('Talk: Dispatch - Round Table'))
   })
 
   it('has one Talk entry in the sidebar and no Chat or Dispatch entry', () => {
