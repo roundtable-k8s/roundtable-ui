@@ -35,6 +35,7 @@ export function OvernightPage() {
   // data and shows its own error (data stays null until the first answer: '—', not zero).
   const chainList = usePolledFetch<{ items: Chain[] | null; total: number | null } | null>(
     withTable(CHAINS_URL, table), 0, null, { withTotal: true })
+  // Stryker disable next-line StringLiteral: '' and 'all' both mean every state (deadLettersUrl), so the request is the same
   const deadList = useDeadLetters('all')
   const scheduleList = usePolledFetch<{ schedules?: Schedule[] } | null>(withTable('/api/schedules', table), 0, null)
   const chains: Panel<Chain[]> & { total: number | null } = useMemo(() => ({
@@ -48,6 +49,7 @@ export function OvernightPage() {
     // Stryker disable next-line ArrayDeclaration: a stand-in item has no lastRunAt, so summarise never lists it as fired
     data: scheduleList.data ? scheduleList.data.schedules ?? [] : null, error: scheduleList.error,
   }), [scheduleList.data, scheduleList.error])
+  // Stryker disable next-line BooleanLiteral: while a refresh runs the polled store is loading too, so a wrong initial value is overwritten before it shows
   const [refreshing, setRefreshing] = useState(false)
   const loading = refreshing || chainList.loading || deadList.loading || scheduleList.loading
   // "Since" presets count back from when the lists were last loaded.
@@ -57,6 +59,7 @@ export function OvernightPage() {
   const { refresh: refreshDead } = deadList
   const { refresh: refreshSchedules } = scheduleList
   const load = useCallback(async () => {
+    // Stryker disable next-line BooleanLiteral: the polled store reports loading itself while the requests run, so this flag adds nothing visible during a refresh
     setRefreshing(true)
     try { await Promise.all([refreshChains(), refreshDead(), refreshSchedules()]) } finally { setRefreshing(false) }
   }, [refreshChains, refreshDead, refreshSchedules])
@@ -114,13 +117,16 @@ export function OvernightPage() {
         {chainCut && <p data-testid="chains-cut" className="text-sm text-yellow-400 mb-2">Chains: {chainCut}; older runs may be missing.</p>}
         {chains.data && s.failedRuns.length === 0 && <p className="text-sm text-gray-400">No failed runs in this window.</p>}
         <ul className="space-y-1">
-          {s.failedRuns.map((c) => (
+          {s.failedRuns.map((c) => {
+            // Stryker disable next-line StringLiteral: failedRuns only holds runs with a completionTime, so the empty branch is unreachable
+            const finished = c.completionTime ? ` · ${formatTimestampOrDate(c.completionTime)}` : ''
+            return (
             <li key={`${c.namespace}/${c.name}`} className="text-sm">
               <Link to={`/chains?chain=${encodeURIComponent(c.name)}`} className="text-roundtable-gold hover:underline">{c.name}</Link>
-              {/* Stryker disable next-line StringLiteral: failedRuns only holds runs with a completionTime, so the empty branch is unreachable */}
-              <span className="text-gray-400"> · {c.phase}{c.completionTime ? ` · ${formatTimestampOrDate(c.completionTime)}` : ''}</span>
+              <span className="text-gray-400"> · {c.phase}{finished}</span>
             </li>
-          ))}
+            )
+          })}
         </ul>
       </section>
 
@@ -149,12 +155,13 @@ export function OvernightPage() {
         <ul className="space-y-1">
           {s.firedSchedules.map((x) => {
             const outcome = x.lastResult?.outcome ?? 'unknown'
+            // Stryker disable next-line StringLiteral: firedSchedules only holds schedules with a lastRunAt, so the empty branch is unreachable
+            const lastRun = x.lastRunAt ? ` · ${formatTimestampOrDate(x.lastRunAt)}` : ''
             return (
               <li key={`${x.namespace}/${x.name}`} className="text-sm">
                 <Link to={scheduleLink(x.namespace, x.name)} className="text-roundtable-gold hover:underline">{x.name}</Link>
                 <Badge tone={outcomeTone(outcome)} className="ml-2">{outcomeLabel(outcome)}</Badge>
-                {/* Stryker disable next-line StringLiteral: firedSchedules only holds schedules with a lastRunAt, so the empty branch is unreachable */}
-                <span className="text-gray-400">{x.lastRunAt ? ` · ${formatTimestampOrDate(x.lastRunAt)}` : ''}</span>
+                <span className="text-gray-400">{lastRun}</span>
               </li>
             )
           })}

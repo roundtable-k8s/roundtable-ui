@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, waitFor, within, fireEvent } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter, useLocation } from 'react-router-dom'
+import { MemoryRouter, useLocation, useNavigate } from 'react-router-dom'
 import { OvernightPage } from './Overnight'
 import { NOTIONAL_HINT } from '../lib/cost'
 import { formatTimestampOrDate } from '../lib/format'
@@ -267,6 +267,42 @@ describe('OvernightPage refresh', () => {
     await user.click(screen.getByRole('button', { name: /Refresh/ }))
     const gone = _n === 'chains' ? 'late' : _n === 'dead letters' ? 'lancelot' : 'late-sched'
     await waitFor(() => expect(screen.queryByRole('link', { name: gone })).toBeNull())
+  })
+})
+
+describe('OvernightPage spinner while one list loads', () => {
+  const all = ['/api/chains', '/api/dead-letters', '/api/schedules']
+  it.each(all)('shows the spinner while only %s is loading and the others failed', async (loadingUrl) => {
+    serve({ pending: [loadingUrl], fail: all.filter((u) => u !== loadingUrl) })
+    renderPage()
+    await waitFor(() => expect(screen.getAllByRole('alert')).toHaveLength(2))
+    expect(screen.getByRole('status', { name: 'Loading' })).toBeInTheDocument()
+  })
+
+  it('shows no spinner once every list has failed, also after a refresh', async () => {
+    const user = userEvent.setup({ advanceTimers: (ms) => vi.advanceTimersByTime(ms) })
+    const m = serve({ fail: all })
+    renderPage()
+    await waitFor(() => expect(screen.getAllByRole('alert')).toHaveLength(3))
+    expect(screen.queryByRole('status', { name: 'Loading' })).toBeNull()
+    await user.click(screen.getByRole('button', { name: /Refresh/ }))
+    await waitFor(() => expect(calls(m, '/api/chains')).toBe(2))
+    await waitFor(() => expect(screen.getAllByRole('alert')).toHaveLength(3))
+    expect(screen.queryByRole('status', { name: 'Loading' })).toBeNull()
+  })
+
+  it('refreshes the lists of the table selected after the page opened', async () => {
+    const user = userEvent.setup({ advanceTimers: (ms) => vi.advanceTimersByTime(ms) })
+    const m = serve()
+    function Go() { const nav = useNavigate(); return <button onClick={() => nav('/overnight?table=b')}>go-b</button> }
+    render(<MemoryRouter initialEntries={['/overnight']}><OvernightPage /><Go /></MemoryRouter>)
+    await screen.findByRole('link', { name: 'galahad' })
+    await user.click(screen.getByRole('button', { name: 'go-b' }))
+    await waitFor(() => expect(m.mock.calls.some((c) => String(c[0]).startsWith('/api/chains') && String(c[0]).includes('table=b'))).toBe(true))
+    const before = calls(m, '/api/chains')
+    await user.click(screen.getByRole('button', { name: /Refresh/ }))
+    await waitFor(() => expect(calls(m, '/api/chains')).toBe(before + 1))
+    expect(String(m.mock.calls.filter((c) => String(c[0]).startsWith('/api/chains')).at(-1)![0])).toContain('table=b')
   })
 })
 
