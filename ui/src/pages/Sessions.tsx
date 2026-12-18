@@ -50,6 +50,7 @@ export function SessionsPage() {
 
   // Filter knights by search query
   const filteredKnights = useMemo(() => {
+    // Stryker disable next-line ConditionalExpression: an empty query matches every knight by name, so skipping the early return gives the same list
     if (!knightSearchQuery) return knights
     const q = knightSearchQuery.toLowerCase()
     return knights.filter(k =>

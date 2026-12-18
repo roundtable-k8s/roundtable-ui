@@ -66,7 +66,7 @@ const hookMockAllowlist = [
       'src/pages/Architecture.test.tsx', 'src/pages/Dashboard.test.tsx', 'src/pages/Tasks.test.tsx',
       'src/pages/Fleet.test.tsx', 'src/pages/Fleet.events.test.tsx', 'src/pages/Fleet.history.test.tsx', 'src/pages/Fleet.table.test.tsx', 'src/pages/Fleet.mutants.test.tsx',
       'src/pages/Live.test.tsx', 'src/pages/MessageFlow.test.tsx', 'src/pages/MessageFlow.drawer.test.tsx', 'src/pages/MessageFlow.feed.test.tsx', 'src/pages/MessageFlow.table.test.tsx', 'src/pages/MessageFlow.mutants.test.tsx',
-      'src/pages/SessionsPodGone.test.tsx', 'src/pages/SessionsRace.test.tsx',
+      'src/pages/SessionsPodGone.test.tsx', 'src/pages/SessionsRace.test.tsx', 'src/pages/SessionsStates.test.tsx',
     ],
     reason: 'useFleet/useCards/useKnightLoad/useWebSocket stubbed wholesale (#790)',
   },
