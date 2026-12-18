@@ -218,6 +218,7 @@ describe('parseCron @every', () => {
     expect(everyMs('@every 15m')).toBe(900000)
     expect(everyMs('@every 1h30m')).toBe(5400000)
     expect(everyMs('@every 1.5h')).toBe(5400000)
+    expect(everyMs('@every 1.25h')).toBe(4500000)
     expect(everyMs('@every .5h')).toBe(1800000)
     expect(everyMs('@every 90s')).toBe(90000)
     expect(everyMs('@every 2500ms')).toBe(3000)

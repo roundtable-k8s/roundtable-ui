@@ -98,8 +98,9 @@ function parseRange(expr: string, f: Field, name: string): { values: number[]; s
     // "N/step" means "N-max/step".
     if (lowAndHigh.length === 1) end = f.max
     if (step > 1) star = false
+  }
   // Stryker disable next-line EqualityOperator: a length of exactly 2 is taken by the branch above, so >= 2 changes nothing
-  } else if (rangeAndStep.length > 2) {
+  else if (rangeAndStep.length > 2) {
     throw new CronError(`${name}: too many slashes in "${expr}"`)
   }
   if (start < f.min) throw new CronError(`${name}: ${start} is below the minimum ${f.min}`)
@@ -126,7 +127,6 @@ const DURATION_UNITS: Record<string, number> = { ns: 1e-6, us: 1e-3, 'µs': 1e-3
 
 /** A Go duration ("1h30m", "90s", "1.5h") in milliseconds. */
 function parseDuration(s: string): number {
-  // Stryker disable next-line Regex: the greedy [0-9]* backtracks, so a trailing + on the last digit group matches the same text
   const re = /([0-9]*\.?[0-9]+)(ns|us|µs|ms|s|m|h)/gy
   let total = 0
   let pos = 0
@@ -198,8 +198,8 @@ interface Wall {
 function wallTime(t: number, tz: string): Wall {
   const parts: Record<string, number> = {}
   for (const p of formatter(tz).formatToParts(new Date(t))) {
-    // Stryker disable next-line ConditionalExpression,StringLiteral: literal parts are stored under the key 'literal', which nothing reads
-    if (p.type !== 'literal') parts[p.type] = Number(p.value)
+    // Literal parts end up under the key 'literal' (as NaN), which nothing reads.
+    parts[p.type] = Number(p.value)
   }
   return { y: parts.year, m: parts.month, d: parts.day, h: parts.hour % 24, mi: parts.minute }
 }
