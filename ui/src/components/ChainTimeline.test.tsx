@@ -151,10 +151,10 @@ describe('ChainTimeline', () => {
   it('marks the selected row and only that row', () => {
     const { rerender } = render(<ChainTimeline chain={chain} now={T0 + 200_000} selected="b" />)
     const rowOf = (name: string) => screen.getByText(name).closest('[role="listitem"]') as HTMLElement
-    expect(rowOf('b')).toHaveClass('bg-roundtable-gold/10')
-    expect(rowOf('a')).not.toHaveClass('bg-roundtable-gold/10')
+    expect(rowOf('b')).toHaveAttribute('data-selected', 'true')
+    expect(rowOf('a')).toHaveAttribute('data-selected', 'false')
     rerender(<ChainTimeline chain={chain} now={T0 + 200_000} selected={null} />)
-    expect(rowOf('b')).not.toHaveClass('bg-roundtable-gold/10')
+    expect(rowOf('b')).toHaveAttribute('data-selected', 'false')
   })
   it('renders without onSelect and clicking a row does not throw', () => {
     render(<ChainTimeline chain={chain} now={T0 + 200_000} />)
