@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Turns a finished full mutation run (reports/mutation/mutation.json) into what the weekly
+// Turns a finished full mutation run (reports/mutation/mutation.json) into what the nightly
 // cluster run hands on (see CONTRIBUTING.md, "Mutation testing"):
 //   summary.md     the score, the change since the last run, the history and the files with
 //                  the most survivors; the body of the tracking issue
@@ -61,7 +61,8 @@ export function issueBody(f, rows, { commit, date } = {}) {
     '## Context',
     '',
     `- Found by the full mutation run${from ? ` ${from}` : ''}. How to read a survivor and which ones are acceptable: CONTRIBUTING.md, "Mutation testing".`,
-    `- To repeat it for this file: \`cd ui && timeout 900 npx stryker run --mutate ${f.file} --concurrency 2\`. It takes a few minutes; with other work on the machine, longer. Let it finish: a run that is stopped early reports nothing. \`reports/mutation/mutation.json\` and the HTML report next to it show each original and changed line.`,
+    '- Do not run Stryker for this issue. The nightly run on the cluster measures every file; it files a new issue with what is left if this file is still below the target.',
+    '- To check one row: make that change to the line by hand, run the tests of this file (`npx vitest run <test file>`), see one fail, and undo the change.',
     `- Reached by a test that does not notice the change: ${f.Survived}. In code no test reaches: ${f.NoCoverage}.`,
     '',
     '| Line | Change | Why it matters | Mutator |',
@@ -73,17 +74,17 @@ export function issueBody(f, rows, { commit, date } = {}) {
     '',
     '- [ ] For each row, write or tighten a test that fails when the change is made. Assert through what a user sees or what the code returns, not through a class name or a mock of the logic.',
     '- [ ] Where a change has no behaviour to check (CONTRIBUTING.md, "Acceptable survivors"), say so in the source instead: `// Stryker disable next-line <Mutator>: <reason>` above the line. Later runs then skip it.',
-    `- [ ] Run the command above once when the tests are written, and once more after each round of review changes. Put the score and the survivors that are left (line, change) in the pull request body.`,
+    '- [ ] In the pull request body, list the rows left without a test or a disable comment, and why.',
     '',
     '## Acceptance criteria',
     '',
-    `- The file's mutation score is ${TARGET_SCORE}% or higher, by the run in the pull request body. The survivors that are left are listed there; the next full run reports them again if the file falls below ${TARGET_SCORE}%.`,
+    `- Most rows are caught by a test or disabled in the source with a reason: enough for a file score of ${TARGET_SCORE}%. The pull request body lists the rows left.`,
     '- `npm test` and `npm run lint` pass.',
     '',
     '## Review',
     '',
-    '- Review the tests and the disable reasons against the score and the survivor list in the pull request body. Do not run Stryker again to check them.',
-    `- At ${TARGET_SCORE}% or higher, ask for changes only for a test that asserts nothing a user sees or the code returns, or a disable comment whose reason is wrong. Do not ask for the last survivors.`,
+    '- Review the tests and the disable reasons. Do not run Stryker, and do not ask for a mutation score: the nightly run measures it.',
+    '- Ask for changes only for a test that asserts nothing a user sees or the code returns, a disable comment whose reason is wrong, or many rows left with no reason given. Do not ask for the last rows.',
     '',
     '## Out of scope',
     '',
