@@ -16,6 +16,7 @@ export interface InputClassOptions {
 }
 
 /** Class string shared by every text input, textarea and select. */
+// Stryker disable next-line StringLiteral: the defaults 'default' and 'md' are only compared against 'indigo' and 'sm', so "" for either gives the same class string
 export function inputClass({ invalid = false, tone = 'default', size = 'md' }: InputClassOptions = {}): string {
   const border = invalid ? 'border-red-500/60' : tone === 'indigo' ? 'border-indigo-400/60' : 'border-roundtable-steel'
   const focus = tone === 'indigo' ? 'focus:border-indigo-500/50' : 'focus:border-roundtable-gold/50'
