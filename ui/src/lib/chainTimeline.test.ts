@@ -112,6 +112,14 @@ describe('timelineRows', () => {
     ], { startTime: null, completionTime: iso(100) }), T0 + 200_000)
     expect(rows.map(r => [r.startPct, r.widthPct])).toEqual([[0, 50], [25, 50]])
   })
+  it('extends the run span to a step end later than now', () => {
+    const rows = timelineRows(chain([
+      step('a', { startTime: iso(0), completionTime: iso(20) }),
+      step('b', { startTime: iso(30), completionTime: iso(60) }),
+    ], { phase: 'Running', completionTime: null }), T0 + 40_000)
+    expect(rows[1].startPct).toBe(50)
+    expect(rows[1].widthPct).toBe(50)
+  })
   it('returns no rows when the chain has no steps field', () => {
     expect(timelineRows({ ...chain([]), steps: undefined } as unknown as Chain, T0)).toEqual([])
   })
