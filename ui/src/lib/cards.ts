@@ -54,6 +54,7 @@ export type CardPush =
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
 const str = (v: unknown): string | undefined => (typeof v === 'string' && v !== '' ? v : undefined)
+// Stryker disable next-line ConditionalExpression: Number.isFinite is false for every non-number, so the typeof check is redundant
 const num = (v: unknown): number | undefined => (typeof v === 'number' && Number.isFinite(v) ? v : undefined)
 const strList = (v: unknown): string[] | undefined =>
   Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string' && x !== '') : undefined
@@ -69,6 +70,7 @@ function parseSkill(v: unknown): CardSkill | null {
 export function parseCard(raw: unknown): AgentCard | null {
   let v = raw
   if (typeof v === 'string') {
+    // Stryker disable next-line BlockStatement: an unparsable string is not an object, so the isObj check below returns null anyway
     try { v = JSON.parse(v) } catch { return null }
   }
   if (!isObj(v)) return null
@@ -110,6 +112,7 @@ export function parseCardEntry(raw: unknown): CardEntry | null {
 /** Parses a GET /api/cards body into a map keyed by cardKey. */
 export function parseCardsResponse(body: unknown): CardMap {
   const out: CardMap = new Map()
+  // Stryker disable next-line ArrayDeclaration: a placeholder string is not an entry object, so parseCardEntry drops it either way
   const list = isObj(body) && Array.isArray(body.cards) ? body.cards : []
   for (const raw of list) {
     const e = parseCardEntry(raw)
@@ -160,6 +163,7 @@ export interface CardLoad {
 
 /** Objects that may carry the knight's stats counters, in priority order. */
 function statsObjects(stats: unknown): Record<string, unknown>[] {
+  // Stryker disable next-line ArrayDeclaration: a placeholder string has no counters, so loadOf skips it either way
   if (!isObj(stats)) return []
   const out: Record<string, unknown>[] = [stats]
   if (isObj(stats.data)) out.push(stats.data)
