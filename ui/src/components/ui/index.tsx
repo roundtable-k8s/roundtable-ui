@@ -17,10 +17,13 @@ import { buttonClass } from './Button'
 /* ------------------------------------------------------------------ */
 
 /** Gold ring spinner. */
+// Stryker disable next-line StringLiteral: purely visual Tailwind classes; the lint rule forbids asserting them and no user-visible behaviour changes
 export function Spinner({ size = 'md', decorative = false }: { size?: 'sm' | 'md'; decorative?: boolean }) {
+  // Stryker disable next-line StringLiteral,ConditionalExpression,EqualityOperator: purely visual Tailwind classes; the lint rule forbids asserting them and no user-visible behaviour changes
   const dims = size === 'sm' ? 'w-5 h-5' : 'w-8 h-8'
   return (
     <div {...(decorative ? { 'aria-hidden': true } : { role: 'status', 'aria-label': 'Loading' })}
+      // Stryker disable next-line StringLiteral: purely visual Tailwind classes; the lint rule forbids asserting them and no user-visible behaviour changes
       className={`animate-spin ${dims} border-2 border-roundtable-gold border-t-transparent rounded-full`} />
   )
 }
@@ -148,6 +151,7 @@ export function RefreshButton({ onClick, loading = false, disabled = false, upda
         disabled={disabled}
         className="flex items-center gap-2 px-3 py-1.5 text-sm bg-roundtable-steel/50 hover:bg-roundtable-steel text-gray-300 rounded-lg transition-colors disabled:opacity-50"
       >
+        {/* Stryker disable next-line StringLiteral: purely visual Tailwind classes; the lint rule forbids asserting them and no user-visible behaviour changes */}
         <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
         Refresh
       </button>
@@ -160,6 +164,7 @@ export function RefreshButton({ onClick, loading = false, disabled = false, upda
 /* ------------------------------------------------------------------ */
 
 /** "Label + big colored value" tile used on every overview page. */
+// Stryker disable next-line StringLiteral: purely visual Tailwind classes; the lint rule forbids asserting them and no user-visible behaviour changes
 export function StatCard({ label, value, total, color = 'text-white', icon, detail }: {
   label: string
   value: string | number
@@ -184,6 +189,7 @@ export function StatCard({ label, value, total, color = 'text-white', icon, deta
 }
 
 /** The one status pill: a tone's colours on a rounded-full bordered label. */
+// Stryker disable next-line StringLiteral: purely visual Tailwind classes; the lint rule forbids asserting them and no user-visible behaviour changes
 export function Badge({ tone, strength = 'soft', size = 'xs', icon, title, className = '', testId, children, ...rest }: Omit<HTMLAttributes<HTMLSpanElement>, 'className' | 'title' | 'children'> & {
   tone: Tone
   strength?: ToneStrength
@@ -195,12 +201,14 @@ export function Badge({ tone, strength = 'soft', size = 'xs', icon, title, class
   testId?: string
   children: ReactNode
 }) {
+  // Stryker disable next-line StringLiteral,ConditionalExpression,EqualityOperator: purely visual Tailwind classes; the lint rule forbids asserting them and no user-visible behaviour changes
   const dims = size === 'sm' ? 'px-2.5 py-1 text-sm' : 'px-2 py-0.5 text-xs'
   return (
     <span
       {...rest}
       title={title}
       data-testid={testId}
+      // Stryker disable next-line StringLiteral: purely visual Tailwind classes; the lint rule forbids asserting them and no user-visible behaviour changes
       className={`${icon ? 'inline-flex items-center gap-1 ' : ''}rounded-full border ${dims} ${toneClasses(tone, strength)}${className ? ` ${className}` : ''}`}
     >
       {icon}
@@ -216,14 +224,17 @@ export function PhaseBadge({ phase }: { phase: string }) {
 }
 
 /** Horizontal meter: track + colored fill, percent 0–100. */
+// Stryker disable next-line StringLiteral: purely visual Tailwind classes; the lint rule forbids asserting them and no user-visible behaviour changes
 export function ProgressBar({ percent, fillClass = 'bg-roundtable-gold/40', heightClass = 'h-2' }: {
   percent: number
   fillClass?: string
   heightClass?: string
 }) {
   return (
+    // Stryker disable next-line StringLiteral: purely visual Tailwind classes; the lint rule forbids asserting them and no user-visible behaviour changes
     <div className={`${heightClass} bg-roundtable-steel/60 ring-1 ring-inset ring-roundtable-steel rounded-full overflow-hidden`}>
       <div
+        // Stryker disable next-line StringLiteral: purely visual Tailwind classes; the lint rule forbids asserting them and no user-visible behaviour changes
         className={`${heightClass} ${fillClass} rounded-full transition-all`}
         style={{ width: `${Math.min(100, Math.max(0, percent))}%` }}
       />
@@ -258,6 +269,7 @@ export function Collapsible({ title, defaultOpen = false, children }: {
 }
 
 /** Open dialogs, innermost last. Only the top one handles keyboard events. */
+// Stryker disable next-line ArrayDeclaration: a stale entry below the live token is never read, so a non-empty start is unobservable
 const dialogStack: object[] = []
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
@@ -313,9 +325,11 @@ function useDialogBehavior(ref: RefObject<HTMLElement | null>, onClose: () => vo
     return () => {
       document.removeEventListener('keydown', onKeyDown)
       const i = dialogStack.indexOf(token)
+      // Stryker disable next-line EqualityOperator: i is never -1 and a stale entry at index 0 is never the top, so > 0 behaves the same
       if (i >= 0) dialogStack.splice(i, 1)
       if (opener && opener.isConnected) opener.focus()
     }
+  // Stryker disable next-line ArrayDeclaration: ref is a stable ref object, so the dependency list never changes the effect's timing
   }, [ref])
 }
 
@@ -348,6 +362,7 @@ export function Modal({ onClose, title, icon, children, closeOnEscape = true }: 
             {title}
           </h2>
           <button onClick={onClose} aria-label="Close" className="text-gray-400 hover:text-white">
+            {/* Stryker disable next-line StringLiteral: purely visual Tailwind classes; the lint rule forbids asserting them and no user-visible behaviour changes */}
             <X className="w-5 h-5" aria-hidden="true" />
           </button>
         </div>
@@ -358,6 +373,7 @@ export function Modal({ onClose, title, icon, children, closeOnEscape = true }: 
 }
 
 /** Right-side slide-over panel with dimmed backdrop. Closes on backdrop click or Escape. */
+// Stryker disable next-line StringLiteral: purely visual Tailwind classes; the lint rule forbids asserting them and no user-visible behaviour changes
 export function Drawer({ onClose, children, label, widthClass = 'w-full max-w-xl' }: {
   onClose: () => void
   children: ReactNode
@@ -421,12 +437,15 @@ export function TableBadge({ table }: { table?: string }) {
   )
 }
 
+// Stryker disable next-line StringLiteral: purely visual Tailwind classes; the lint rule forbids asserting them and no user-visible behaviour changes
+const DEFAULT_ICON_CLASS = 'w-4 h-4'
+
 /**
  * Copy-to-clipboard button: Copy/Check icon pair, a polite "Copied" flash and
  * a short error when the browser denies the write. Pass `className` to replace
  * the default look; `onError` takes over showing the error.
  */
-export function CopyButton({ text, label = 'Copy', copiedLabel = 'Copied', ariaLabel, className, iconOnly = false, iconClassName = 'w-4 h-4', disabled, resetMs, onError }: {
+export function CopyButton({ text, label = 'Copy', copiedLabel = 'Copied', ariaLabel, className, iconOnly = false, iconClassName = DEFAULT_ICON_CLASS, disabled, resetMs, onError }: {
   text: string
   label?: string
   copiedLabel?: string
