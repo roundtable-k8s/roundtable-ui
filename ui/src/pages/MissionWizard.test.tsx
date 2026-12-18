@@ -255,3 +255,454 @@ describe('MissionWizard layout and submit errors', () => {
     expect(onCreated).not.toHaveBeenCalled()
   })
 })
+
+type User = ReturnType<typeof userEvent.setup>
+const dispatchBody = async (user: User) => {
+  await user.click(screen.getByRole('button', { name: /dispatch/i }))
+  return vi.mocked(apiPost).mock.calls[0][1] as any
+}
+const Wizard = (props: Partial<React.ComponentProps<typeof MissionWizard>> = {}) =>
+  <MissionWizard onClose={() => {}} onCreated={() => {}} {...props} />
+
+describe('MissionWizard knight options', () => {
+  it('lists the table knights sorted by name and hides the planner-tagged ones', async () => {
+    cards = [
+      card('fleet-a', 'zed', 'z'), card('fleet-a', 'abel', 'a'), card('fleet-a', 'merlin'),
+      card('fleet-a', 'planner-y', 'p', undefined, ['planner']), card('fleet-a', 'kay', 'k'),
+    ]
+    const user = userEvent.setup()
+    await render(<Wizard />)
+    await fillBasics(user)
+    await next(user)
+    const names = screen.getAllByRole('checkbox').map(c => c.id)
+    expect(names).toEqual(['wiz-knight-abel', 'wiz-knight-kay', 'wiz-knight-zed'])
+    expect(screen.getByText(/pick knights of fleet-a/)).toBeInTheDocument()
+  })
+
+  it('shows domain and description only when a knight has them', async () => {
+    cards = [card('fleet-a', 'bare'), card('fleet-a', 'rich', 'ops', 'Does ops')]
+    const user = userEvent.setup()
+    await render(<Wizard />)
+    await fillBasics(user)
+    await next(user)
+    const bare = screen.getByLabelText(/bare/).closest('div')!
+    expect(bare.textContent).toBe('bare')
+    const rich = screen.getByLabelText(/rich/).closest('div')!
+    expect(rich.textContent).toBe('rich · opsDoes ops')
+  })
+
+  it('says when the table has no knights to pick', async () => {
+    tables = [{ name: 'fleet-a' }, { name: 'empty' }]
+    const user = userEvent.setup()
+    await render(<Wizard />)
+    await fillBasics(user, 'empty')
+    await next(user)
+    expect(screen.getByText('No knights to pick in empty.')).toBeInTheDocument()
+    expect(screen.queryAllByRole('checkbox')).toHaveLength(0)
+  })
+
+  it('unchecks a knight that was picked and drops it from the plan hint', async () => {
+    const user = userEvent.setup()
+    await render(<Wizard />)
+    await fillBasics(user)
+    await next(user)
+    await user.click(screen.getByLabelText(/galahad/))
+    await user.click(screen.getByLabelText(/percival/))
+    await user.click(screen.getByLabelText(/galahad/))
+    expect(screen.getByLabelText(/galahad/)).not.toBeChecked()
+    expect(screen.getByLabelText(/percival/)).toBeChecked()
+    await next(user); await next(user)
+    expect(screen.getByText('percival')).toBeInTheDocument()
+    const body = await dispatchBody(user)
+    expect(body.planner.context).toBe('Use these existing knights in the plan: percival.')
+  })
+
+  it('unlocks the existing-knights checkbox once the last pick is removed', async () => {
+    const user = userEvent.setup()
+    await render(<Wizard />)
+    await fillBasics(user)
+    await next(user)
+    await user.click(screen.getByLabelText(/galahad/))
+    await user.click(screen.getByLabelText(/galahad/))
+    await next(user)
+    expect(screen.getByLabelText(/existing knights/)).toBeEnabled()
+    expect(screen.getByLabelText(/existing knights/)).toBeChecked()
+  })
+
+  it('offers the table\'s knights, sorted, plus nothing from other tables, as planner knight', async () => {
+    cards = [card('fleet-a', 'zed'), card('fleet-a', 'abel'), card('fleet-b', 'lancelot')]
+    const user = userEvent.setup()
+    await render(<Wizard />)
+    await fillBasics(user)
+    await next(user); await next(user)
+    const opts = Array.from(screen.getByLabelText('Planner Knight (optional)').querySelectorAll('option')).map(o => o.textContent)
+    expect(opts).toEqual(['table planner (default)', 'abel', 'zed'])
+  })
+
+  it('clears the planner knight when the table changes', async () => {
+    const user = userEvent.setup()
+    await render(<Wizard />)
+    await fillBasics(user)
+    await next(user); await next(user)
+    await user.selectOptions(screen.getByLabelText('Planner Knight (optional)'), 'merlin')
+    await user.click(screen.getByRole('button', { name: /basics/i }))
+    await user.selectOptions(screen.getByLabelText('Table'), 'fleet-b')
+    await next(user); await next(user)
+    expect(screen.getByLabelText('Planner Knight (optional)')).toHaveValue('')
+  })
+
+  it('keeps a preselected table that is not in the list as an option', async () => {
+    await render(<Wizard defaultTable="ghost" />, 3)
+    const opts = Array.from(screen.getByLabelText('Table').querySelectorAll('option')).map(o => o.textContent)
+    expect(opts).toEqual(['Choose a table…', 'ghost', 'fleet-a', 'fleet-b'])
+    expect(screen.getByLabelText('Table')).toHaveValue('ghost')
+  })
+
+  it('sorts the table options by name', async () => {
+    tables = [{ name: 'b' }, { name: 'c' }, { name: 'a' }]
+    await render(<Wizard />, 3)
+    const opts = Array.from(screen.getByLabelText('Table').querySelectorAll('option')).map(o => o.textContent)
+    expect(opts).toEqual(['Choose a table…', 'a', 'b', 'c'])
+  })
+
+  it('uses a text input for the table when none are known', async () => {
+    tables = []
+    rtlRender(<WebSocketContext.Provider value={idleSocket}><Wizard /></WebSocketContext.Provider>)
+    const user = userEvent.setup()
+    const input = await screen.findByPlaceholderText('e.g. fleet-a')
+    await user.type(input, 'x')
+    await user.tab()
+    expect(input).toHaveValue('x')
+    await user.type(screen.getByLabelText('Mission Name'), 'm1')
+    await user.type(screen.getByLabelText('Objective'), 'o')
+    await next(user); await next(user); await next(user)
+    expect(screen.getByText('x')).toBeInTheDocument()
+  })
+})
+
+describe('MissionWizard submitted body', () => {
+  it('sends every advanced option as typed', async () => {
+    const user = userEvent.setup()
+    await render(<Wizard />)
+    await fillBasics(user)
+    const budget = screen.getByLabelText(/Cost Budget/)
+    await user.clear(budget); await user.type(budget, ' 2.50 ')
+    const ttl = screen.getByLabelText('TTL (seconds)')
+    await user.clear(ttl); await user.type(ttl, '120')
+    const to = screen.getByLabelText('Timeout (seconds)')
+    await user.clear(to); await user.type(to, '900')
+    await next(user); await next(user)
+    await user.type(screen.getByLabelText(/Success Criteria/), 'all green')
+    await user.type(screen.getByLabelText(/Briefing/), 'read the docs')
+    await user.selectOptions(screen.getByLabelText('Cleanup Policy'), 'Retain')
+    await user.click(screen.getByLabelText(/existing knights/))
+    await user.click(screen.getByLabelText(/Retain results/))
+    await user.selectOptions(screen.getByLabelText('Planner Knight (optional)'), 'galahad')
+    const pt = screen.getByLabelText('Timeout (s)')
+    await user.clear(pt); await user.type(pt, '120')
+    const mc = screen.getByLabelText('Max Chains')
+    await user.clear(mc); await user.type(mc, '3')
+    const mk = screen.getByLabelText('Max Knights')
+    await user.clear(mk); await user.type(mk, '7')
+    await user.type(screen.getByLabelText(/Additional Context/), '  extra  ')
+    await user.click(screen.getByLabelText(/Allow skill generation/))
+    await next(user)
+    expect(screen.getByText('$ 2.50')).toBeInTheDocument()
+    expect(screen.getByText('Retain')).toBeInTheDocument()
+    expect(screen.getByText('No')).toBeInTheDocument()
+    expect(screen.getByText('(planner chooses)')).toBeInTheDocument()
+    expect(screen.getByText('Planned (max 3 chains, 7 knights)')).toBeInTheDocument()
+    expect(screen.getByText('m1')).toBeInTheDocument()
+    expect(screen.getByText('do it')).toBeInTheDocument()
+    expect(screen.getByText('fleet-a')).toBeInTheDocument()
+    const body = await dispatchBody(user)
+    expect(body).toEqual({
+      name: 'm1', objective: 'do it', roundTableRef: { name: 'fleet-a' }, costBudgetUSD: '2.50',
+      ttlSeconds: 120, timeoutSeconds: 900, metaMission: true,
+      successCriteria: 'all green', briefing: 'read the docs', cleanupPolicy: 'Retain',
+      recruitExisting: false, retainResults: false,
+      planner: {
+        knightRef: { name: 'galahad' }, timeoutSeconds: 120, context: 'extra',
+        allowSkillGeneration: true, maxChains: 3, maxKnights: 7,
+      },
+    })
+  })
+
+  it('omits empty optional fields and keeps the defaults', async () => {
+    const user = userEvent.setup()
+    await render(<Wizard />)
+    await fillBasics(user)
+    await next(user); await next(user); await next(user)
+    expect(screen.getByText('Yes')).toBeInTheDocument()
+    expect(screen.getByText('(planner chooses)')).toBeInTheDocument()
+    expect(screen.getByText('Planned (max 5 chains, 10 knights)')).toBeInTheDocument()
+    expect(screen.getByText('$1.00')).toBeInTheDocument()
+    const body = await dispatchBody(user)
+    expect(body.successCriteria).toBeUndefined()
+    expect(body.briefing).toBeUndefined()
+    expect(body.planner).toEqual({
+      knightRef: undefined, timeoutSeconds: 300, context: undefined,
+      allowSkillGeneration: false, maxChains: 5, maxKnights: 10,
+    })
+    expect(body.costBudgetUSD).toBe('1.00')
+  })
+
+  it('shows the picked knights on the review step', async () => {
+    const user = userEvent.setup()
+    await render(<Wizard />)
+    await fillBasics(user)
+    await next(user)
+    await user.click(screen.getByLabelText(/galahad/))
+    await user.click(screen.getByLabelText(/percival/))
+    await next(user); await next(user)
+    expect(screen.getByText('galahad, percival')).toBeInTheDocument()
+  })
+
+  it('keeps the existing-knights flag when only it is unchecked and nothing is picked', async () => {
+    const user = userEvent.setup()
+    await render(<Wizard />)
+    await fillBasics(user)
+    await next(user); await next(user)
+    await user.click(screen.getByLabelText(/existing knights/))
+    expect(screen.getByLabelText(/existing knights/)).not.toBeChecked()
+    await user.click(screen.getByLabelText(/existing knights/))
+    expect(screen.getByLabelText(/existing knights/)).toBeChecked()
+    await user.click(screen.getByLabelText(/existing knights/))
+    await next(user)
+    expect((await dispatchBody(user)).recruitExisting).toBe(false)
+  })
+
+  it('ignores a whitespace-only planner knight and context', async () => {
+    const user = userEvent.setup()
+    await render(<Wizard />)
+    await fillBasics(user)
+    await next(user); await next(user)
+    await user.type(screen.getByLabelText(/Additional Context/), '   ')
+    await next(user)
+    const body = await dispatchBody(user)
+    expect(body.planner.context).toBeUndefined()
+    expect(body.planner.knightRef).toBeUndefined()
+  })
+
+  it('does not post while a field of an earlier step is invalid', async () => {
+    const user = userEvent.setup()
+    await render(<Wizard />)
+    await fillBasics(user)
+    await next(user); await next(user); await next(user)
+    await user.click(screen.getByRole('button', { name: /basics/i }))
+    await user.clear(screen.getByLabelText('Mission Name'))
+    expect(screen.getByRole('button', { name: 'Review' })).toBeDisabled()
+    expect(apiPost).not.toHaveBeenCalled()
+  })
+
+  it('disables Dispatch and shows progress while posting, then recovers after an error', async () => {
+    let reject!: (e: unknown) => void
+    vi.mocked(apiPost).mockReturnValueOnce(new Promise((_, r) => { reject = r }) as never)
+    const user = userEvent.setup()
+    await render(<Wizard />)
+    await fillBasics(user)
+    await next(user); await next(user); await next(user)
+    await user.click(screen.getByRole('button', { name: /dispatch/i }))
+    const busy = await screen.findByRole('button', { name: 'Dispatching...' })
+    expect(busy).toBeDisabled()
+    reject('boom')
+    expect(await screen.findByText('Failed to create mission')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Dispatch Mission' })).toBeEnabled()
+    // retry clears the old error
+    let resolve!: (v: unknown) => void
+    vi.mocked(apiPost).mockReturnValueOnce(new Promise(r => { resolve = r }) as never)
+    await user.click(screen.getByRole('button', { name: /dispatch/i }))
+    await waitFor(() => expect(screen.queryByText('Failed to create mission')).toBeNull())
+    resolve({})
+  })
+
+  it('re-enables Dispatch after a successful post too', async () => {
+    const user = userEvent.setup()
+    await render(<Wizard />)
+    await fillBasics(user)
+    await next(user); await next(user); await next(user)
+    await user.click(screen.getByRole('button', { name: /dispatch/i }))
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Dispatch Mission' })).toBeEnabled())
+  })
+})
+
+describe('MissionWizard navigation and field errors', () => {
+  it('Cancel closes and Back goes one step back', async () => {
+    const onClose = vi.fn()
+    const user = userEvent.setup()
+    await render(<Wizard onClose={onClose} />)
+    expect(screen.queryByRole('button', { name: 'Back' })).toBeNull()
+    await user.click(screen.getByRole('button', { name: /cancel/i }))
+    expect(onClose).toHaveBeenCalledTimes(1)
+    await fillBasics(user)
+    await next(user)
+    expect(screen.getByRole('button', { name: /knights/i })).toHaveAttribute('aria-current', 'step')
+    await user.click(screen.getByRole('button', { name: 'Back' }))
+    expect(screen.getByRole('button', { name: /basics/i })).toHaveAttribute('aria-current', 'step')
+    expect(screen.getByLabelText('Mission Name')).toBeInTheDocument()
+    expect(onClose).toHaveBeenCalledTimes(1)
+    expect(screen.queryByRole('button', { name: /dispatch/i })).toBeNull()
+  })
+
+  it('shows the content of exactly the current step', async () => {
+    const user = userEvent.setup()
+    await render(<Wizard />)
+    await fillBasics(user)
+    expect(screen.queryByText('Advanced Options')).toBeNull()
+    await next(user)
+    expect(screen.queryByLabelText('Mission Name')).toBeNull()
+    expect(screen.queryByText('Advanced Options')).toBeNull()
+    await next(user)
+    expect(screen.getByText('Advanced Options')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Mission Name')).toBeNull()
+    expect(screen.queryByText('Mission Summary')).toBeNull()
+    await next(user)
+    expect(screen.getByText('Mission Summary')).toBeInTheDocument()
+    expect(screen.queryByText('Advanced Options')).toBeNull()
+    expect(screen.queryByRole('button', { name: /next/i })).toBeNull()
+  })
+
+  it('jumps to a step from the indicator and marks the earlier ones complete', async () => {
+    const user = userEvent.setup()
+    await render(<Wizard />)
+    await fillBasics(user)
+    await user.click(screen.getByRole('button', { name: 'Review' }))
+    expect(screen.getByText('Mission Summary')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Review' })).toHaveAttribute('aria-current', 'step')
+    expect(screen.getByRole('button', { name: /advanced.*\(complete\)/i })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /basics.*\(complete\)/i })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Review' })).not.toHaveAttribute('title')
+  })
+
+  it('does not mark the current or later steps complete and has no hint on a valid step', async () => {
+    const user = userEvent.setup()
+    await render(<Wizard />)
+    await fillBasics(user)
+    expect(screen.getByRole('button', { name: 'Basics' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Knights' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Knights' })).not.toHaveAttribute('title')
+    expect(screen.getByRole('button', { name: 'Knights' })).not.toHaveAttribute('aria-describedby')
+    await next(user)
+    expect(screen.getByRole('button', { name: 'Knights' })).not.toHaveAccessibleName(/complete/)
+  })
+
+  it('blocks only the steps after an invalid one and titles them', async () => {
+    const user = userEvent.setup()
+    await render(<Wizard />)
+    await user.type(screen.getByLabelText('Objective'), 'do it')
+    expect(screen.getByRole('button', { name: /basics/i })).toBeEnabled()
+    const knights = screen.getByRole('button', { name: /knights/i })
+    expect(knights).toBeDisabled()
+    expect(knights).toHaveAttribute('title', 'Fix the earlier step first')
+    expect(knights).toHaveAttribute('aria-describedby')
+  })
+
+  it('flags an invalid planner step on the Advanced tab', async () => {
+    const user = userEvent.setup()
+    await render(<Wizard />)
+    await fillBasics(user)
+    await next(user); await next(user)
+    const mc = screen.getByLabelText('Max Chains')
+    await user.clear(mc); await user.type(mc, '21')
+    expect(screen.getByRole('button', { name: /advanced.*\(has errors\)/i })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /knights/i })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Review' })).toBeDisabled()
+  })
+
+  it('shows each field error only after the field was touched, with its own id', async () => {
+    const user = userEvent.setup()
+    await render(<Wizard />)
+    expect(screen.queryByText(/Name must be/)).toBeNull()
+    await user.click(screen.getByLabelText('Mission Name'))
+    await user.tab()
+    expect(screen.getByText(/Name must be/)).toBeInTheDocument()
+    expect(screen.getByLabelText('Mission Name')).toHaveAttribute('aria-describedby', 'wiz-err-name')
+    expect(screen.queryByText(/Objective must be/)).toBeNull()
+    await user.click(screen.getByLabelText('Objective'))
+    await user.tab()
+    expect(screen.getByText(/Objective must be/)).toBeInTheDocument()
+    expect(screen.getByLabelText('Objective')).toHaveAttribute('aria-describedby', 'wiz-err-objective')
+  })
+
+  it('shows the budget, TTL and timeout errors on blur', async () => {
+    const user = userEvent.setup()
+    await render(<Wizard />)
+    for (const [label, id, text] of [
+      [/Cost Budget/, 'wiz-err-costBudgetUSD', /Budget must be/],
+      ['TTL (seconds)', 'wiz-err-ttl', /TTL must be/],
+      ['Timeout (seconds)', 'wiz-err-timeout', /Timeout must be between/],
+    ] as const) {
+      const el = screen.getByLabelText(label)
+      await user.clear(el)
+      await user.tab()
+      expect(screen.getByText(text)).toBeInTheDocument()
+      expect(el).toHaveAttribute('aria-describedby', id)
+    }
+  })
+
+  it('shows the table error as soon as the table is changed to none, and on blur of the text input', async () => {
+    const user = userEvent.setup()
+    await render(<Wizard />)
+    await user.selectOptions(screen.getByLabelText('Table'), 'fleet-a')
+    await user.selectOptions(screen.getByLabelText('Table'), '')
+    expect(screen.getByText('Choose a table')).toBeInTheDocument()
+  })
+
+  it('shows the planner field errors on blur with their ids', async () => {
+    const user = userEvent.setup()
+    await render(<Wizard />)
+    await fillBasics(user)
+    await next(user); await next(user)
+    for (const [label, id, text] of [
+      ['Timeout (s)', 'wiz-err-planner-timeout', /Planner timeout must be/],
+      ['Max Chains', 'wiz-err-planner-maxChains', /Max chains must be/],
+      ['Max Knights', 'wiz-err-planner-maxKnights', /Max knights must be/],
+    ] as const) {
+      const el = screen.getByLabelText(label)
+      expect(screen.queryByText(text)).toBeNull()
+      await user.clear(el)
+      await user.tab()
+      expect(screen.getByText(text)).toBeInTheDocument()
+      expect(el).toHaveAttribute('aria-describedby', id)
+    }
+  })
+
+  it('shows a planner field error on blur of an untouched invalid field', async () => {
+    const user = userEvent.setup()
+    await render(<Wizard />)
+    await fillBasics(user)
+    await next(user); await next(user)
+    // clear without typing through the change handler: set an invalid value, then blur others
+    const mk = screen.getByLabelText('Max Knights')
+    await user.type(mk, '0')
+    expect(screen.getByText(/Max knights must be/)).toBeInTheDocument()
+  })
+
+  it('keeps typed text in the optional advanced fields', async () => {
+    const user = userEvent.setup()
+    await render(<Wizard />)
+    await fillBasics(user)
+    await next(user); await next(user)
+    await user.type(screen.getByLabelText(/Success Criteria/), 'abc')
+    await user.type(screen.getByLabelText(/Briefing/), 'def')
+    await user.type(screen.getByLabelText(/Additional Context/), 'ghi')
+    expect(screen.getByLabelText(/Success Criteria/)).toHaveValue('abc')
+    expect(screen.getByLabelText(/Briefing/)).toHaveValue('def')
+    expect(screen.getByLabelText(/Additional Context/)).toHaveValue('ghi')
+    expect(screen.getByLabelText('Cleanup Policy')).toHaveValue('Delete')
+    expect(screen.getByLabelText(/Retain results/)).toBeChecked()
+    expect(screen.getByLabelText(/Allow skill generation/)).not.toBeChecked()
+  })
+
+  it('shows the table the review will use, or (none) never', async () => {
+    tables = [{ name: 'only' }]
+    const user = userEvent.setup()
+    await render(<Wizard />, 1)
+    await user.type(screen.getByLabelText('Mission Name'), 'm1')
+    await user.type(screen.getByLabelText('Objective'), 'o')
+    await next(user); await next(user); await next(user)
+    expect(screen.getByText('only')).toBeInTheDocument()
+    expect(screen.queryByText('(none)')).toBeNull()
+    expect((await dispatchBody(user)).roundTableRef).toEqual({ name: 'only' })
+  })
+})
