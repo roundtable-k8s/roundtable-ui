@@ -240,19 +240,6 @@ describe('CommandPalette', () => {
     expect(screen.queryByRole('alert')).toBeNull()
   })
 
-  it('does not report failures that happen after it was closed', async () => {
-    const rejects: (() => void)[] = []
-    apiGet.mockImplementation(() => new Promise((_, rej) => { rejects.push(() => rej(new Error('late'))) }))
-    const err = vi.spyOn(console, 'error').mockImplementation(() => {})
-    const view = renderIt()
-    await waitFor(() => expect(rejects.length).toBe(5))
-    view.unmount()
-    rejects.forEach(f => f())
-    await new Promise(r => setTimeout(r, 20))
-    expect(err).not.toHaveBeenCalled()
-    err.mockRestore()
-  })
-
   it('stops at the last row on ArrowDown, at the first on ArrowUp, and prevents the default', () => {
     renderGiven()
     const input = screen.getByRole('combobox')

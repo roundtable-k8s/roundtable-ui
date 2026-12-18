@@ -54,8 +54,8 @@ export function CommandPalette({ onClose, pages, table, sources: given, failed: 
     const controller = new AbortController()
     const signal = controller.signal
     const bad: string[] = []
-    // Stryker disable next-line ConditionalExpression: after an abort the result is dropped (line below), so `bad` is never read; unobservable.
     const get = <T,>(label: string, url: string): Promise<T | null> =>
+      // Stryker disable next-line ConditionalExpression: after an abort the result is dropped (the early return in the .then below), so `bad` is never read; unobservable.
       fetchFresh<T>(withTable(url, table), FRESH_MS).catch(() => { if (!signal.aborted) bad.push(label); return null })
     Promise.all([
       get<Named[]>('knights', '/api/fleet'),
@@ -77,7 +77,6 @@ export function CommandPalette({ onClose, pages, table, sources: given, failed: 
   const sel = Math.min(active, Math.max(results.length - 1, 0))
 
   useEffect(() => {
-    // Stryker disable next-line OptionalChaining: the list ref is always set when this effect runs, so the guard is unreachable.
     listRef.current?.children[sel]?.scrollIntoView?.({ block: 'nearest' })
   }, [sel])
 
@@ -118,11 +117,11 @@ export function CommandPalette({ onClose, pages, table, sources: given, failed: 
             <li key={`${r.kind}:${r.to}:${r.sub}`} id={`palette-opt-${i}`} role="option" aria-selected={i === sel}
               onMouseEnter={() => setActive(i)} onClick={() => go(r)} tabIndex={-1}
               onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); go(r) } }}
-              // Stryker disable next-line StringLiteral: base row styling only; the selected highlight is asserted.
-              // Stryker disable next-line StringLiteral,ConditionalExpression,EqualityOperator: row highlight is a styling class only; the selection itself is asserted through aria-selected.
+              // Stryker disable next-line StringLiteral,ConditionalExpression,EqualityOperator: base row styling and highlight class only; the selection itself is asserted through aria-selected.
               className={`flex items-center gap-3 px-3 py-2 rounded-lg cursor-pointer ${i === sel ? 'bg-roundtable-gold/10' : ''}`}>
-              {/* Stryker disable next-line StringLiteral: badge styling only. */}
-              <span className={`px-2 py-0.5 rounded text-xs ${BADGE[r.kind]}`}>{r.kind}</span>
+              <span
+                // Stryker disable next-line StringLiteral: badge styling only.
+                className={`px-2 py-0.5 rounded text-xs ${BADGE[r.kind]}`}>{r.kind}</span>
               <span className="text-white truncate">{r.label}</span>
               <span className="ml-auto text-xs text-gray-400 truncate">{r.sub}</span>
             </li>
