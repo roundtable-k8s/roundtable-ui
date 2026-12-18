@@ -1,9 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, within, fireEvent, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
-import { TriggersPage, TriggerDetailPage } from './Triggers'
+import { TriggersPage, TriggerDetailPage, TriggersTable } from './Triggers'
 import { apiGet } from '../lib/api'
 import type { Trigger } from '../lib/triggers'
+import { toneClasses } from '../lib/tone'
 
 vi.mock('../lib/api', () => ({ apiGet: vi.fn() }))
 const mockApiGet = vi.mocked(apiGet)
@@ -21,6 +22,9 @@ const three: Trigger[] = [
   trig({ name: 'on-event', source: { type: 'nats', detail: 'events.deploy' }, ready: 'false' }),
   trig({ name: 'hook', source: { type: 'webhook', detail: 'push · webhook, hmac auth' }, suspended: true }),
 ]
+
+// A request that is still in flight when the assertions run; it settles on its own afterwards.
+const slow = <T,>(value: T) => new Promise<T>(res => setTimeout(() => res(value), 400))
 
 beforeEach(() => mockApiGet.mockReset())
 
@@ -228,5 +232,195 @@ describe('TriggerDetailPage request and fire history', () => {
     renderAt('/triggers/roundtable/gone')
     expect(await screen.findByText('Failed to load trigger: not found')).toBeInTheDocument()
     expect(screen.queryByRole('region', { name: 'recent firings' })).toBeNull()
+  })
+})
+
+describe('TriggersPage ready state badge', () => {
+  it.each([
+    ['true', 'Ready', 'green'],
+    ['false', 'Not ready', 'red'],
+    ['unknown', 'Unknown', 'gray'],
+  ] as const)('shows ready=%s as %s in the %s tone', async (ready, label, tone) => {
+    mockApiGet.mockResolvedValue([trig({ name: 'x', ready })])
+    render(<MemoryRouter><TriggersPage /></MemoryRouter>)
+    const badge = await screen.findByText(label)
+    expect(badge.className).toContain(toneClasses(tone))
+  })
+})
+
+describe('TriggersPage table columns and cells', () => {
+  it('shows the seven column headers in order', async () => {
+    mockApiGet.mockResolvedValue(three)
+    render(<MemoryRouter><TriggersPage /></MemoryRouter>)
+    await screen.findAllByRole('row')
+    const table = screen.getByRole('table', { name: 'Triggers' })
+    expect(within(table).getAllByRole('columnheader').map(h => h.textContent)).toEqual([
+      'Trigger', 'Source', 'Target', 'Last fired', 'Next scheduled', 'Active runs', 'State',
+    ])
+  })
+
+  it('shows a dash for a missing last-fired or next-scheduled time', async () => {
+    mockApiGet.mockResolvedValue([trig({ name: 'idle' })])
+    render(<MemoryRouter><TriggersPage /></MemoryRouter>)
+    const row = (await screen.findAllByRole('row')).slice(1)[0]
+    const cells = within(row).getAllByRole('cell')
+    expect(cells[3]).toHaveTextContent('—')
+    expect(cells[4]).toHaveTextContent('—')
+  })
+
+  it('shows the relative time of a last firing', async () => {
+    mockApiGet.mockResolvedValue([trig({ name: 'fired', lastFiredAt: new Date(Date.now() - 5 * 60_000).toISOString() })])
+    render(<MemoryRouter><TriggersPage /></MemoryRouter>)
+    const row = (await screen.findAllByRole('row')).slice(1)[0]
+    expect(within(row).getAllByRole('cell')[3]).toHaveTextContent('5m ago')
+  })
+
+  it('links a knight target with no knight name to the fleet page with an empty knight', async () => {
+    mockApiGet.mockResolvedValue([trig({ name: 'k', targetChain: '', targetKind: 'knight' })])
+    render(<MemoryRouter><TriggersPage /></MemoryRouter>)
+    const row = (await screen.findAllByRole('row')).slice(1)[0]
+    expect(within(row).getByRole('link', { name: 'knight' })).toHaveAttribute('href', '/fleet?knight=')
+  })
+
+  it('shows the table badge only when the page is not filtered to one table', async () => {
+    mockApiGet.mockResolvedValue([trig({ name: 'a', table: 'alpha' })])
+    const { unmount } = render(<MemoryRouter><TriggersPage /></MemoryRouter>)
+    expect(await screen.findByTestId('table-badge')).toHaveTextContent('alpha')
+    unmount()
+    mockApiGet.mockResolvedValue([trig({ name: 'a', table: 'alpha' })])
+    render(<MemoryRouter initialEntries={['/triggers?table=alpha']}><TriggersPage /></MemoryRouter>)
+    await screen.findAllByRole('row')
+    expect(screen.queryByTestId('table-badge')).toBeNull()
+  })
+
+  it('hides the table badge by default in TriggersTable', () => {
+    render(<MemoryRouter><TriggersTable triggers={[trig({ name: 'a', table: 'alpha' })]} /></MemoryRouter>)
+    expect(screen.queryByTestId('table-badge')).toBeNull()
+  })
+})
+
+describe('TriggersPage subtitle count', () => {
+  const subtitle = 'What starts your chains: schedules, NATS subjects and webhooks'
+
+  it('shows no count while the first load is pending', async () => {
+    mockApiGet.mockImplementation(() => slow([]))
+    render(<MemoryRouter><TriggersPage /></MemoryRouter>)
+    const sub = await screen.findByText(/What starts your chains/)
+    expect(sub.textContent).toBe(subtitle)
+  })
+
+  it('shows a zero count for an empty list', async () => {
+    mockApiGet.mockResolvedValue([])
+    render(<MemoryRouter><TriggersPage /></MemoryRouter>)
+    await screen.findByTestId('list-empty')
+    expect(screen.getByText(/What starts your chains/).textContent).toBe(`0 triggers · ${subtitle}`)
+  })
+
+  it('shows no count when the first load fails', async () => {
+    mockApiGet.mockImplementation((url: string) => (url ? Promise.reject(new Error('boom')) : Promise.resolve([])))
+    render(<MemoryRouter><TriggersPage /></MemoryRouter>)
+    await screen.findByText(/Failed to load triggers: boom/)
+    expect(screen.getByText(/What starts your chains/).textContent).toBe(subtitle)
+  })
+
+  it('keeps the count when a refresh fails after triggers loaded', async () => {
+    mockApiGet.mockResolvedValue(three)
+    render(<MemoryRouter><TriggersPage /></MemoryRouter>)
+    await screen.findAllByRole('row')
+    mockApiGet.mockImplementation((url: string) => (url ? Promise.reject(new Error('down')) : Promise.resolve([])))
+    const before = mockApiGet.mock.calls.length
+    fireEvent.click(screen.getByRole('button', { name: /refresh/i }))
+    await waitFor(() => expect(mockApiGet.mock.calls.length).toBeGreaterThan(before))
+    await screen.findByText(/Failed to load triggers: down/)
+    expect(screen.getByText(/What starts your chains/).textContent).toBe(`3 triggers · ${subtitle}`)
+  })
+})
+
+describe('TriggerDetail details', () => {
+  const renderDetail = (t: Partial<Trigger>) => {
+    mockApiGet.mockResolvedValue(trig({ name: 'nightly', ...t }))
+    render(
+      <MemoryRouter initialEntries={['/triggers/roundtable/nightly']}>
+        <Routes><Route path="/triggers/:namespace/:name" element={<TriggerDetailPage />} /></Routes>
+      </MemoryRouter>,
+    )
+  }
+
+  it('shows Allow with no max when the trigger has no active limit', async () => {
+    renderDetail({ concurrencyPolicy: 'Allow' })
+    expect(await screen.findByText('Allow')).toBeInTheDocument()
+    expect(screen.getByText('Allow').tagName).toBe('DD')
+  })
+
+  it('shows a dash for a missing last-fired or next-scheduled time', async () => {
+    renderDetail({})
+    await screen.findByRole('region', { name: 'recent firings' })
+    expect(screen.getByText('Last fired').nextElementSibling).toHaveTextContent('—')
+    expect(screen.getByText('Next scheduled').nextElementSibling).toHaveTextContent('—')
+  })
+
+  it('shows a condition with no reason or message as type and status only', async () => {
+    renderDetail({ conditions: [{ type: 'Ready', status: 'True' }] })
+    const conditions = await screen.findByRole('region', { name: 'conditions' })
+    expect(within(conditions).getByRole('listitem').textContent).toBe('Ready: True')
+  })
+
+  it('names the recent firings columns', async () => {
+    renderDetail({ recentFirings: [{ time: '2026-11-24T03:00:00Z', key: 'k0', run: 'run-9' }] })
+    const table = await screen.findByRole('table', { name: 'Recent firings' })
+    expect(within(table).getAllByRole('columnheader').map(h => h.textContent)).toEqual(['Time', 'Key', 'Outcome'])
+  })
+})
+
+describe('TriggerDetailPage loading spinner', () => {
+  const renderAt = () => render(
+    <MemoryRouter initialEntries={['/triggers/roundtable/nightly']}>
+      <Routes><Route path="/triggers/:namespace/:name" element={<TriggerDetailPage />} /></Routes>
+    </MemoryRouter>,
+  )
+
+  it('shows the spinner while the first load is pending', () => {
+    mockApiGet.mockImplementation(() => slow(null))
+    renderAt()
+    expect(screen.getByRole('status', { name: 'Loading' })).toBeInTheDocument()
+  })
+
+  it('shows no spinner once the trigger has loaded', async () => {
+    mockApiGet.mockResolvedValue(three[0])
+    renderAt()
+    await screen.findByRole('region', { name: 'recent firings' })
+    expect(screen.queryByRole('status', { name: 'Loading' })).toBeNull()
+  })
+
+  it('shows no spinner when the server returns no trigger', async () => {
+    mockApiGet.mockResolvedValue(null)
+    renderAt()
+    await waitFor(() => expect(mockApiGet).toHaveBeenCalled())
+    await new Promise(r => setTimeout(r, 0))
+    expect(screen.queryByRole('status', { name: 'Loading' })).toBeNull()
+  })
+
+  it('keeps the trigger on screen without a spinner while a refresh is pending', async () => {
+    mockApiGet.mockResolvedValue(three[0])
+    renderAt()
+    await screen.findByRole('region', { name: 'recent firings' })
+    mockApiGet.mockImplementation(() => slow(null))
+    const before = mockApiGet.mock.calls.length
+    fireEvent.click(screen.getByRole('button', { name: /refresh/i }))
+    await waitFor(() => expect(mockApiGet.mock.calls.length).toBeGreaterThan(before))
+    expect(screen.queryByRole('status', { name: 'Loading' })).toBeNull()
+    expect(screen.getByRole('heading', { name: 'nightly' })).toBeInTheDocument()
+  })
+
+  it('shows no spinner next to the error when a retry after a failed load is pending', async () => {
+    mockApiGet.mockImplementation(() => Promise.reject(new Error('gone')))
+    renderAt()
+    await screen.findByText('Failed to load trigger: gone')
+    mockApiGet.mockImplementation(() => slow(null))
+    const before = mockApiGet.mock.calls.length
+    fireEvent.click(screen.getByRole('button', { name: /refresh/i }))
+    await waitFor(() => expect(mockApiGet.mock.calls.length).toBeGreaterThan(before))
+    expect(screen.queryByRole('status', { name: 'Loading' })).toBeNull()
+    expect(screen.getByText('Failed to load trigger: gone')).toBeInTheDocument()
   })
 })
