@@ -18,6 +18,9 @@ function Probe() {
       <span data-testid="path">{loc.pathname}</span>
       <button onClick={() => set({ a: '1', b: 'x' })}>both</button>
       <button onClick={() => set({ a: null, b: 'all' })}>clear</button>
+      <button onClick={() => set({ a: '1', b: undefined })}>skip undefined</button>
+      <button onClick={() => set({ b: '' })}>empty b</button>
+      <button onClick={() => set({ a: '2' })}>set a</button>
       <button onClick={() => nav(-1)}>back</button>
     </div>
   )
@@ -51,6 +54,25 @@ describe('useUrlParams', () => {
     renderAt('/p?a=1&b=x')
     await userEvent.click(screen.getByText('clear'))
     expect(screen.getByTestId('loc').textContent).toBe('')
+  })
+
+  it('removes a param patched to the empty string', async () => {
+    renderAt('/p?keep=1&b=x')
+    await userEvent.click(screen.getByText('empty b'))
+    expect(screen.getByTestId('loc').textContent).toBe('?keep=1')
+  })
+
+  it('leaves a key whose patch value is undefined alone', async () => {
+    renderAt('/p?keep=1&b=x')
+    await userEvent.click(screen.getByText('skip undefined'))
+    expect(screen.getByTestId('loc').textContent).toBe('?keep=1&b=x&a=1')
+  })
+
+  it('keeps params set by an earlier patch when patching again', async () => {
+    renderAt('/p?keep=1')
+    await userEvent.click(screen.getByText('both'))
+    await userEvent.click(screen.getByText('set a'))
+    expect(screen.getByTestId('loc').textContent).toBe('?keep=1&a=2&b=x')
   })
 
   it('preserves unrelated params', async () => {
