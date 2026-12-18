@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { describeDeadline, describeSuspension, describePolicy, phaseToOutcome, filterSchedules, formatCostUSD, formatSeconds, isFailing, runResultText, runResultOutcome, describeTurns, prLabel, scheduleApi, scheduleLink, sortRunsNewestFirst, type Schedule } from './schedules'
+import { describeDeadline, describeSuspension, describePolicy, phaseToOutcome, filterSchedules, formatCostUSD, formatSeconds, isFailing, runResultText, runResultOutcome, describeTurns, prLabel, scheduleApi, scheduleLink, schedulePreviewUrl, sortRunsNewestFirst, outcomeLabel, outcomeTone, firstLine, targetName, type Schedule } from './schedules'
 
 describe('schedules helpers', () => {
   it('builds encoded API paths and links', () => {
@@ -129,5 +129,95 @@ describe('filterSchedules', () => {
   it('failing is a last firing that failed or was lost, and skips schedules with no last result', () => {
     expect(names(filterSchedules(list, 'failing'))).toEqual(['broken', 'lost'])
     expect(isFailing({ ...base, suspended: false })).toBe(false)
+  })
+})
+
+describe('schedule preview and outcome display', () => {
+  it('defaults the preview zone to UTC when none is given', () => {
+    const q = new URL(schedulePreviewUrl('0 7 * * *', ''), 'http://x').searchParams
+    expect(q.get('timeZone')).toBe('UTC')
+    expect(q.get('cron')).toBe('0 7 * * *')
+    expect(q.get('count')).toBe('5')
+    expect(new URL(schedulePreviewUrl('0 7 * * *', 'Europe/Paris', 2), 'http://x').searchParams.get('timeZone')).toBe('Europe/Paris')
+  })
+
+  it('labels every outcome, and passes an unknown one through', () => {
+    expect(outcomeLabel('succeeded')).toBe('Succeeded')
+    expect(outcomeLabel('failed')).toBe('Failed')
+    expect(outcomeLabel('partiallySucceeded')).toBe('Partially succeeded')
+    expect(outcomeLabel('lost')).toBe('Lost')
+    expect(outcomeLabel('skipped')).toBe('Skipped')
+    expect(outcomeLabel('pending')).toBe('Pending')
+    expect(outcomeLabel('running')).toBe('Running')
+    expect(outcomeLabel('started')).toBe('Started')
+    expect(outcomeLabel('unknown')).toBe('Unknown')
+    expect(outcomeLabel('weird')).toBe('weird')
+  })
+
+  it('colours every outcome, gray for anything else', () => {
+    expect(outcomeTone('succeeded')).toBe('green')
+    expect(outcomeTone('failed')).toBe('red')
+    expect(outcomeTone('lost')).toBe('red')
+    expect(outcomeTone('partiallySucceeded')).toBe('amber')
+    expect(outcomeTone('skipped')).toBe('amber')
+    expect(outcomeTone('running')).toBe('blue')
+    expect(outcomeTone('pending')).toBe('blue')
+    expect(outcomeTone('started')).toBe('blue')
+    expect(outcomeTone('unknown')).toBe('gray')
+    expect(outcomeTone('')).toBe('gray')
+  })
+})
+
+describe('schedule display edge cases', () => {
+  it('describes a cap of one or more, and treats a negative cap as no cap', () => {
+    expect(describePolicy({ concurrency: { policy: 'Allow', maxActive: -1 } })).toBe('Allow')
+    expect(describePolicy({ concurrency: { policy: 'Forbid', maxActive: 1 } })).toBe('Forbid, up to 1 active')
+  })
+
+  it('lists three or more suspension sources with commas and "and"', () => {
+    expect(describeSuspension({ suspendedBy: 'spec,annotation,other' })).toBe('spec, annotation and other')
+  })
+
+  it('shows a dash for a cost that is empty', () => {
+    expect(formatCostUSD('')).toBe('—')
+  })
+
+  it('reads a run with a target but no task or mission from its steps', () => {
+    const base = { schedule: 's', run: 'r' }
+    expect(runResultText({ ...base, target: 'chain', phase: 'Succeeded', task: { output: 'T' }, steps: [{ name: 'a', output: 'A' }] })).toBe('## a\n\nA')
+    expect(runResultText({ ...base, target: 'chain', phase: 'Succeeded', mission: { result: 'M' }, steps: [{ name: 'a', output: 'A' }] })).toBe('## a\n\nA')
+  })
+
+  it('reads a task or mission result when the target is missing', () => {
+    const base = { schedule: 's', run: 'r' }
+    expect(runResultText({ ...base, target: '', task: { output: 'out' } })).toBe('out')
+    expect(runResultText({ ...base, target: '', mission: { result: 'res' } })).toBe('res')
+  })
+
+  it('returns an empty mission result when the mission is not yet set', () => {
+    expect(runResultText({ schedule: 's', run: 'r', target: 'mission' })).toBe('')
+  })
+
+  it('separates a step output and its error with a blank line', () => {
+    expect(runResultText({
+      schedule: 's', target: 'chain', run: 'r', phase: 'Failed',
+      steps: [{ name: 'a', output: 'A', error: 'boom' }],
+    })).toBe('## a\n\nA\n\nError: boom')
+  })
+
+  it('says a single tool call in the singular', () => {
+    expect(describeTurns({ turns: 1, toolCalls: 1 })).toBe('1 turn · 1 tool call')
+  })
+
+  it('returns the first non-blank line, trimmed, or an empty string', () => {
+    expect(firstLine(undefined)).toBe('')
+    expect(firstLine('\n\n')).toBe('')
+    expect(firstLine('  \n  real line  \nnext')).toBe('real line')
+  })
+
+  it('names the knight, else the chain, else the summary', () => {
+    expect(targetName({ kind: 'knight', knight: 'k', summary: 's' })).toBe('k')
+    expect(targetName({ kind: 'chain', chain: 'c', summary: 's' })).toBe('c')
+    expect(targetName({ kind: 'chain', summary: 's' })).toBe('s')
   })
 })
