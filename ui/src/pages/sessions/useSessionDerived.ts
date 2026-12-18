@@ -4,7 +4,7 @@ import type { SessionEntry, SessionTreeNode } from '../../hooks/useKnightSession
 export function useSessionDerived(entries: SessionEntry[], treeNodes: SessionTreeNode[], view: 'timeline' | 'tree' | 'tools', filterType: string, searchQuery: string) {
   // Build tree from flat nodes
   const tree = useMemo(() => {
-    // Stryker disable next-line ConditionalExpression: with the guard gone an empty list still gives empty roots, so forcing this branch either way returns the same []
+    // Stryker disable next-line ConditionalExpression: only the "-> false" mutant is equivalent (the guard is just a shortcut, an empty list still gives empty roots); this comment also skips "-> true", which the tree tests do catch
     if (treeNodes.length === 0) return []
     const map = new Map<string, SessionTreeNode & { children: SessionTreeNode[] }>()
     for (const n of treeNodes) map.set(n.id, { ...n, children: [] })
