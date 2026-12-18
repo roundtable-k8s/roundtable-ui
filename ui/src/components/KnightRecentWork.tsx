@@ -10,6 +10,7 @@ import { TraceLink } from './TraceLink'
 
 const POLL_MS = 30_000
 
+// Stryker disable next-line ArrowFunction,ArithmeticOperator,MethodExpression: cap only picks the badge colour from PHASE_COLORS; colour is a class name, which tests may not assert, and the badge text is the raw status
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 
 /** Drawer section: the knight's last gateway tasks and the schedules that target it. */
@@ -47,6 +48,7 @@ export function KnightRecentWork({ knight, table }: { knight: string; table?: st
           emptyTitle="No schedules target this knight" onRetry={schedQ.refresh}>
           <ul className="divide-y divide-roundtable-steel text-sm">
             {schedules.map((s) => (
+              // Stryker disable next-line StringLiteral: React key only; it sets reconciliation identity and never changes what is rendered
               <li key={`${s.namespace}/${s.name}`} className="py-2 flex flex-wrap items-center gap-x-3 gap-y-1">
                 <Link to={scheduleLink(s.namespace, s.name)} className="text-blue-400 hover:text-blue-300">{sanitizeText(s.name)}</Link>
                 <code className="text-xs text-gray-400">{sanitizeText(s.cron)}</code>
