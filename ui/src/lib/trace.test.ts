@@ -14,4 +14,14 @@ describe('traceUrl', () => {
     expect(traceUrl('javascript:alert({traceId})', id)).toBeNull()
     expect(traceUrl('https://t.example/trace', id)).toBeNull()
   })
+  it('accepts http as well as https templates', () => {
+    expect(traceUrl('http://t.example/trace/{traceId}', id)).toBe(`http://t.example/trace/${id}`)
+  })
+  it('rejects a trace id with extra characters before or after the 32 hex digits', () => {
+    expect(traceUrl('https://t.example/trace/{traceId}', `x${id}`)).toBeNull()
+    expect(traceUrl('https://t.example/trace/{traceId}', `${id}0`)).toBeNull()
+  })
+  it('rejects a template that only mentions https:// after other text', () => {
+    expect(traceUrl('see https://t.example/trace/{traceId}', id)).toBeNull()
+  })
 })
