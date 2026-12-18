@@ -52,3 +52,64 @@ describe('domainIndex', () => {
     expect(idx.size).toBe(0)
   })
 })
+
+// Every built-in knight's display config, checked whole: emoji, colour, title and domain.
+describe('KNIGHT_CONFIG', () => {
+  it('gives each built-in knight its exact emoji, colour, title and domain', () => {
+    expect(KNIGHT_CONFIG).toEqual({
+      galahad: { emoji: '🛡️', color: 'text-red-400', title: 'Security', domain: 'security' },
+      kay: { emoji: '📡', color: 'text-blue-400', title: 'Research', domain: 'research' },
+      tristan: { emoji: '🏗️', color: 'text-cyan-400', title: 'Infrastructure', domain: 'infra' },
+      gawain: { emoji: '☀️', color: 'text-yellow-400', title: 'Orchestrator', domain: 'project' },
+      agravain: { emoji: '🗡️', color: 'text-orange-400', title: 'Pentest', domain: 'pentest' },
+      bedivere: { emoji: '🏠', color: 'text-green-400', title: 'Home', domain: 'home' },
+      percival: { emoji: '📋', color: 'text-purple-400', title: 'Finance', domain: 'finance' },
+      patsy: { emoji: '🥥', color: 'text-amber-400', title: 'Vault', domain: 'vault' },
+      gareth: { emoji: '🌿', color: 'text-emerald-400', title: 'Wellness', domain: 'wellness' },
+      lancelot: { emoji: '⚔️', color: 'text-indigo-400', title: 'Career', domain: 'career' },
+      'coder-1': { emoji: '💻', color: 'text-sky-400', title: 'Coder', domain: 'coding' },
+      'coder-2': { emoji: '💻', color: 'text-sky-400', title: 'Coder', domain: 'coding' },
+    })
+  })
+})
+
+// Fleet knights of an unknown name get the emoji and colour of their domain.
+describe('buildKnightConfigFromFleet domain defaults', () => {
+  const DOMAIN_DEFAULTS: Array<[string, string, string]> = [
+    ['security', '🛡️', 'text-red-400'],
+    ['research', '📡', 'text-blue-400'],
+    ['infra', '🏗️', 'text-cyan-400'],
+    ['project', '☀️', 'text-yellow-400'],
+    ['pentest', '🗡️', 'text-orange-400'],
+    ['home', '🏠', 'text-green-400'],
+    ['finance', '📋', 'text-purple-400'],
+    ['vault', '🥥', 'text-amber-400'],
+    ['wellness', '🌿', 'text-emerald-400'],
+    ['career', '⚔️', 'text-indigo-400'],
+    ['coding', '💻', 'text-sky-400'],
+    ['lead', '👑', 'text-yellow-300'],
+    ['backend', '⚙️', 'text-teal-400'],
+    ['frontend', '🎨', 'text-pink-400'],
+    ['data', '📊', 'text-violet-400'],
+    ['qa', '🧪', 'text-lime-400'],
+    ['devops', '🔧', 'text-orange-300'],
+    ['planning', '🗺️', 'text-rose-400'],
+    ['turtle', '🐢', 'text-emerald-300'],
+  ]
+
+  it.each(DOMAIN_DEFAULTS)('uses the emoji and colour for domain %s', (domain, emoji, color) => {
+    const cfg = buildKnightConfigFromFleet([{ name: `k-${domain}`, domain }])[`k-${domain}`]
+    expect(cfg).toEqual({
+      emoji,
+      color,
+      title: domain.charAt(0).toUpperCase() + domain.slice(1),
+      domain,
+    })
+  })
+
+  it('keeps the robot and grey fallback for a domain with no emoji or colour', () => {
+    const cfg = buildKnightConfigFromFleet([{ name: 'x', domain: 'nothing' }]).x
+    expect(cfg.emoji).toBe('🤖')
+    expect(cfg.color).toBe('text-gray-400')
+  })
+})
