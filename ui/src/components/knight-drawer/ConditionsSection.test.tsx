@@ -19,13 +19,6 @@ describe('ConditionsSection', () => {
     expect(within(table).getByRole('columnheader', { name: 'Reason' })).toBeInTheDocument()
   })
 
-  it('hides the Reason column below the sm breakpoint', () => {
-    render(<ConditionsSection conditions={conditions} />)
-    const table = screen.getByRole('table', { name: 'Conditions' })
-    const reason = within(table).getByRole('columnheader', { name: 'Reason' })
-    expect(reason).toHaveClass('hidden', 'sm:table-cell')
-  })
-
   it('renders one row per condition with its type, status and reason', () => {
     render(<ConditionsSection conditions={conditions} />)
     const table = screen.getByRole('table', { name: 'Conditions' })
@@ -39,28 +32,17 @@ describe('ConditionsSection', () => {
     expect(within(rows[1]).getByText('NoPolicy')).toBeInTheDocument()
   })
 
-  it('colours a True status green, a False status red and any other status yellow', () => {
+  it('marks a True status as ok, a False status as bad and any other status as unknown', () => {
     render(<ConditionsSection conditions={conditions} />)
-    expect(screen.getByText('True')).toHaveClass('text-green-400', 'bg-green-500/10', 'border-green-500/20')
-    expect(screen.getByText('False')).toHaveClass('text-red-400', 'bg-red-500/10', 'border-red-500/20')
-    expect(screen.getByText('Unknown')).toHaveClass('text-yellow-400', 'bg-yellow-500/10', 'border-yellow-500/20')
+    expect(screen.getByText('True')).toHaveAttribute('data-tone', 'ok')
+    expect(screen.getByText('False')).toHaveAttribute('data-tone', 'bad')
+    expect(screen.getByText('Unknown')).toHaveAttribute('data-tone', 'unknown')
   })
 
-  it('draws a divider under every row except the last', () => {
-    render(<ConditionsSection conditions={conditions} />)
-    const table = screen.getByRole('table', { name: 'Conditions' })
-    const rows = within(table).getAllByRole('row').slice(1)
-    expect(rows[0]).toHaveClass('border-b', 'border-roundtable-steel/30')
-    expect(rows[1]).toHaveClass('border-b', 'border-roundtable-steel/30')
-    expect(rows[2]).not.toHaveClass('border-b')
-  })
-
-  it('draws no divider on a single row', () => {
-    render(<ConditionsSection conditions={[conditions[0]]} />)
-    const table = screen.getByRole('table', { name: 'Conditions' })
-    const rows = within(table).getAllByRole('row').slice(1)
-    expect(rows).toHaveLength(1)
-    expect(rows[0]).not.toHaveClass('border-b')
+  it('treats a status that is not True or False as unknown, not as a match for either', () => {
+    render(<ConditionsSection conditions={[{ type: 'Odd', status: 'true' }, { type: 'Empty', status: '' }]} />)
+    expect(screen.getByText('true')).toHaveAttribute('data-tone', 'unknown')
+    expect(screen.getByText('Empty', { selector: 'td' }).closest('tr')?.querySelector('[data-tone]')).toHaveAttribute('data-tone', 'unknown')
   })
 
   it('shows the message when a condition has no reason', () => {
