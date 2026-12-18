@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { TriggerTrends, DeadLetterTrends } from './HistoryTrends'
 import { labelSeries } from '../lib/history'
 import type { Trigger } from '../lib/triggers'
@@ -89,4 +90,99 @@ describe('labelSeries', () => {
     expect(out[0].points).toEqual([{ t: 200, v: 2 }])
   })
   it('is empty for no response', () => { expect(labelSeries(null, 'x')).toEqual([]) })
+})
+
+// Per-test routing: the index is served as given, and each history query by name.
+const served = (index: unknown, routes: Record<string, () => Promise<Response>>) => {
+  vi.stubGlobal('fetch', vi.fn((url: string) => {
+    if (url === '/api/history') return Promise.resolve(json(index))
+    const name = url.slice('/api/history/'.length).split('?')[0]
+    return (routes[name] ?? (() => Promise.resolve(json({ error: 'no route' }, 404))))()
+  }))
+}
+const ok = (series: unknown[]) => () => Promise.resolve(json({ query: 'x', unit: '', start: 0, end: 1, step: 86400, series }))
+const allOf = (name: string, series: unknown[]) => ({ 'trigger-firings': ok(series), 'trigger-runs': ok(series), 'chain-runs': ok(series), 'dead-letters-by-reason': ok(series), [name]: ok(series) })
+const figure = (title: string) => screen.getByTestId(`trend-${title}`)
+const startOf = (u: string) => Number(new URL(u, 'http://x').searchParams.get('start'))
+const ready = { configured: true, queries: [entry('trigger-firings'), entry('trigger-runs'), entry('chain-runs'), entry('dead-letters-by-reason')], limits }
+
+describe('TriggerTrends chart details', () => {
+  it('shows the axis count to one decimal place', async () => {
+    served(ready, allOf('trigger-firings', [{ labels: { outcome: 'started' }, points: [{ t: t0, v: 2.5 }] }]))
+    render(<TriggerTrends trigger={trig()} now={NOW} />)
+    await waitFor(() => expect(within(figure('Firings per day')).getByText('2.5')).toBeInTheDocument())
+  })
+  it('labels run outcomes by their outcome', async () => {
+    served(ready, allOf('trigger-runs', [{ labels: { outcome: 'succeeded' }, points: [{ t: t0, v: 1 }] }]))
+    render(<TriggerTrends trigger={trig()} now={NOW} />)
+    await waitFor(() => expect(within(figure('Run outcomes per day')).getByText('succeeded')).toBeInTheDocument())
+  })
+  it('sends the trigger table with every trigger query', async () => {
+    served(ready, allOf('x', []))
+    render(<TriggerTrends trigger={trig()} now={NOW} />)
+    await waitFor(() => expect(urls().some((u) => u.startsWith('/api/history/trigger-runs?') && u.includes('table=personal'))).toBe(true))
+    expect(urls().some((u) => u.startsWith('/api/history/trigger-firings?') && u.includes('table=personal'))).toBe(true)
+  })
+  it('reads run outcomes from the trigger for a knight target even when it names a chain', async () => {
+    served(ready, allOf('x', []))
+    render(<TriggerTrends trigger={trig({ targetKind: 'knight', targetChain: 'nightly-chain' })} now={NOW} />)
+    await waitFor(() => expect(urls().some((u) => u.startsWith('/api/history/trigger-runs?'))).toBe(true))
+    expect(urls().some((u) => u.startsWith('/api/history/chain-runs'))).toBe(false)
+  })
+  it('reads run outcomes from the trigger for a mission target', async () => {
+    served(ready, allOf('x', []))
+    render(<TriggerTrends trigger={trig({ targetKind: 'mission' })} now={NOW} />)
+    await waitFor(() => expect(urls().some((u) => u.startsWith('/api/history/trigger-runs?') && u.includes('trigger=nightly'))).toBe(true))
+    expect(urls().some((u) => u.startsWith('/api/history/chain-runs'))).toBe(false)
+  })
+  it('reads run outcomes from the trigger for a chain target with no chain name', async () => {
+    served(ready, allOf('x', []))
+    render(<TriggerTrends trigger={trig({ targetKind: 'chain', targetChain: '' })} now={NOW} />)
+    await waitFor(() => expect(urls().some((u) => u.startsWith('/api/history/trigger-runs?'))).toBe(true))
+    expect(urls().some((u) => u.startsWith('/api/history/chain-runs'))).toBe(false)
+  })
+  it('shows the loading text while a chart loads', async () => {
+    served(ready, { 'trigger-firings': () => new Promise<Response>(() => {}), 'trigger-runs': ok([]) })
+    render(<TriggerTrends trigger={trig()} now={NOW} />)
+    await waitFor(() => expect(within(figure('Firings per day')).getByText('Loading…')).toBeInTheDocument())
+  })
+  it('shows an error text when a chart fails to load', async () => {
+    served(ready, { 'trigger-firings': () => Promise.resolve(new Response('boom', { status: 500 })), 'trigger-runs': ok([]) })
+    render(<TriggerTrends trigger={trig()} now={NOW} />)
+    await waitFor(() => expect(within(figure('Firings per day')).getByText('Could not load this chart')).toBeInTheDocument())
+  })
+  it('shows the no-data text for an empty range', async () => {
+    served(ready, allOf('x', []))
+    render(<TriggerTrends trigger={trig()} now={NOW} />)
+    await waitFor(() => expect(within(figure('Firings per day')).getByText('No data in this range')).toBeInTheDocument())
+  })
+})
+
+describe('DailyTrends range picker', () => {
+  const wide = { ...ready, limits: { ...limits, maxRangeSeconds: 90 * 86400 } }
+  it('offers the longest range the server reports, and not 24 hours', async () => {
+    served(wide, allOf('x', []))
+    render(<TriggerTrends trigger={trig()} now={NOW} />)
+    expect(await screen.findByRole('radio', { name: '90 days' })).toBeInTheDocument()
+    expect(screen.queryByRole('radio', { name: '24 hours' })).toBeNull()
+  })
+  it('selects 7 days by default and the range the user picks', async () => {
+    served(wide, allOf('x', []))
+    render(<TriggerTrends trigger={trig()} now={NOW} />)
+    expect(await screen.findByRole('radio', { name: '7 days' })).toHaveAttribute('aria-checked', 'true')
+    expect(screen.getByRole('radio', { name: '90 days' })).toHaveAttribute('aria-checked', 'false')
+    const before = Math.min(...urls().filter((u) => u.startsWith('/api/history/trigger-firings?')).map(startOf))
+    await userEvent.click(screen.getByRole('radio', { name: '90 days' }))
+    expect(screen.getByRole('radio', { name: '90 days' })).toHaveAttribute('aria-checked', 'true')
+    expect(screen.getByRole('radio', { name: '7 days' })).toHaveAttribute('aria-checked', 'false')
+    await waitFor(() => expect(Math.min(...urls().filter((u) => u.startsWith('/api/history/trigger-firings?')).map(startOf))).toBeLessThan(before))
+  })
+})
+
+describe('DeadLetterTrends details', () => {
+  it('labels dead letters by their reason', async () => {
+    served(ready, allOf('dead-letters-by-reason', [{ labels: { reason: 'timeout' }, points: [{ t: t0, v: 1 }] }]))
+    render(<DeadLetterTrends table="personal" now={NOW} />)
+    await waitFor(() => expect(within(figure('Dead letters per day, by reason')).getByText('timeout')).toBeInTheDocument())
+  })
 })
