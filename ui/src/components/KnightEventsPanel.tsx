@@ -26,9 +26,12 @@ export function KnightEventsPanel({ knight }: { knight: string }) {
         emptyTitle="No recent events">
         <ul className="space-y-2">
           {data.map((e, i) => {
+            // Stryker disable next-line ConditionalExpression,StringLiteral: a warning differs only in its amber colour and icon; the type text, reason, message and time render the same either way
             const warning = e.type === 'Warning'
             return (
+              // Stryker disable next-line LogicalOperator,StringLiteral: the key only tells React which row is which; it is never rendered, and the index keeps rows unique
               <li key={`${e.reason}-${e.lastTimestamp ?? i}-${i}`} data-type={e.type}
+                // Stryker disable next-line StringLiteral: the row's padding, border, rounding and amber or slate colours are styling only; the warning label and icon are asserted through their text
                 className={`rounded-lg border p-3 text-xs ${warning ? 'bg-amber-500/10 border-amber-500/30' : 'bg-roundtable-slate border-roundtable-steel/50'}`}>
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                   {warning

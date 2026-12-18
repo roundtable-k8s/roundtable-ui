@@ -30,6 +30,26 @@ describe('KnightEventsPanel', () => {
     expect(String((f.mock.calls[0] as unknown[])[0])).toContain('/api/fleet/galahad/events')
   })
 
+  it('shows no rows before the first fetch has answered', () => {
+    mockFetch(() => new Promise<Response>(() => {}))
+    render(<KnightEventsPanel knight="galahad" />)
+    expect(screen.queryAllByRole('listitem')).toHaveLength(0)
+  })
+
+  it('labels an event without a type as Normal', async () => {
+    mockFetch(() => json([{ type: '', reason: 'Pulled', message: 'image pulled', count: 1, lastTimestamp: iso(60_000) }]))
+    render(<KnightEventsPanel knight="galahad" />)
+    expect(await screen.findByText('Normal')).toBeInTheDocument()
+    expect(screen.getByText('Pulled')).toBeInTheDocument()
+  })
+
+  it('shows a repeat count only for events that happened more than once', async () => {
+    mockFetch(() => json([{ type: 'Normal', reason: 'Pulled', message: 'image pulled', count: 1, lastTimestamp: iso(60_000) }]))
+    render(<KnightEventsPanel knight="galahad" />)
+    expect(await screen.findByText('Pulled')).toBeInTheDocument()
+    expect(screen.queryByText(/×/)).toBeNull()
+  })
+
   it('shows the empty state', async () => {
     mockFetch(() => json([]))
     render(<KnightEventsPanel knight="galahad" />)
