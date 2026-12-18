@@ -111,7 +111,7 @@ describe('useRunning', () => {
 
   it('re-subscribes when subscribeTopic changes', () => {
     apiGet.mockReturnValue(new Promise(() => {}))
-    const { rerender } = renderHook(() => useRunning())
+    const { result, rerender } = renderHook(() => useRunning())
     expect(listener).not.toBeNull()
     const second = vi.fn((_t: string, fn: (data: unknown) => void) => {
       listener = fn
@@ -123,6 +123,33 @@ describe('useRunning', () => {
     wsState.subscribeTopic = first
     expect(second).toHaveBeenCalledWith('running', expect.any(Function))
     act(() => listener!({ op: 'snapshot', tasks: [t('z')] }))
+    expect(keys(result.current.tasks)).toEqual(['z'])
+  })
+
+  it('reports loading on every render until the first fetch settles', async () => {
+    const d = deferred()
+    apiGet.mockReturnValue(d.promise)
+    const seen: boolean[] = []
+    const { result } = renderHook(() => {
+      const r = useRunning()
+      seen.push(r.loading)
+      return r
+    })
+    expect(seen[0]).toBe(true)
+    expect(seen.every(Boolean)).toBe(true)
+    await act(async () => { d.resolve({ tasks: [] }) })
+    expect(result.current.loading).toBe(false)
+  })
+
+  it('refresh can be called repeatedly, refetching each time', async () => {
+    apiGet.mockResolvedValue({ tasks: [] })
+    const { result } = renderHook(() => useRunning())
+    await waitFor(() => expect(result.current.loading).toBe(false))
+    expect(apiGet).toHaveBeenCalledTimes(1)
+    act(() => result.current.refresh())
+    await waitFor(() => expect(apiGet).toHaveBeenCalledTimes(2))
+    act(() => result.current.refresh())
+    await waitFor(() => expect(apiGet).toHaveBeenCalledTimes(3))
   })
 
   it('a snapshot delta during loading discards earlier replayed deltas', async () => {
