@@ -1,13 +1,8 @@
-import { render, screen, within, fireEvent, renderHook, act } from '@testing-library/react'
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { render, screen, within, renderHook, act } from '@testing-library/react'
+import { describe, it, expect, vi, afterEach } from 'vitest'
 import { FleetPerformance, useFleetPerf } from './FleetPerformance'
 import type { KnightSessionStats } from '../../hooks/useKnightSession'
 import type { Knight } from '../../hooks/useFleet'
-
-const load = vi.hoisted(() => vi.fn(async () => ({})))
-vi.mock('../../hooks/useSessionStats', () => ({
-  useSessionStats: () => ({ stats: {}, load }),
-}))
 
 const session = (cost: number | undefined, toolCalls: number, total: number) => ({
   sessionId: 's', userMessages: 1, assistantMessages: 1, totalMessages: 2,
@@ -105,29 +100,42 @@ describe('FleetPerformance: bar widths', () => {
 })
 
 describe('useFleetPerf', () => {
-  beforeEach(() => { load.mockClear() })
+  afterEach(() => { vi.unstubAllGlobals() })
 
   const knight = (name: string) => ({ name } as Knight)
 
-  it('is hidden until the comparison is requested', () => {
+  // Session stats answer for every knight the page asks about.
+  function stubStatsApi() {
+    const fetchMock = vi.fn(async () => {
+      return new Response(JSON.stringify({ session: session(1, 1, 1) }), {
+        headers: { 'Content-Type': 'application/json' },
+      })
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    return fetchMock
+  }
+
+  it('is hidden and requests nothing until the comparison is requested', () => {
+    const fetchMock = stubStatsApi()
     const { result } = renderHook(() => useFleetPerf([knight('alpha')]))
     expect(result.current.showFleetPerf).toBe(false)
+    expect(fetchMock).not.toHaveBeenCalled()
   })
 
-  it('shows the comparison and replaces the stats with the current fleet on request', async () => {
-    const { result } = renderHook(() => useFleetPerf([knight('alpha'), knight('beta')]))
-    await act(async () => { await result.current.fetchFleetPerf() })
-    expect(result.current.showFleetPerf).toBe(true)
-    expect(load).toHaveBeenCalledWith(['alpha', 'beta'], { replace: true })
-  })
-
-  it('requests the knights that are current at the time of the request, not the first render', async () => {
+  it('shows the comparison with stats for the current fleet only', async () => {
+    const fetchMock = stubStatsApi()
     const { result, rerender } = renderHook(
       ({ knights }) => useFleetPerf(knights),
-      { initialProps: { knights: [knight('alpha')] } },
+      { initialProps: { knights: [knight('alpha'), knight('beta')] } },
     )
-    rerender({ knights: [knight('alpha'), knight('gamma')] })
     await act(async () => { await result.current.fetchFleetPerf() })
-    expect(load).toHaveBeenLastCalledWith(['alpha', 'gamma'], { replace: true })
+    expect(result.current.showFleetPerf).toBe(true)
+    expect(Object.keys(result.current.allKnightStats).sort()).toEqual(['alpha', 'beta'])
+
+    // The fleet changes: the next request asks for the new fleet and replaces the old stats.
+    rerender({ knights: [knight('gamma')] })
+    await act(async () => { await result.current.fetchFleetPerf() })
+    expect(Object.keys(result.current.allKnightStats)).toEqual(['gamma'])
+    expect(fetchMock.mock.calls.map(c => String(c[0]))).toContain('/api/fleet/gamma/session?type=stats')
   })
 })
