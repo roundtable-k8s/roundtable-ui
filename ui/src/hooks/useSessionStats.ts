@@ -16,6 +16,7 @@ export async function fetchSessionStats(names: string[]): Promise<Record<string,
     fetchFresh<KnightSessionStats>(sessionStatsUrl(name), 0, { timeoutMs: SESSION_TIMEOUT_MS }))
   const out: Record<string, KnightSessionStats> = {}
   results.forEach((r, i) => {
+    // Stryker disable next-line ConditionalExpression: a rejected result has no value, so the status check adds nothing to the value check
     if (r.status === 'fulfilled' && r.value) out[names[i]] = { ...r.value, supported: true }
   })
   return out
@@ -29,9 +30,12 @@ export async function fetchSessionStats(names: string[]): Promise<Record<string,
  */
 export function useSessionStats() {
   const [stats, setStats] = useState<Record<string, KnightSessionStats>>({})
+  // Stryker disable next-line BooleanLiteral: loads are awaited before the flag is read, and the mount effect sets it to true before any of them can finish
   const alive = useRef(true)
   const generation = useRef(0)
+  // Stryker disable next-line BlockStatement,BooleanLiteral,ArrayDeclaration: React 18 drops a state update on an unmounted component, so the alive flag only skips work and the rendered stats do not change; a constant dependency list runs the effect once either way
   useEffect(() => { alive.current = true; return () => { alive.current = false } }, [])
+  // Stryker disable next-line UpdateOperator: generation only has to differ between loads, and a decrement does that as well as an increment
   const load = useCallback(async (names: string[], opts: { replace?: boolean } = {}) => {
     const gen = opts.replace ? ++generation.current : generation.current
     const got = await fetchSessionStats(names)
@@ -39,6 +43,7 @@ export function useSessionStats() {
     if (opts.replace) setStats(got)
     else if (Object.keys(got).length > 0) setStats(prev => ({ ...prev, ...got }))
     return got
+  // Stryker disable next-line ArrayDeclaration: a constant dependency list; the callback is created once either way
   }, [])
   return { stats, load }
 }
