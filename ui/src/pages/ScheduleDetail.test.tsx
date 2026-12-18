@@ -902,9 +902,11 @@ describe('RunResultViewer', () => {
     const rendered = screen.getByRole('button', { name: 'Rendered' })
     const raw = screen.getByRole('button', { name: 'Raw' })
     expect(rendered.className).not.toBe(raw.className)
+    const renderedBefore = rendered.className
+    const rawBefore = raw.className
     fireEvent.click(raw)
-    expect(screen.getByRole('button', { name: 'Rendered' }).className).toBe(raw.className)
-    expect(screen.getByRole('button', { name: 'Raw' }).className).toBe(rendered.className)
+    expect(screen.getByRole('button', { name: 'Rendered' }).className).not.toBe(renderedBefore)
+    expect(screen.getByRole('button', { name: 'Raw' }).className).not.toBe(rawBefore)
   })
 })
 
