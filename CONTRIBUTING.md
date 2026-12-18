@@ -116,7 +116,7 @@ rest).
 
 The catalogue is also published as a static image, `ghcr.io/roundtable-k8s/roundtable-ui-storybook`
 (`Dockerfile.storybook`, pushed from `main` with the commit SHA and `latest` tags). It serves
-Storybook at `/` and the Vitest HTML report at `/tests/` on port 8080, runs as a non-root user and
+Storybook at `/`, the Vitest HTML report at `/tests/` and the coverage report at `/coverage/` on port 8080, runs as a non-root user and
 writes nothing, so it works with a read-only root filesystem. `GET /health` answers 200 for probes.
 A failing test fails the image build. To try it locally:
 
@@ -278,6 +278,21 @@ between runs (`reports/mutation/stryker-incremental.json` for the full run, `str
 branch to diff against. `MUTATION_BREAK=<n>` makes the script exit 1 below that score; no
 threshold is set yet, so it only reports. A mutated page takes about one to five minutes.
 
+**Where it runs.** Not in CI: mutating every file takes hours of CPU, and a check that slow
+would hold up every pull request. Run `test:mutation:changed` yourself for the files you
+touched. The full run is for regression and ad hoc checks and runs outside this repository
+(for the maintainers: weekly, as a job on their cluster, which checks out `main`). After it:
+
+```bash
+npm run test:mutation:report -- --out <dir> --history <dir>/history.jsonl
+```
+
+writes `summary.md` (the score, the change since the last run, the history and the files
+with the most survivors: the body of the tracking issue "Mutation testing: score"),
+`summary.json`, and one ready-to-file issue per file with survivors under `issues/`. Each
+issue starts with `<!-- mutation-survivors: <file> -->`, which is how a later run sees that
+the file already has one. A lower score than the run before is called a regression.
+
 **Reading a survivor.** The report shows the original line (`-`) and the mutated line (`+`).
 Ask what behaviour the mutation breaks, then write a test that asserts it through what a
 user sees or the code's output. Typical causes: the test mocks the hook that holds the
@@ -287,6 +302,9 @@ row means no test reaches the line at all.
 **Acceptable survivors.** A change with no behaviour to check: a log or debug message, a
 class name or style string, an `aria` text no one reads, a performance-only shortcut that
 returns the same result. Anything a user could see or that changes data sent or shown is not.
+Say so in the source, or the next full run reports it again: put
+`// Stryker disable next-line <Mutator>: <reason>` above the line (the mutator name is in the
+report). A disabled mutant is not counted.
 
 ## What to Work On
 

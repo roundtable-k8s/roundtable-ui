@@ -38,7 +38,7 @@ function changedFiles() {
   return names.map((n) => relative(uiDir, resolve(root, n))).filter((f) => existsSync(resolve(uiDir, f)) && isMutable(f))
 }
 
-const WHY = {
+export const WHY = {
   ConditionalExpression: 'a branch condition can be forced and no test notices',
   EqualityOperator: 'a comparison boundary can change unnoticed',
   LogicalOperator: 'an && / || / ?? can be swapped unnoticed',
@@ -57,9 +57,10 @@ const WHY = {
   Regex: 'a regular expression can change unnoticed',
 }
 
-const clip = (s, n) => { const t = String(s).replace(/\s+/g, ' ').trim(); return t.length > n ? `${t.slice(0, n - 1)}…` : t }
+export const clip = (s, n) => { const t = String(s).replace(/\s+/g, ' ').trim(); return t.length > n ? `${t.slice(0, n - 1)}…` : t }
 
-function printTable(report) {
+/** One row per surviving or unreached mutant: [file, line, change, why it matters, mutator], sorted by file and line. */
+export function survivorRows(report) {
   const rows = []
   for (const [file, f] of Object.entries(report.files)) {
     const lines = f.source.split('\n')
@@ -70,20 +71,25 @@ function printTable(report) {
         ? orig.slice(m.location.start.column - 1, m.location.end.column - 1) : orig
       const change = m.replacement === undefined ? m.mutatorName : `${clip(original, 28)} → ${clip(m.replacement, 28)}`
       const why = (m.status === 'NoCoverage' ? 'no test reaches this: ' : '') + (WHY[m.mutatorName] ?? `${m.mutatorName} change goes unnoticed`)
-      rows.push([file, String(m.location.start.line), change, why])
+      rows.push([file, String(m.location.start.line), change, why, m.mutatorName])
     }
   }
-  if (!rows.length) { console.log('\nNo surviving mutants.'); return }
   rows.sort((a, b) => a[0].localeCompare(b[0]) || Number(a[1]) - Number(b[1]))
+  return rows
+}
+
+function printTable(report) {
+  const rows = survivorRows(report)
+  if (!rows.length) { console.log('\nNo surviving mutants.'); return }
   const head = ['file', 'line', 'change', 'why it matters']
   const w = head.map((h, i) => Math.max(h.length, ...rows.map((r) => r[i].length)))
-  const fmt = (r) => r.map((c, i) => c.padEnd(w[i])).join('  ').trimEnd()
+  const fmt = (r) => head.map((_, i) => r[i].padEnd(w[i])).join('  ').trimEnd()
   console.log(`\nSurviving mutants (${rows.length}):\n`)
   console.log(fmt(head)); console.log(w.map((n) => '-'.repeat(n)).join('  '))
   for (const r of rows) console.log(fmt(r))
 }
 
-function score(report) {
+export function score(report) {
   const c = { Killed: 0, Timeout: 0, Survived: 0, NoCoverage: 0 }
   for (const f of Object.values(report.files)) for (const m of f.mutants) if (m.status in c) c[m.status]++
   const detected = c.Killed + c.Timeout
