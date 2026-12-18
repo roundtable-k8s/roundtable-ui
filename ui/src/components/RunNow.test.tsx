@@ -87,4 +87,87 @@ describe('RunNow', () => {
     await act(async () => { fireEvent.click(btn) })
     expect(apiPost).toHaveBeenCalledTimes(1)
   })
+
+  it('shows no error before any attempt', () => {
+    renderIt()
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('polls nothing before a run is started', async () => {
+    renderIt()
+    await act(async () => { await vi.advanceTimersByTimeAsync(10000) })
+    expect(apiGet).not.toHaveBeenCalled()
+  })
+
+  it('ignores a poll response for a different run', async () => {
+    apiPost.mockResolvedValue({ run: 'r1', namespace: 'ns1', phase: 'Running' })
+    apiGet.mockResolvedValue({ run: 'other', namespace: 'ns1', phase: 'Succeeded', done: true })
+    renderIt()
+    await click()
+    await act(async () => { await vi.advanceTimersByTimeAsync(3000) })
+    expect(screen.getByText('r1')).toHaveAttribute('href', '/chains?chain=r1')
+    expect(screen.getByTestId('run-phase')).toHaveTextContent('Running')
+  })
+
+  it('clears the previous error when a new attempt starts', async () => {
+    apiPost.mockRejectedValueOnce(new Error('chain is not invokable')).mockResolvedValue({ run: 'r1', namespace: 'ns1' })
+    renderIt()
+    await click()
+    expect(screen.getByRole('alert')).toHaveTextContent('chain is not invokable')
+    await click()
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('does not send whitespace-only input', async () => {
+    apiPost.mockResolvedValue({ run: 'r1', namespace: 'ns1' })
+    renderIt()
+    fireEvent.change(screen.getByLabelText('Input for nightly scan'), { target: { value: '   ' } })
+    await click()
+    expect(apiPost).toHaveBeenCalledWith(expect.any(String), { namespace: 'ns1' }, expect.anything())
+  })
+
+  it('uses a new key when the input changes before a retry', async () => {
+    apiPost.mockRejectedValueOnce(Object.assign(new Error('bad gateway'), { status: 502 }))
+      .mockResolvedValue({ run: 'r1', namespace: 'ns1' })
+    renderIt()
+    fireEvent.change(screen.getByLabelText('Input for nightly scan'), { target: { value: 'a' } })
+    await click()
+    fireEvent.change(screen.getByLabelText('Input for nightly scan'), { target: { value: 'b' } })
+    await click()
+    const keys = apiPost.mock.calls.map((c) => c[2].headers['Idempotency-Key'])
+    expect(keys).toHaveLength(2)
+    expect(keys[1]).not.toBe(keys[0])
+  })
+
+  it('uses a new key after a 4xx, which is not retried with the same key', async () => {
+    apiPost.mockRejectedValueOnce(Object.assign(new Error('bad request'), { status: 400 }))
+      .mockResolvedValue({ run: 'r1', namespace: 'ns1' })
+    renderIt()
+    await click()
+    await click()
+    const keys = apiPost.mock.calls.map((c) => c[2].headers['Idempotency-Key'])
+    expect(keys).toHaveLength(2)
+    expect(keys[1]).not.toBe(keys[0])
+  })
+
+  it('shows a fallback message when the failure is not an Error', async () => {
+    apiPost.mockRejectedValue('boom')
+    renderIt()
+    await click()
+    expect(screen.getByRole('alert')).toHaveTextContent('Failed to start the run')
+  })
+
+  it('labels the button while a start is in flight', async () => {
+    apiPost.mockReturnValue(new Promise(() => {}))
+    renderIt()
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: /Run now/ })) })
+    expect(screen.getByRole('button', { name: 'Starting…' })).toBeDisabled()
+  })
+
+  it('shows the started text with a space before the run name', async () => {
+    apiPost.mockResolvedValue({ run: 'scan-abc', namespace: 'ns1' })
+    renderIt()
+    await click()
+    expect(screen.getByText('scan-abc').parentElement).toHaveTextContent(/^Started scan-abc$/)
+  })
 })

@@ -32,6 +32,7 @@ export function RunNow({ chain, namespace }: { chain: string; namespace: string 
   // Follow the run until it finishes; errors are swallowed and retried forever
   const runNs = run?.namespace ?? namespace
   useTaskPoller<ChainRun, ChainRun>({
+    // Stryker disable next-line ArrayDeclaration: with no run the placeholder item has no run id, so its poller key is '' and no timer starts; no request or render can differ
     items: run ? [run] : [],
     idOf: (r) => r.run,
     isDone: (r) => !!r.done,
@@ -42,6 +43,7 @@ export function RunNow({ chain, namespace }: { chain: string; namespace: string 
   })
 
   const start = async () => {
+    // Stryker disable next-line ConditionalExpression: the button is disabled while starting, and two clicks dispatched before React re-renders read the same stale `starting`, so no test can tell this guard apart; the guard only matters for that case
     if (starting) return
     setStarting(true)
     setError('')
