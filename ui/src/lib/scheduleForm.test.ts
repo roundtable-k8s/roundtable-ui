@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import {
-  buildRequest, buildSpec, emptyForm, fieldMessage, formFieldFor, formFromManifest, manifestYaml,
+  buildManifest, buildRequest, buildSpec, emptyForm, fieldMessage, formFieldFor, formFromManifest, manifestYaml, targetKind,
   CALLER_ANNOTATION, GATEWAY_LABEL, GATEWAY_LABEL_VALUE, type ScheduleForm, type TriggerManifest,
 } from './scheduleForm'
 // Recorded with the gateway's own manifest code (roundtable 7c2bfd4,
@@ -118,6 +118,10 @@ describe('gateway field errors', () => {
     ['spec.input', 'input'],
     ['spec.roundTableRef.name', 'table'],
     ['spec.concurrency.policy', 'concurrency'],
+    ['namespace', 'namespace'],
+    ['spec.suspend', 'suspend'],
+    ['spec.target.knights', 'kind'],
+    ['spec.target.knight[0]', 'knight'],
     ['spec.dedupeKey', ''],
     [undefined, ''],
   ])('maps %s to the %s field', (field, want) => {
@@ -127,5 +131,89 @@ describe('gateway field errors', () => {
   it('strips the field prefix from the message', () => {
     expect(fieldMessage('invalid request: spec.source.schedule.cron: "every day" is not a valid cron expression', 'spec.source.schedule.cron'))
       .toBe('"every day" is not a valid cron expression')
+  })
+
+  it('strips the gateway prefix only at the start, and with or without a space after it', () => {
+    expect(fieldMessage('invalid request:  bad')).toBe('bad')
+    expect(fieldMessage('invalid request:bad')).toBe('bad')
+    expect(fieldMessage('see invalid request: bad')).toBe('see invalid request: bad')
+  })
+
+  it('strips the field only when the message starts with "field: "', () => {
+    expect(fieldMessage('name: must not be empty', 'name')).toBe('must not be empty')
+    expect(fieldMessage('named: x', 'name')).toBe('named: x')
+    expect(fieldMessage('other: y', 'name')).toBe('other: y')
+    expect(fieldMessage('some message')).toBe('some message')
+  })
+})
+
+describe('form defaults and parsing', () => {
+  it('starts a new form with the defaults', () => {
+    expect(emptyForm('ns')).toEqual({
+      name: '', namespace: 'ns', table: '', kind: 'knight', knight: '', task: '', chain: '', input: '',
+      objective: '', costBudgetUSD: '1.00', cron: '0 7 * * 1-5', timeZone: 'UTC', concurrency: 'Forbid', suspend: false,
+    })
+  })
+
+  it('reads the target kind, and a null target as a chain', () => {
+    expect(targetKind({ target: { knight: { name: 'k' } } })).toBe('knight')
+    expect(targetKind({ target: { mission: { objective: 'o' } } })).toBe('mission')
+    expect(targetKind({ target: { chainRef: { name: 'c' } } })).toBe('chain')
+    expect(targetKind({ target: null })).toBe('chain')
+    expect(targetKind({})).toBe('chain')
+  })
+
+  it('defaults a mission budget to 1.00 and maps the concurrency policy', () => {
+    const manifest = (policy: unknown): TriggerManifest => ({
+      metadata: { name: 'm', namespace: 'ns' },
+      spec: { source: { schedule: { cron: '* * * * *' } }, target: { mission: { objective: 'o' } }, concurrency: { policy } },
+    })
+    expect(formFromManifest(manifest('Forbid')).concurrency).toBe('Forbid')
+    expect(formFromManifest(manifest('Replace')).concurrency).toBe('Replace')
+    expect(formFromManifest(manifest('Allow')).concurrency).toBe('Allow')
+    expect(formFromManifest(manifest(undefined)).concurrency).toBe('Allow')
+    expect(formFromManifest(manifest('Other')).concurrency).toBe('Allow')
+    expect(formFromManifest(manifest(undefined)).costBudgetUSD).toBe('1.00')
+  })
+
+  it('drops a mission\'s own fields when the old target was a knight', () => {
+    const base = {
+      source: { schedule: { cron: '* * * * *' } },
+      target: { knight: { name: 'k', task: 't' }, mission: { objective: 'o', costBudgetUSD: '9.00', metaMission: false, planner: 'p' } },
+    } as Record<string, unknown>
+    const spec = buildSpec({ ...missionForm, costBudgetUSD: '5.00' }, base)
+    expect(spec.target).toEqual({ mission: { objective: missionForm.objective, costBudgetUSD: '5.00', metaMission: true } })
+  })
+})
+
+describe('form values are trimmed', () => {
+  it('trims the cron, budget and namespace, and leaves a blank namespace out of the request', () => {
+    expect(buildSpec({ ...chainForm, cron: ' 0 7 * * * ' }).source).toEqual({ schedule: { cron: '0 7 * * *', timeZone: 'UTC' } })
+    expect(buildSpec({ ...missionForm, costBudgetUSD: ' 5.00 ' }).target).toEqual({
+      mission: { objective: missionForm.objective, costBudgetUSD: '5.00', metaMission: true },
+    })
+    expect(buildRequest({ ...chainForm, namespace: ' roundtable ' }).namespace).toBe('roundtable')
+    const none = buildRequest({ ...chainForm, namespace: '' })
+    expect(none).not.toHaveProperty('namespace')
+    expect(buildRequest({ ...chainForm, namespace: '  ' })).not.toHaveProperty('namespace')
+  })
+
+  it('trims the name, and leaves a blank namespace out of the manifest metadata', () => {
+    expect(buildManifest({ ...chainForm, name: ' nightly-digest ' }).metadata).toEqual({ name: 'nightly-digest', namespace: 'roundtable' })
+    const m = buildManifest({ ...chainForm, namespace: '  ' }).metadata as Record<string, unknown>
+    expect(m.namespace).toBeUndefined()
+    expect(buildManifest({ ...chainForm, namespace: ' ns ' }).metadata).toMatchObject({ namespace: 'ns' })
+  })
+
+  it('leaves the last-applied annotation out of the manifest', () => {
+    const base = {
+      metadata: {
+        name: 'nightly-digest', namespace: 'roundtable',
+        annotations: { 'kubectl.kubernetes.io/last-applied-configuration': '{}', keep: 'me' },
+      },
+      spec: JSON.parse(chainJson).spec,
+    } as TriggerManifest
+    const m = buildManifest(chainForm, base).metadata as { annotations?: Record<string, string> }
+    expect(m.annotations).toEqual({ keep: 'me' })
   })
 })

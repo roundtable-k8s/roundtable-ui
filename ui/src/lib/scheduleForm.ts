@@ -119,6 +119,7 @@ export function formFromManifest(m: TriggerManifest): ScheduleForm {
 export function buildSpec(f: ScheduleForm, base: Obj = {}): Obj {
   const spec: Obj = clone(base) ?? {}
   const baseTarget = obj(base.target)
+  // Stryker disable next-line ConditionalExpression,EqualityOperator: with an empty base the target is {} whatever sameKind is, so `length > 0` (or `>= 0`) changes nothing; the kind check itself is covered by a test
   const sameKind = Object.keys(base).length > 0 && targetKind(base) === f.kind
 
   // timeZone is omitempty in the CRD: an empty field means UTC and is left out.
