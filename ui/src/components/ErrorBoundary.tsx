@@ -15,6 +15,7 @@ function keysChanged(prev: readonly unknown[] = [], next: readonly unknown[] = [
 }
 
 export class ErrorBoundary extends Component<Props, State> {
+  // Stryker disable next-line ObjectLiteral: the initial state is read only as falsy/undefined; getDerivedStateFromError always sets hasError and error before any render of the error UI, so {} is equivalent
   state: State = { hasError: false, error: null }
 
   static getDerivedStateFromError(error: Error): State {
