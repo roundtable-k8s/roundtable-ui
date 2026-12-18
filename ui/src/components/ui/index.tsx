@@ -151,7 +151,7 @@ export function RefreshButton({ onClick, loading = false, disabled = false, upda
         disabled={disabled}
         className="flex items-center gap-2 px-3 py-1.5 text-sm bg-roundtable-steel/50 hover:bg-roundtable-steel text-gray-300 rounded-lg transition-colors disabled:opacity-50"
       >
-        // Stryker disable next-line StringLiteral: purely visual Tailwind classes; the lint rule forbids asserting them and no user-visible behaviour changes
+        {/* Stryker disable next-line StringLiteral: purely visual Tailwind classes; the lint rule forbids asserting them and no user-visible behaviour changes */}
         <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
         Refresh
       </button>
@@ -362,7 +362,7 @@ export function Modal({ onClose, title, icon, children, closeOnEscape = true }: 
             {title}
           </h2>
           <button onClick={onClose} aria-label="Close" className="text-gray-400 hover:text-white">
-            // Stryker disable next-line StringLiteral: purely visual Tailwind classes; the lint rule forbids asserting them and no user-visible behaviour changes
+            {/* Stryker disable next-line StringLiteral: purely visual Tailwind classes; the lint rule forbids asserting them and no user-visible behaviour changes */}
             <X className="w-5 h-5" aria-hidden="true" />
           </button>
         </div>
@@ -437,13 +437,15 @@ export function TableBadge({ table }: { table?: string }) {
   )
 }
 
+// Stryker disable next-line StringLiteral: purely visual Tailwind classes; the lint rule forbids asserting them and no user-visible behaviour changes
+const DEFAULT_ICON_CLASS = 'w-4 h-4'
+
 /**
  * Copy-to-clipboard button: Copy/Check icon pair, a polite "Copied" flash and
  * a short error when the browser denies the write. Pass `className` to replace
  * the default look; `onError` takes over showing the error.
  */
-// Stryker disable next-line StringLiteral: purely visual Tailwind classes; the lint rule forbids asserting them and no user-visible behaviour changes
-export function CopyButton({ text, label = 'Copy', copiedLabel = 'Copied', ariaLabel, className, iconOnly = false, iconClassName = 'w-4 h-4', disabled, resetMs, onError }: {
+export function CopyButton({ text, label = 'Copy', copiedLabel = 'Copied', ariaLabel, className, iconOnly = false, iconClassName = DEFAULT_ICON_CLASS, disabled, resetMs, onError }: {
   text: string
   label?: string
   copiedLabel?: string

@@ -88,12 +88,9 @@ describe('PageHeader', () => {
 })
 
 describe('RefreshButton', () => {
-  it('does not spin by default and spins while loading', () => {
-    const { container, rerender } = render(<RefreshButton onClick={() => {}} />)
-    const icon = () => container.querySelector('svg')!
-    expect(icon().getAttribute('class')).not.toMatch(/Stryker/)
-    expect(icon().getAttribute('class')!.trim()).toBe(icon().getAttribute('class')!.replace(/\s+/g, ' ').trim())
-    rerender(<RefreshButton onClick={() => {}} loading />)
+  it('shows exactly "Refresh" as its accessible name, with no stray text', () => {
+    render(<RefreshButton onClick={() => {}} loading />)
+    expect(screen.getByRole('button', { name: 'Refresh' })).toHaveTextContent(/^Refresh$/)
   })
   it('is enabled by default', () => {
     render(<RefreshButton onClick={() => {}} />)
@@ -111,20 +108,16 @@ describe('StatCard', () => {
 })
 
 describe('Badge', () => {
-  it('lays out an icon inline, and omits the layout without one', () => {
-    const { rerender } = render(<Badge tone="gray" testId="b">x</Badge>)
-    expect(screen.getByTestId('b').className.startsWith('rounded-full border ')).toBe(true)
-    rerender(<Badge tone="gray" testId="b" icon={<i data-testid="i" />}>x</Badge>)
-    expect(screen.getByTestId('b').className.startsWith('inline-flex items-center gap-1 rounded-full border ')).toBe(true)
+  it('renders its icon and children', () => {
+    render(<Badge tone="gray" testId="b" icon={<i data-testid="i" />}>x</Badge>)
+    expect(screen.getByTestId('b')).toHaveTextContent('x')
     expect(screen.getByTestId('i')).toBeInTheDocument()
   })
-  it('appends className after the tone classes, without trailing space when absent', () => {
-    const { rerender } = render(<Badge tone="gray" testId="b">x</Badge>)
-    expect(screen.getByTestId('b').className.endsWith(' ')).toBe(false)
-    expect(screen.getByTestId('b').className).not.toMatch(/Stryker/)
-    rerender(<Badge tone="gray" testId="b" className="font-mono">x</Badge>)
-    expect(screen.getByTestId('b').className.endsWith(' font-mono')).toBe(true)
-  })
+  it('passes through extra attributes and title', () => {
+    render(<Badge tone="gray" testId="b" title="tip" aria-label="lbl">x</Badge>)
+    expect(screen.getByTestId('b')).toHaveAttribute('title', 'tip')
+    expect(screen.getByTestId('b')).toHaveAttribute('aria-label', 'lbl')
+})
 })
 
 describe('ProgressBar', () => {
@@ -141,7 +134,7 @@ describe('ProgressBar', () => {
 })
 
 describe('dialog behaviour', () => {
-  it('Drawer defaults to a max-w-xl panel and Modal/Drawer are programmatically focusable', () => {
+  it('Drawer dialog is programmatically focusable', () => {
     render(<Drawer label="D" onClose={() => {}}><p>x</p></Drawer>)
     const d = screen.getByRole('dialog')
     expect(d).toHaveAttribute('tabindex', '-1')
@@ -321,10 +314,9 @@ describe('CopyButton', () => {
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
     return writeText
   }
-  it('uses the shared gray button look and a w-4 h-4 icon by default', () => {
+  it('renders a Copy button by default', () => {
     const { container } = render(<CopyButton text="x" />)
-    expect(screen.getByRole('button')).toHaveClass(...buttonClass('gray', 'md').split(' '))
-    expect(screen.getByRole('button').className).toBe(buttonClass('gray', 'md'))
+    expect(screen.getByRole('button', { name: 'Copy' })).toBeInTheDocument()
   })
   it('replaces the look with className', () => {
     render(<CopyButton text="x" className="mine" />)
