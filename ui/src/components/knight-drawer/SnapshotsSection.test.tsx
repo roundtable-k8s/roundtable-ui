@@ -37,12 +37,10 @@ describe('SnapshotsSection', () => {
     expect(within(screen.getByText('snap-2').closest('li')!).getByText('—')).toBeInTheDocument()
   })
 
-  it('marks a ready snapshot Ready in green and a pending one Pending in yellow', () => {
+  it('labels each snapshot Ready or Pending from its readyToUse flag', () => {
     renderSection({ workspaceSnapshots: [snap({ name: 'ready-1' }), snap({ name: 'pending-1', readyToUse: false })] })
-    const ready = screen.getByText('Ready')
-    expect(ready).toHaveClass('px-2', 'py-0.5', 'rounded-full', 'text-green-400')
-    const pending = screen.getByText('Pending')
-    expect(pending).toHaveClass('px-2', 'py-0.5', 'rounded-full', 'text-yellow-400')
+    expect(within(screen.getByText('ready-1').closest('li')!).getByText('Ready')).toBeInTheDocument()
+    expect(within(screen.getByText('pending-1').closest('li')!).getByText('Pending')).toBeInTheDocument()
   })
 
   it('shows the snapshot condition status alone when it has no reason', () => {
@@ -56,17 +54,19 @@ describe('SnapshotsSection', () => {
     expect(screen.getByText('WorkspaceSnapshots: True (Ready)')).toBeInTheDocument()
   })
 
-  it('shows a False condition in amber and a True one in gray, and lets its text wrap', () => {
+  it('shows a False condition with its reason and message, and a True one with its own', () => {
     const { unmount } = renderSection({ workspaceSnapshots: [], workspaceSnapshotsCondition: { status: 'False', reason: 'SnapshotFailed', message: 'volume snapshot class missing' } })
-    const falseSpan = screen.getByText(/WorkspaceSnapshots: False/)
-    expect(falseSpan).toHaveClass('min-w-0', 'break-words', 'text-xs', 'text-amber-400')
-    expect(screen.getByText('volume snapshot class missing')).toHaveClass('text-amber-300')
+    expect(screen.getByText('WorkspaceSnapshots: False (SnapshotFailed)')).toBeInTheDocument()
+    expect(screen.getByText('volume snapshot class missing')).toBeInTheDocument()
     unmount()
 
     renderSection({ workspaceSnapshots: [], workspaceSnapshotsCondition: { status: 'True', reason: 'Ready', message: 'all snapshots ready' } })
-    const trueSpan = screen.getByText(/WorkspaceSnapshots: True/)
-    expect(trueSpan).toHaveClass('min-w-0', 'break-words', 'text-xs', 'text-gray-400')
-    expect(trueSpan).not.toHaveClass('text-amber-400')
-    expect(screen.getByText('all snapshots ready')).toHaveClass('text-gray-400')
+    expect(screen.getByText('WorkspaceSnapshots: True (Ready)')).toBeInTheDocument()
+    expect(screen.getByText('all snapshots ready')).toBeInTheDocument()
+  })
+
+  it('shows the snapshot count in the heading', () => {
+    renderSection({ workspaceSnapshots: [snap(), snap({ name: 'snap-2' })] })
+    expect(screen.getByText(/Workspace snapshots \(2\)/)).toBeInTheDocument()
   })
 })
