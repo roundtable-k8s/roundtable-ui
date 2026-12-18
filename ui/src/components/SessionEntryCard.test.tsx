@@ -48,6 +48,28 @@ describe('SessionEntryCard page density', () => {
     expect(screen.queryByText(/\$/)).toBeNull()
     expect(screen.queryByText(/\dt$/)).toBeNull()
   })
+
+  it('shows the tool name with its title, and no tool label without one', () => {
+    const { unmount } = render(<SessionEntryCard entry={tool} density="page" />)
+    const name = screen.getByTitle('Bash')
+    expect(name).toHaveTextContent('Bash')
+    unmount()
+    const { container } = render(<SessionEntryCard entry={{ ...base, text: 'x' }} density="page" />)
+    expect(container.querySelector('.text-purple-400')).toBeNull()
+  })
+
+  it('does not repeat the text when input is present, even if text is set', async () => {
+    render(<SessionEntryCard entry={{ ...base, text: 'hello', input: 'in' }} density="page" />)
+    await userEvent.click(screen.getByRole('button'))
+    expect(screen.getByText('in')).toBeInTheDocument()
+    expect(screen.getAllByText('hello')).toHaveLength(1)
+  })
+
+  it('renders no extra block when expanded with input and output but no text', async () => {
+    const { container } = render(<SessionEntryCard entry={tool} density="page" />)
+    await userEvent.click(screen.getByRole('button'))
+    expect(container.querySelectorAll('pre')).toHaveLength(2)
+  })
 })
 
 describe('SessionEntryCard compact density', () => {
@@ -78,4 +100,18 @@ describe('SessionEntryCard compact density', () => {
     expect(screen.queryByText(/\$/)).toBeNull()
     expect(screen.queryByText(/tokens/)).toBeNull()
   })
+
+  it('shows the entry icon and type with a space between them', () => {
+    render(<SessionEntryCard entry={{ ...base, type: 'tool_use', toolName: 'Bash', text: 'x' }} density="compact" />)
+    expect(screen.getByText('🔧 tool_use')).toBeInTheDocument()
+  })
+
+  it('shows the tool name with its title, and no tool label without one', () => {
+    const { unmount } = render(<SessionEntryCard entry={tool} density="compact" />)
+    expect(screen.getByTitle('Bash')).toHaveTextContent('Bash')
+    unmount()
+    const { container } = render(<SessionEntryCard entry={{ ...base, text: 'x' }} density="compact" />)
+    expect(container.querySelector('.text-purple-400')).toBeNull()
+  })
+
 })
