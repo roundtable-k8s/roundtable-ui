@@ -7,6 +7,7 @@ import {
   formatRunningAge,
   parseRunningDelta,
   parseRunningResponse,
+  toRunningTask,
   type RunningTask,
 } from './running'
 
@@ -31,6 +32,34 @@ describe('parseRunningResponse', () => {
   it('drops a malformed lastTool', () => {
     const m = parseRunningResponse([{ ...task(), lastTool: 'Bash' }])
     expect(m.get('t1')!.lastTool).toBeUndefined()
+  })
+
+  it('treats a body that is neither an array nor an object with tasks as empty', () => {
+    expect(parseRunningResponse(null).size).toBe(0)
+    expect(parseRunningResponse({}).size).toBe(0)
+    expect(parseRunningResponse({ tasks: 'x' }).size).toBe(0)
+  })
+})
+
+describe('toRunningTask', () => {
+  it('drops entries whose taskId or knight is not a non-empty string', () => {
+    expect(toRunningTask({ ...task(), taskId: '' })).toBeNull()
+    expect(toRunningTask({ ...task(), taskId: 42 })).toBeNull()
+    expect(toRunningTask({ ...task(), knight: '' })).toBeNull()
+    expect(toRunningTask({ ...task(), knight: ['galahad'] })).toBeNull()
+  })
+
+  it('keeps a well-formed lastTool and drops one whose tool is not a string', () => {
+    const lastTool = { tool: 'Bash', type: 'tool.started', argsSummary: 'ls' }
+    expect(toRunningTask({ ...task(), lastTool })!.lastTool).toEqual(lastTool)
+    expect(toRunningTask({ ...task(), lastTool: { tool: 42 } })!.lastTool).toBeUndefined()
+    expect(toRunningTask({ ...task(), lastTool: { type: 'tool.started' } })!.lastTool).toBeUndefined()
+  })
+
+  it('keeps a string startedAt and uses an empty string otherwise', () => {
+    expect(toRunningTask(task())!.startedAt).toBe('2026-11-24T10:00:00Z')
+    expect(toRunningTask({ taskId: 'a', knight: 'b' })!.startedAt).toBe('')
+    expect(toRunningTask({ ...task(), startedAt: 123 })!.startedAt).toBe('')
   })
 })
 
@@ -61,6 +90,11 @@ describe('parseRunningDelta / applyRunningDelta', () => {
     expect(parseRunningDelta({ op: 'upsert', task: { knight: 'x' } })).toBeNull()
     expect(parseRunningDelta({ op: 'remove' })).toBeNull()
   })
+
+  it('rejects a remove whose taskId is not a non-empty string', () => {
+    expect(parseRunningDelta({ op: 'remove', taskId: '' })).toBeNull()
+    expect(parseRunningDelta({ op: 'remove', taskId: 42 })).toBeNull()
+  })
 })
 
 describe('filterRunning / countByStatus', () => {
@@ -79,6 +113,17 @@ describe('filterRunning / countByStatus', () => {
 
   it('counts by status', () => {
     expect(countByStatus(all)).toEqual({ running: 1, stale: 1, lost: 1 })
+  })
+
+  it('sorts a task with no startedAt first, then breaks ties by taskId', () => {
+    const tasks = [
+      task({ taskId: 'z', startedAt: '' }),
+      task({ taskId: 'a', startedAt: '2026-11-24T10:00:00Z' }),
+    ]
+    expect(filterRunning(tasks, {}).map((t) => t.taskId)).toEqual(['z', 'a'])
+    expect(filterRunning([...tasks].reverse(), {}).map((t) => t.taskId)).toEqual(['z', 'a'])
+    const same = [task({ taskId: 'b' }), task({ taskId: 'a' })]
+    expect(filterRunning(same, {}).map((t) => t.taskId)).toEqual(['a', 'b'])
   })
 })
 
@@ -114,6 +159,13 @@ describe('applyRunningDelta table', () => {
   it('stores "none" for an unknown task', () => {
     const next = applyRunningDelta(new Map(), { op: 'upsert', task: { ...base, table: 'none' } })
     expect(next.get('a')!.table).toBe('none')
+  })
+  it('does not adopt a "none" table from the previous state when the upsert has none', () => {
+    const prev = new Map([['a', { ...base, table: 'none' }]])
+    const next = applyRunningDelta(prev, { op: 'upsert', task: { ...base } })
+    expect(next.get('a')!.table).toBeUndefined()
+    const blank = applyRunningDelta(prev, { op: 'upsert', task: { ...base, table: '' } })
+    expect(blank.get('a')!.table).toBeFalsy()
   })
   it('replaces a "none" table with a real one', () => {
     const prev = new Map([['a', { ...base, table: 'none' }]])
