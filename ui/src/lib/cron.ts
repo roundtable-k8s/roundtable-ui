@@ -99,8 +99,7 @@ function parseRange(expr: string, f: Field, name: string): { values: number[]; s
     if (lowAndHigh.length === 1) end = f.max
     if (step > 1) star = false
   }
-  // Stryker disable next-line EqualityOperator: a length of exactly 2 is taken by the branch above, so >= 2 changes nothing
-  else if (rangeAndStep.length > 2) {
+  if (rangeAndStep.length > 2) {
     throw new CronError(`${name}: too many slashes in "${expr}"`)
   }
   if (start < f.min) throw new CronError(`${name}: ${start} is below the minimum ${f.min}`)
