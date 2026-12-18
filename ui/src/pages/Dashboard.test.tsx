@@ -150,6 +150,20 @@ describe('DashboardPage', () => {
     expect(window.location.search).toBe('?x=1')
   })
 
+  it('opens the cost panel into the URL and removes the param on close', async () => {
+    const user = userEvent.setup()
+    renderDashboard('/')
+    await user.click(screen.getByRole('button', { name: /Cost Details/i }))
+    expect(window.location.search).toBe('?costs=1')
+    await user.click(screen.getByRole('button', { name: /Cost Details/i }))
+    expect(window.location.search).toBe('')
+  })
+
+  it('treats an unknown costs value as closed', () => {
+    renderDashboard('/?costs=2')
+    expect(screen.getByRole('button', { name: /Cost Details/i })).toHaveAttribute('aria-expanded', 'false')
+  })
+
   it('toggles cost panel when clicked', async () => {
     const user = userEvent.setup()
     window.history.replaceState(null, '', '/')
@@ -347,6 +361,23 @@ describe('DashboardPage session cost follows the fleet (#645)', () => {
     view.rerender(<BrowserRouter><DashboardPage /></BrowserRouter>)
     await waitFor(() => expect(screen.getAllByText('$3.00').length).toBeGreaterThan(0))
     expect(sessionCalls().length).toBe(2)
+  })
+
+  it('asks for each knight once, even when the fleet list is replaced', async () => {
+    vi.mocked(useFleet).mockImplementation(() => fleet(['a']))
+    const view = renderDashboard()
+    await waitFor(() => expect(screen.getAllByText('$1.00').length).toBeGreaterThan(0))
+    vi.mocked(useFleet).mockImplementation(() => fleet(['a']))
+    view.rerender(<BrowserRouter><DashboardPage /></BrowserRouter>)
+    vi.mocked(useFleet).mockImplementation(() => fleet(['a', 'b']))
+    view.rerender(<BrowserRouter><DashboardPage /></BrowserRouter>)
+    await waitFor(() => expect(screen.getAllByText('$3.00').length).toBeGreaterThan(0))
+    vi.mocked(useFleet).mockImplementation(() => fleet(['a', 'b']))
+    view.rerender(<BrowserRouter><DashboardPage /></BrowserRouter>)
+    expect(sessionCalls().map(c => String(c[0]))).toEqual([
+      expect.stringContaining('/fleet/a/session'),
+      expect.stringContaining('/fleet/b/session'),
+    ])
   })
 
   it('drops knights of another table when the fleet list changes', async () => {
@@ -743,6 +774,21 @@ describe('DashboardPage behaviour details', () => {
       expect(card).not.toHaveTextContent('stale')
     })
 
+    it('counts only running tasks of the selected table, and those without a table under "none"', () => {
+      const tt = (id: string, table?: string) => [id, { taskId: id, knight: 'galahad', status: 'running', startedAt: '', table }] as const
+      setRunning(tt('a', 'a'), tt('b', 'b'), tt('c', 'b'), tt('d'))
+      window.history.replaceState(null, '', '/?table=b')
+      renderDashboard()
+      expect(statValue('Running Tasks')).toBe('2')
+    })
+
+    it('shows the exact lost detail text', () => {
+      setRunning(t('a', 'lost'), t('b', 'lost'))
+      renderDashboard()
+      expect(screen.getByRole('link', { name: 'Running tasks' })).toHaveTextContent(/^.*2 lost$/)
+      expect(screen.getByText('2 lost')).toBeInTheDocument()
+    })
+
     it('shows a dash when the running list is unavailable', () => {
       runningState.current = { ...runningState.current, unavailable: true }
       renderDashboard()
@@ -1103,6 +1149,28 @@ describe('DashboardPage behaviour details', () => {
       view.rerender(<BrowserRouter><DashboardPage /></BrowserRouter>)
       await sleep(SESSION_COST_REFRESH_MS + 400)
       expect(sessionCalls().length - before).toBe(1)
+    }, 15000)
+
+    it('fetches a knight once per debounce window, and again for a result after the window', async () => {
+      const view = renderDashboard()
+      await waitFor(() => expect(screen.getAllByText('$1.00').length).toBeGreaterThan(0))
+      const before = sessionCalls().length
+      const rerender = (evs: unknown[]) => {
+        setEvents(evs)
+        view.rerender(<BrowserRouter><DashboardPage /></BrowserRouter>)
+      }
+      rerender([live(1, 'galahad')])
+      await sleep(SESSION_COST_REFRESH_MS / 2)
+      rerender([live(1, 'galahad'), live(2, 'galahad')])
+      expect(sessionCalls().length - before).toBe(0)
+      await sleep(SESSION_COST_REFRESH_MS / 2 + 100)
+      expect(sessionCalls().length - before).toBe(1)
+      // a result after the window starts a new one; nothing fires early
+      rerender([live(1, 'galahad'), live(2, 'galahad'), live(3, 'galahad')])
+      await sleep(SESSION_COST_REFRESH_MS - 300)
+      expect(sessionCalls().length - before).toBe(1)
+      await sleep(600)
+      expect(sessionCalls().length - before).toBe(2)
     }, 15000)
 
     it('does not fetch after the page is closed during the debounce', async () => {
