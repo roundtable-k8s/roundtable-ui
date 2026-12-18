@@ -44,6 +44,43 @@ describe('useCopyToClipboard', () => {
     expect(vi.getTimerCount()).toBe(0)
     expect(err).not.toHaveBeenCalled()
   })
+
+  it('starts with no error and not copied', () => {
+    const { result } = renderHook(() => useCopyToClipboard())
+    expect(result.current.copied).toBe(false)
+    expect(result.current.error).toBe('')
+  })
+
+  it('clears a previous error on the next successful copy', async () => {
+    writeText.mockRejectedValueOnce(new Error('denied'))
+    const { result } = renderHook(() => useCopyToClipboard())
+    await act(async () => { await result.current.copy('hi') })
+    expect(result.current.error).toBe(COPY_ERROR)
+    await act(async () => { await result.current.copy('hi') })
+    expect(result.current.error).toBe('')
+    expect(result.current.copied).toBe(true)
+  })
+
+  it('restarts the reset timer on a new copy, dropping the old one', async () => {
+    const { result } = renderHook(() => useCopyToClipboard(1000))
+    await act(async () => { await result.current.copy('a') })
+    act(() => { vi.advanceTimersByTime(500) })
+    await act(async () => { await result.current.copy('b') })
+    act(() => { vi.advanceTimersByTime(600) })
+    expect(result.current.copied).toBe(true)
+    act(() => { vi.advanceTimersByTime(400) })
+    expect(result.current.copied).toBe(false)
+  })
+
+  it('uses the reset delay of the latest render', async () => {
+    const { result, rerender } = renderHook(({ ms }) => useCopyToClipboard(ms), { initialProps: { ms: 1000 } })
+    rerender({ ms: 3000 })
+    await act(async () => { await result.current.copy('hi') })
+    act(() => { vi.advanceTimersByTime(1000) })
+    expect(result.current.copied).toBe(true)
+    act(() => { vi.advanceTimersByTime(2000) })
+    expect(result.current.copied).toBe(false)
+  })
 })
 
 describe('CopyButton', () => {
