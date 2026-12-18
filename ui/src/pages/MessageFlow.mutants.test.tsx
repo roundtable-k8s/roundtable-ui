@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, within, fireEvent } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { MessageFlowPage } from './MessageFlow'
@@ -237,13 +237,12 @@ describe('event list limits', () => {
   it('expands and collapses a single message', async () => {
     ws.events = [task('security', 1), task('security', 2)]
     render(ui())
-    const toggles = screen.getAllByRole('button', { expanded: false })
     await userEvent.click(screen.getByText('task 1'))
     expect(screen.getAllByText(/"task": "task/)).toHaveLength(1)
     expect(screen.getAllByRole('button', { expanded: true }).length).toBeGreaterThan(0)
     await userEvent.click(screen.getByText('task 1'))
     expect(screen.queryByText(/"task": "task/)).toBeNull()
-    expect(toggles.length).toBeGreaterThan(0)
+    expect(screen.queryAllByRole('button', { expanded: true })).toHaveLength(0)
   })
 })
 
@@ -392,5 +391,26 @@ describe('keyboard on the message text', () => {
     expect(screen.getAllByText(/"task": "task/)).toHaveLength(1)
     await userEvent.keyboard(' ')
     expect(screen.queryByText(/"task": "task/)).toBeNull()
+  })
+
+  it('prevents the default action for Enter and Space only', () => {
+    ws.events = [task('security', 1)]
+    render(ui())
+    const text = screen.getByText('task 1').parentElement!
+    expect(fireEvent.keyDown(text, { key: 'Enter' })).toBe(false)
+    expect(fireEvent.keyDown(text, { key: ' ' })).toBe(false)
+    expect(fireEvent.keyDown(text, { key: 'a' })).toBe(true)
+  })
+})
+
+describe('task card details', () => {
+  it('shows no result details on a task card even if the payload has them', () => {
+    ws.events = [task('security', 1, { task: 'x', success: true, cost: 1.5, duration_ms: 1200, tool_calls: 3 })]
+    render(ui())
+    const card = within(screen.getByText('TASK').closest('button')!)
+    expect(card.queryByText('OK')).toBeNull()
+    expect(card.queryByText(/\$/)).toBeNull()
+    expect(card.queryByText(/🔧/)).toBeNull()
+    expect(card.queryByText(/\d(ms|s)$/)).toBeNull()
   })
 })

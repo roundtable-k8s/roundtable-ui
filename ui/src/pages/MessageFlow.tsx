@@ -252,31 +252,33 @@ function EventCard({ event, expanded, onToggle, onOpenActivity }: {
   return (
     <div
       className={
-        // Stryker disable next-line StringLiteral: styling only
+        // Stryker disable next-line StringLiteral,ConditionalExpression: styling only
         `rounded-lg border transition-colors ${
-          // Stryker disable next-line StringLiteral: styling only
+          // Stryker disable next-line StringLiteral,ConditionalExpression: styling only
           isTask ? 'bg-blue-500/5 border-blue-500/10' : 'bg-green-500/5 border-green-500/10'
-        // Stryker disable next-line StringLiteral: styling only
+        // Stryker disable next-line StringLiteral,ConditionalExpression: styling only
         } ${expanded ? 'ring-1 ring-roundtable-gold/30' : ''}`}
     >
       <div className="flex items-center gap-2 text-xs px-3 py-2">
         {/* eslint-disable-next-line no-restricted-syntax -- a disclosure header that expands the event row */}
         <button type="button" onClick={onToggle} aria-expanded={expanded}
-          // Stryker disable next-line StringLiteral: styling only
+          // Stryker disable next-line StringLiteral,ConditionalExpression: styling only
           className={`flex items-center gap-2 flex-1 min-w-0 text-left cursor-pointer ${FOCUS_RING}`}>
-        {/* Stryker disable next-line StringLiteral: styling only */}
-        <span className={isTask ? 'text-blue-400' : 'text-green-400'}>
+        <span className={
+          // Stryker disable next-line StringLiteral,ConditionalExpression: styling only
+          isTask ? 'text-blue-400' : 'text-green-400'}>
           {isTask ? '📤' : '📥'}
         </span>
-        {/* Stryker disable next-line StringLiteral: styling only */}
-        <span className={`font-medium ${isTask ? 'text-blue-400' : 'text-green-400'}`}>
+        <span className={
+          // Stryker disable next-line StringLiteral,ConditionalExpression: styling only
+          `font-medium ${isTask ? 'text-blue-400' : 'text-green-400'}`}>
           {isTask ? 'TASK' : 'RESULT'}
         </span>
         {cfg && <span className={cfg.color}>{cfg.emoji} {knight}</span>}
         {!isTask && success !== undefined && (
-          // Stryker disable next-line StringLiteral: styling only
+          // Stryker disable next-line StringLiteral,ConditionalExpression: styling only
           <span className={`px-1.5 py-0.5 rounded text-[10px] font-semibold ${
-            // Stryker disable next-line StringLiteral: styling only
+            // Stryker disable next-line StringLiteral,ConditionalExpression: styling only
             success ? 'bg-green-500/20 text-green-400' : 'bg-red-500/20 text-red-300'
           }`}>
             {success ? 'OK' : 'FAIL'}
@@ -316,7 +318,9 @@ function EventCard({ event, expanded, onToggle, onOpenActivity }: {
         onClick={onToggle}
         onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onToggle() } }}
       >
-        <p className={`text-xs text-gray-400 ${expanded ? '' : 'line-clamp-2'}`}>{taskText}</p>
+        <p className={
+          // Stryker disable next-line StringLiteral,ConditionalExpression: styling only
+          `text-xs text-gray-400 ${expanded ? '' : 'line-clamp-2'}`}>{taskText}</p>
       </div>
       {expanded && (
         <div className="px-3 pb-3 border-t border-roundtable-steel/30 mt-1 pt-2">
