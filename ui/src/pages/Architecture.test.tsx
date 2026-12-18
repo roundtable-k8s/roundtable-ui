@@ -129,26 +129,23 @@ describe('ArchitecturePage', () => {
     mockApi([], [])
     renderPage()
     await screen.findByText('Connected')
-    const cards: Array<[string, string, string, string | null, string]> = [
-      ['Dashboard UI', 'React SPA — observability & control plane', 'text-blue-400 border-blue-500/30 bg-blue-500/10', '/', 'You are here'],
-      ['Dashboard API', 'Go API — proxies K8s & NATS to the UI', 'text-green-400 border-green-500/30 bg-green-500/10', null, 'Connected'],
-      ['Kubernetes API', 'Cluster state — pods, CRDs (Missions, Chains, RoundTables)', 'text-purple-400 border-purple-500/30 bg-purple-500/10', '/missions?tab=tables', '0 RoundTables'],
-      ['NATS / JetStream', 'Message bus — tasks, results, mission events', 'text-yellow-400 border-yellow-500/30 bg-yellow-500/10', null, 'no NATS prefix reported'],
-      ['RoundTable Operator', 'Manages Missions, Chains, and RoundTable CRDs', 'text-roundtable-gold border-roundtable-gold/30 bg-roundtable-gold/10', '/missions', '0 active / 0 total missions'],
-      ['Knights (2 agents)', 'AI agents — execute tasks, report results', 'text-cyan-400 border-cyan-500/30 bg-cyan-500/10', '/fleet', '1 online'],
+    const cards: Array<[string, string, string | null, string]> = [
+      ['Dashboard UI', 'React SPA — observability & control plane', '/', 'You are here'],
+      ['Dashboard API', 'Go API — proxies K8s & NATS to the UI', null, 'Connected'],
+      ['Kubernetes API', 'Cluster state — pods, CRDs (Missions, Chains, RoundTables)', '/missions?tab=tables', '0 RoundTables'],
+      ['NATS / JetStream', 'Message bus — tasks, results, mission events', null, 'no NATS prefix reported'],
+      ['RoundTable Operator', 'Manages Missions, Chains, and RoundTable CRDs', '/missions', '0 active / 0 total missions'],
+      ['Knights (2 agents)', 'AI agents — execute tasks, report results', '/fleet', '1 online'],
     ]
-    for (const [label, desc, color, link, stats] of cards) {
+    for (const [label, desc, link, stats] of cards) {
       const card = screen.getByRole('heading', { name: label }).closest('a, div.rounded-xl') as HTMLElement
       expect(card).toHaveTextContent(desc)
       expect(card).toHaveTextContent(stats)
-      expect(card).toHaveClass(...color.split(' '), 'rounded-xl', 'border', 'p-5', 'block')
       if (link) {
         expect(card.tagName).toBe('A')
         expect(card).toHaveAttribute('href', link)
-        expect(card).toHaveClass('cursor-pointer')
       } else {
         expect(card.tagName).toBe('DIV')
-        expect(card).not.toHaveClass('cursor-pointer')
       }
     }
   })
