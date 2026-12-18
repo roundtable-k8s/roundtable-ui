@@ -26,7 +26,10 @@ export function SnapshotsSection({ knight, knightDetail, onDetail, now }: { knig
         <Camera className="w-4 h-4" />
         Workspace snapshots ({knightDetail.workspaceSnapshots?.length ?? 0})
         {knightDetail.workspaceSnapshotsCondition && (
-          <span className={`min-w-0 break-words text-xs font-normal ${knightDetail.workspaceSnapshotsCondition.status === 'False' ? 'text-amber-400' : 'text-gray-400'}`}>
+          <span
+            // Stryker disable next-line StringLiteral, ConditionalExpression, EqualityOperator: amber vs gray and the wrapping classes are colour and layout only; the status, reason and message text are asserted
+            className={`min-w-0 break-words text-xs font-normal ${knightDetail.workspaceSnapshotsCondition.status === 'False' ? 'text-amber-400' : 'text-gray-400'}`}
+          >
             WorkspaceSnapshots: {sanitizeText(knightDetail.workspaceSnapshotsCondition.status)}
             {knightDetail.workspaceSnapshotsCondition.reason ? ` (${sanitizeText(knightDetail.workspaceSnapshotsCondition.reason)})` : ''}
           </span>
@@ -47,7 +50,10 @@ export function SnapshotsSection({ knight, knightDetail, onDetail, now }: { knig
             <span className="font-mono text-gray-200 truncate min-w-0">{sanitizeText(snap.name)}</span>
             <SnapshotCopyButton name={snap.name} />
             <span className="ml-auto text-gray-400">{formatAge(snap.createdAt, '—', now)}</span>
-            <span className={`px-2 py-0.5 rounded-full border ${snap.readyToUse ? 'text-green-400 bg-green-500/10 border-green-500/20' : 'text-yellow-400 bg-yellow-500/10 border-yellow-500/20'}`}>
+            <span
+              // Stryker disable next-line StringLiteral: badge padding and colour classes only; the Ready and Pending text is asserted
+              className={`px-2 py-0.5 rounded-full border ${snap.readyToUse ? 'text-green-400 bg-green-500/10 border-green-500/20' : 'text-yellow-400 bg-yellow-500/10 border-yellow-500/20'}`}
+            >
               {snap.readyToUse ? 'Ready' : 'Pending'}
             </span>
           </li>
