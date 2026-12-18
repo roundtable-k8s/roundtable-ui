@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, fireEvent } from '@testing-library/react'
 import { TraceLink } from './TraceLink'
 import { apiGet } from '../lib/api'
 import { resetPolledStore } from '../lib/polledStore'
@@ -67,5 +67,16 @@ describe('TraceLink', () => {
     expect(screen.getByRole('link', { name: /View trace/ })).toHaveAttribute('href', `https://other.example/${id}`)
     await waitFor(() => expect(apiGet).toHaveBeenCalled())
     expect(screen.getByRole('link', { name: /View trace/ })).toHaveAttribute('href', `https://other.example/${id}`)
+  })
+
+  it('does not let a click on the link reach a parent handler', () => {
+    const onParentClick = vi.fn()
+    render(
+      <div onClick={onParentClick}>
+        <TraceLink traceId={id} traceUrlTemplate="https://t.example/trace/{traceId}" />
+      </div>,
+    )
+    fireEvent.click(screen.getByRole('link', { name: /View trace/ }))
+    expect(onParentClick).not.toHaveBeenCalled()
   })
 })
