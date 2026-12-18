@@ -399,6 +399,19 @@ describe('useWebSocket history', () => {
     expect(evs.filter((e) => e.subject === 'live-old').length).toBeLessThanOrEqual(1)
   })
 
+  it('leaves live events in arrival order when the history is empty', async () => {
+    let resolve!: (v: unknown) => void
+    vi.mocked(apiGet).mockReturnValue(new Promise((r) => { resolve = r }) as never)
+    const { result } = renderHook(() => useWebSocket(), { wrapper })
+    push(ev('first', '2026-11-24T09:00:00Z'))
+    push(ev('second', '2026-11-24T10:00:00Z'))
+    push(ev('third', 'garbage'))
+    const before = result.current.events.map((e) => e.subject)
+    expect(before).toEqual(['third', 'second', 'first'])
+    await act(async () => { resolve({ results: [] }) })
+    expect(result.current.events.map((e) => e.subject)).toEqual(before)
+  })
+
   it('orders a live event among history by timestamp and puts unparseable ones last', async () => {
     let resolve!: (v: unknown) => void
     vi.mocked(apiGet).mockReturnValue(new Promise((r) => { resolve = r }) as never)

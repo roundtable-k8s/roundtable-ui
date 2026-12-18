@@ -49,7 +49,7 @@ function useWebSocketConnection() {
   const wsRef = useRef<WebSocket | null>(null)
   const reconnectDelay = useRef(RECONNECT_DELAY_MS)
   const reconnectTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
-  // Stryker disable next-line BooleanLiteral: the mount effect sets it to true before anything reads it
+  // Stryker disable next-line BooleanLiteral: the mount effect (useEffect that sets mountedRef.current = true) runs before anything reads it
   const mountedRef = useRef(true)
   const hasConnected = useRef(false)
   const seenEvents = useRef(new Set<string>())
@@ -77,7 +77,6 @@ function useWebSocketConnection() {
           }))
           .reverse() // newest first
           .slice(0, MAX_EVENTS)
-        // Stryker disable next-line ConditionalExpression,EqualityOperator: merging an empty history changes nothing
         if (historical.length > 0) {
           // Track historical event keys for dedup
           for (const h of historical) {
