@@ -26,12 +26,14 @@ export function useKnightDetail(knightName: string | undefined, knightNamespace?
       if (!controller.signal.aborted) setDetail(d)
     } catch (e) {
       if (!controller.signal.aborted) {
+        // Stryker disable next-line StringLiteral: console message only; nothing in the UI or the tests reads it
         console.error('Failed to fetch knight detail:', e)
         setError(e instanceof Error ? e.message : String(e))
       }
     } finally {
       if (!controller.signal.aborted) setLoading(false)
     }
+    // Stryker disable next-line ArrayDeclaration: dependency list only; this callback uses refs and state setters, which are stable, so an extra constant dependency changes nothing
   }, [])
 
   const refresh = useCallback(() => {
@@ -43,6 +45,7 @@ export function useKnightDetail(knightName: string | undefined, knightNamespace?
     abort.current?.abort()
     setLoading(false)
     setDetail(d)
+    // Stryker disable next-line ArrayDeclaration: dependency list only; this callback uses refs and state setters, which are stable, so an extra constant dependency changes nothing
   }, [])
 
   useEffect(() => {
