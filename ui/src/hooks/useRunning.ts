@@ -48,6 +48,7 @@ export function useRunning(): RunningState {
   // Fetch on mount (even if the live feed is down) and on every reconnect.
   const fetched = useRef(false)
   const [reloadKey, setReloadKey] = useState(0)
+  // Stryker disable next-line ArithmeticOperator,ArrayDeclaration: any change of the key (up or down) re-runs the effect, and the callback's deps are only an identity-stability hint
   const refresh = useCallback(() => setReloadKey((k) => k + 1), [])
   const lastReload = useRef(0)
   useEffect(() => {
