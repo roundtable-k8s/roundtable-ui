@@ -1,11 +1,15 @@
 import { describe, it, expect } from 'vitest'
-import { historyUrl, historyWindow, queryListed, quantileSeries, rangeOptions, segments, stepQuantileSeries, chainSuccessRates, chainUsageUrl, chainCostSeries, type HistoryIndex } from './history'
+import { historyUrl, historyWindow, queryListed, quantileSeries, rangeOptions, segments, labelSeries, stepQuantileSeries, chainSuccessRates, chainUsageUrl, chainCostSeries, type HistoryIndex, type HistoryResponse, type HistorySeries } from './history'
+import type { UsageResponse } from './usage'
 
 const limits = { maxRangeSeconds: 90 * 86400, minStepSeconds: 15, maxStepSeconds: 7 * 86400, maxPoints: 1000 }
 
 describe('rangeOptions', () => {
   it('offers 24h, 7d and the longest range the server reports', () => {
     expect(rangeOptions(limits).map((o) => o.key)).toEqual(['24h', '7d', '90d'])
+  })
+  it('labels the options', () => {
+    expect(rangeOptions(limits).map((o) => o.label)).toEqual(['24 hours', '7 days', '90 days'])
   })
   it('does not repeat 7d when that is the longest', () => {
     expect(rangeOptions({ maxRangeSeconds: 7 * 86400 }).map((o) => o.key)).toEqual(['24h', '7d'])
@@ -63,6 +67,29 @@ describe('historyWindow', () => {
     expect(w.end - w.start).toBeLessThanOrEqual(tight.maxRangeSeconds)
     expect(w.from).toBe(w.start - w.step)
   })
+  it('24 hours: the window ends at the next 15-minute step after now', () => {
+    const w = historyWindow(rangeOptions(limits)[0], now, limits)
+    expect(w.to - now / 1000).toBeGreaterThan(0)
+    expect(w.to - now / 1000).toBeLessThanOrEqual(900)
+  })
+  it('step follows the default and the limits', () => {
+    expect(historyWindow(rangeOptions()[0], now).step).toBe(900)
+    expect(historyWindow(d7, now).step).toBe(3600)
+    expect(historyWindow(rangeOptions()[0], now, { ...limits, maxStepSeconds: 600 }).step).toBe(600)
+    expect(historyWindow(rangeOptions()[0], now, { ...limits, minStepSeconds: 1200 }).step).toBe(1200)
+  })
+  it('clamps the start to maxRangeSeconds exactly, with the first bucket one step before it', () => {
+    const w = historyWindow(d90, now, { ...limits, maxRangeSeconds: 80 * 86400 })
+    expect(w.step).toBe(86400)
+    expect(w.to - w.start).toBe(80 * 86400)
+    expect(w.from).toBe(w.start - w.step)
+  })
+  it('steps up until the points fit maxPoints, and stops at maxStepSeconds', () => {
+    const day = rangeOptions()[0]
+    expect(historyWindow(day, now, { ...limits, maxPoints: 96 }).step).toBe(900) // exactly 96 points fit
+    expect(historyWindow(day, now, { ...limits, maxPoints: 95 }).step).toBe(1800)
+    expect(historyWindow(d7, now, { ...limits, maxPoints: 1, maxStepSeconds: 3600 }).step).toBe(3600)
+  })
 })
 
 describe('historyUrl', () => {
@@ -85,6 +112,12 @@ describe('queryListed', () => {
   })
 })
 
+describe('queryListed without a query list', () => {
+  it('is false and does not throw when the index has no queries', () => {
+    expect(queryListed({ configured: true } as unknown as HistoryIndex, 'duration')).toBe(false)
+  })
+})
+
 describe('quantileSeries', () => {
   it('draws each point at the start of its bucket (the server totals the step before t)', () => {
     const s = quantileSeries({ query: 'duration', unit: 'seconds', start: 0, end: 0, step: 86400, series: [
@@ -102,11 +135,53 @@ describe('quantileSeries', () => {
   })
 })
 
+describe('quantileSeries labels', () => {
+  const resp = (series: unknown[]) => ({ query: 'q', unit: '', start: 0, end: 1, step: 1, series }) as unknown as HistoryResponse
+  it('labels other quantiles from their value, keeping the raw key', () => {
+    const s = quantileSeries(resp([{ labels: { quantile: '0.99' }, points: [{ t: 1, v: 1 }] }]))
+    expect(s).toEqual([{ key: '0.99', label: 'p99', points: [{ t: 0, v: 1 }] }])
+  })
+  it('names a series without labels "value" and skips series without points', () => {
+    const s = quantileSeries(resp([
+      { labels: undefined, points: [{ t: 1, v: 1 }] },
+      { points: undefined },
+    ]))
+    expect(s).toEqual([{ key: 'value', label: 'value', points: [{ t: 0, v: 1 }] }])
+  })
+})
+
 describe('segments', () => {
   it('breaks where steps are missing, never filling zeros', () => {
     const segs = segments([{ t: 0, v: 1 }, { t: 60, v: 2 }, { t: 240, v: 3 }], 60)
     expect(segs.map((s) => s.length)).toEqual([2, 1])
     expect(segs.flat().every((p) => p.v > 0)).toBe(true)
+  })
+  it('keeps a gap of exactly 1.5 steps in one run and breaks just above it', () => {
+    expect(segments([{ t: 0, v: 1 }, { t: 90, v: 1 }], 60).map((s) => s.length)).toEqual([2])
+    expect(segments([{ t: 0, v: 1 }, { t: 91, v: 1 }], 60).map((s) => s.length)).toEqual([1, 1])
+  })
+  it('drops points whose value or time is not finite, and sorts the rest by time', () => {
+    const segs = segments([{ t: 120, v: 3 }, { t: 0, v: 1 }, { t: 60, v: 2 }, { t: 60, v: NaN }, { t: NaN, v: 1 }, { t: Infinity, v: 1 }], 60)
+    expect(segs).toEqual([[{ t: 0, v: 1 }, { t: 60, v: 2 }, { t: 120, v: 3 }]])
+  })
+})
+
+describe('labelSeries', () => {
+  const resp = (series: unknown[]) => ({ query: 'q', unit: '', start: 0, end: 0, step: 60, series }) as unknown as HistoryResponse
+  it('skips series without points and names a series without the label "none"', () => {
+    const out = labelSeries(resp([
+      { labels: undefined, points: [{ t: 120, v: 1 }] },
+      { labels: { outcome: 'ok' }, points: [] },
+      { labels: { outcome: 'ok' } },
+    ]), 'outcome')
+    expect(out).toEqual([{ key: 'none', label: 'none', points: [{ t: 60, v: 1 }] }])
+  })
+  it('merges series of one value and sorts the points by time', () => {
+    const out = labelSeries(resp([
+      { labels: { outcome: 'ok' }, points: [{ t: 240, v: 1 }] },
+      { labels: { outcome: 'ok' }, points: [{ t: 120, v: 2 }] },
+    ]), 'outcome')
+    expect(out[0].points.map((p) => p.t)).toEqual([60, 180])
   })
 })
 
@@ -132,6 +207,34 @@ describe('chain trend helpers', () => {
     ]))
     expect(rates.get('c')).toEqual([{ t: 86400, v: 0.5 }, { t: 172800, v: 0 }])
     expect(rates.has('d')).toBe(false)
+  })
+
+  it('stepQuantileSeries skips series without points or labels, and names a missing step "none"', () => {
+    const bad = (x: object) => x as unknown as { labels: Record<string, string>; points: { t: number; v: number }[] }
+    const out = stepQuantileSeries(resp([
+      bad({ labels: { quantile: '0.5', step: '' }, points: [{ t: 172800, v: 4 }] }),
+      bad({ labels: { quantile: '0.5' }, points: [] }),
+      bad({ labels: undefined, points: [{ t: 172800, v: 1 }] }),
+      bad({ labels: { quantile: '0.5' } }),
+    ]), '0.5')
+    expect(out.map((s) => s.label)).toEqual(['none'])
+    expect(out[0].points).toEqual([{ t: 86400, v: 4 }])
+  })
+
+  it('chainSuccessRates ignores series without a chain and no-op points without a run bucket, and sorts buckets', () => {
+    const bad = (x: object) => x as unknown as { labels: Record<string, string>; points: { t: number; v: number }[] }
+    const runs = resp([
+      bad({ labels: undefined, points: [{ t: 172800, v: 5 }] }),
+      { labels: { chain: 'c', status: 'succeeded' }, points: [{ t: 259200, v: 1 }, { t: 172800, v: 1 }] },
+    ])
+    const noop = resp([
+      bad({ labels: undefined, points: [{ t: 172800, v: 1 }] }),
+      { labels: { chain: 'z' }, points: [{ t: 172800, v: 1 }] },
+      { labels: { chain: 'c' }, points: [{ t: 345600, v: 1 }] },
+    ])
+    const rates = chainSuccessRates(runs, noop)
+    expect([...rates.keys()]).toEqual(['c'])
+    expect(rates.get('c')).toEqual([{ t: 86400, v: 1 }, { t: 172800, v: 1 }])
   })
 
   it('chainSuccessRates subtracts no-op runs from succeeded and total', () => {
@@ -160,6 +263,35 @@ describe('chain trend helpers', () => {
     expect(p.get('tz')).toBe('Europe/Berlin')
     expect(p.get('start')).toBe('2026-11-10T00:00:00Z')
     expect(p.get('end')).toBe('2026-12-10T00:00:00Z')
+  })
+
+  it('chainUsageUrl omits the table and tz when they are not given or are "none"', () => {
+    const w = { from: Date.UTC(2026, 11, 9) / 1000, to: Date.UTC(2026, 11, 10) / 1000 }
+    const a = new URL(chainUsageUrl(w, 'nightly', 'none'), 'http://x').searchParams
+    expect(a.has('table')).toBe(false)
+    expect(a.has('tz')).toBe(false)
+    const b = new URL(chainUsageUrl(w, 'nightly'), 'http://x').searchParams
+    expect(b.has('table')).toBe(false)
+    expect(b.has('tz')).toBe(false)
+  })
+
+  it('chainCostSeries names and times the series, skips rows without a group, and sorts by time', () => {
+    const { cost, perRun } = chainCostSeries({ rows: [
+      { bucket: '2026-12-09T00:00:00Z', group: { chain: 'c' }, costUSD: 1, runs: 2 },
+      { bucket: '2026-12-08T00:00:00Z', group: { chain: 'c' }, costUSD: 3, runs: 2 },
+      { bucket: '2026-12-10T00:00:00Z', group: { chain: 'c' }, runs: 1 },
+      { bucket: '2026-12-10T00:00:00Z', group: { chain: 'c' }, costUSD: 4 },
+      { bucket: '2026-12-11T00:00:00Z', costUSD: 9, runs: 1 },
+    ] } as unknown as UsageResponse, 'c')
+    expect(cost).toEqual([{ key: 'cost', label: 'cost', points: [
+      { t: Date.UTC(2026, 11, 8) / 1000, v: 3 },
+      { t: Date.UTC(2026, 11, 9) / 1000, v: 1 },
+      { t: Date.UTC(2026, 11, 10) / 1000, v: 4 },
+    ] }])
+    expect(perRun).toEqual([{ key: 'perRun', label: 'per run', points: [
+      { t: Date.UTC(2026, 11, 8) / 1000, v: 1.5 },
+      { t: Date.UTC(2026, 11, 9) / 1000, v: 0.5 },
+    ] }])
   })
 
   it('chainCostSeries keeps only rows of the asked chain (group.chain), takes the usage figure as is and divides by runs', () => {
