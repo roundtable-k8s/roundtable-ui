@@ -57,22 +57,46 @@ export function QueuesTable({ queues, history, showTable = false, historyHeader 
 
   return (
     <DataTable label="Queues" columns={[
-      // Stryker disable next-line StringLiteral: React key only, never shown
-      { key: 'knight', header: 'Knight' },
-      // Stryker disable next-line StringLiteral: React key only, never shown
-      { key: 'pending', header: 'Pending', align: 'right' },
-      // Stryker disable next-line StringLiteral: React key only, never shown
-      { key: 'ack-pending', header: 'Ack pending', align: 'right' },
-      // Stryker disable next-line StringLiteral: React key only, never shown
-      { key: 'redelivered', header: 'Redelivered', align: 'right' },
-      // Stryker disable next-line StringLiteral: React key only, never shown
-      { key: 'oldest-wait', header: 'Oldest wait', align: 'right' },
-      // Stryker disable next-line StringLiteral: React key only, never shown
-      { key: 'free-slots', header: 'Free slots', align: 'right' },
-      // Stryker disable next-line StringLiteral: React key only, never shown
-      { key: 'replicas', header: 'Replicas', align: 'right' },
-      // Stryker disable next-line StringLiteral: React key only, never shown
-      { key: 'last-hour', header: historyHeader },
+      {
+        // Stryker disable next-line StringLiteral: React key only, never shown
+        key: 'knight',
+        header: 'Knight',
+      },
+      {
+        // Stryker disable next-line StringLiteral: React key only, never shown
+        key: 'pending',
+        header: 'Pending', align: 'right',
+      },
+      {
+        // Stryker disable next-line StringLiteral: React key only, never shown
+        key: 'ack-pending',
+        header: 'Ack pending', align: 'right',
+      },
+      {
+        // Stryker disable next-line StringLiteral: React key only, never shown
+        key: 'redelivered',
+        header: 'Redelivered', align: 'right',
+      },
+      {
+        // Stryker disable next-line StringLiteral: React key only, never shown
+        key: 'oldest-wait',
+        header: 'Oldest wait', align: 'right',
+      },
+      {
+        // Stryker disable next-line StringLiteral: React key only, never shown
+        key: 'free-slots',
+        header: 'Free slots', align: 'right',
+      },
+      {
+        // Stryker disable next-line StringLiteral: React key only, never shown
+        key: 'replicas',
+        header: 'Replicas', align: 'right',
+      },
+      {
+        // Stryker disable next-line StringLiteral: React key only, never shown
+        key: 'last-hour',
+        header: historyHeader,
+      },
     ]}>
           {queues.map(q => {
             const h = byKnight.get(q.knight)
@@ -136,6 +160,7 @@ export function QueuesPage() {
   const { data: queues, loading, error, updatedAt, refresh } = usePolledFetch<KnightQueue[]>(withTable(QUEUES_URL, table), 5000, [])
   const { index } = useHistoryIndex()
   const options = useMemo(() => queueRangeOptions(index), [index])
+  // Stryker disable next-line StringLiteral: an unknown key falls back to options[0], which is the same 1 hour range
   const [rangeKey, setRangeKey] = useState('1h')
   const range = options.find(o => o.key === rangeKey) ?? options[0]
 
@@ -176,6 +201,9 @@ export function QueuesPage() {
     oldest: Math.max(0, ...queues.map(q => q.oldestWaitSeconds || 0)),
   }), [queues])
 
+  // Stryker disable next-line ConditionalExpression,EqualityOperator: options always holds the two ring ranges, so a one-option picker cannot occur
+  const showPicker = options.length > 1
+
   return (
     <div>
       <PageHeader
@@ -188,8 +216,7 @@ export function QueuesPage() {
         <RefreshButton onClick={() => { refresh(); refreshHistory() }} loading={loading} updatedAt={updatedAt} />
       </PageHeader>
 
-      {/* Stryker disable next-line ConditionalExpression,EqualityOperator: options always holds the two ring ranges, so a one-option picker cannot occur */}
-      {options.length > 1 && (
+      {showPicker && (
         <div className="mb-4 flex items-center gap-2">
           <span className="text-xs text-gray-400">History</span>
           <RangePicker options={options} value={range.key} onChange={setRangeKey} label="History range" />

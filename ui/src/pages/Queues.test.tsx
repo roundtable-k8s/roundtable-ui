@@ -276,6 +276,7 @@ describe('QueuesTable cells (#884)', () => {
   it('shows neither error nor notice for a healthy queue, and no warning container', () => {
     render(<QueuesTable queues={[queue()]} history={[]} />)
     const row = screen.getByTestId('queue-row-galahad')
+    expect(row.querySelector('.text-red-400')).toBeNull()
     expect(within(row).queryByText('No consumer yet')).toBeNull()
     expect(row.querySelector('.flex-wrap')).toBeNull()
   })
@@ -305,6 +306,21 @@ describe('QueuesPage subtitle, banners and refresh (#884)', () => {
     mockApi(new Error('JetStream not available'), [])
     render(<MemoryRouter><QueuesPage /></MemoryRouter>)
     expect(await screen.findByText(/per knight · — pending · — in flight/)).toBeInTheDocument()
+  })
+
+  it('keeps the totals when a refresh fails after queues loaded', async () => {
+    let calls = 0
+    mockApiGet.mockImplementation((url: string) => {
+      if (url.startsWith('/api/queues/history')) return Promise.resolve([])
+      calls++
+      return calls === 1 ? Promise.resolve([queue({ pending: 3 })]) : Promise.reject(new Error('later failure'))
+    })
+    render(<MemoryRouter><QueuesPage /></MemoryRouter>)
+    await screen.findByText(/3 pending/)
+    fireEvent.click(screen.getByRole('button', { name: /refresh/i }))
+    await waitFor(() => expect(calls).toBeGreaterThanOrEqual(2))
+    await new Promise((r) => setTimeout(r, 50))
+    expect(screen.getByText(/per knight · 3 pending/)).toBeInTheDocument()
   })
 
   it('shows the longest wait across knights in the subtitle', async () => {
@@ -452,6 +468,13 @@ describe('QueuesPage range sources (#884)', () => {
     await waitFor(() => expect(promCalls().some((u) => u.includes('step=300'))).toBe(true))
     await choose('24 hours')
     await waitFor(() => expect(promCalls().some((u) => u.includes('step=900'))).toBe(true))
+  })
+
+  it('asks Prometheus for a range longer than the ring without waiting for the ring', async () => {
+    setup({ ring: 'pending' })
+    render(<MemoryRouter><QueuesPage /></MemoryRouter>)
+    await choose('24 hours')
+    await waitFor(() => expect(promCalls().length).toBe(5))
   })
 
   it('asks Prometheus when the ring fails', async () => {
