@@ -743,3 +743,78 @@ describe('SchedulesPage table actions in detail', () => {
     expect(screen.queryByRole('button', { name: /Pause all/ })).toBeNull()
   })
 })
+
+describe('SchedulesPage remaining behaviours', () => {
+  it('words the resume dialog with the plural count', async () => {
+    serve([sched({ name: 'a', suspended: true }), sched({ name: 'b', suspended: true })])
+    renderPage('/schedules?table=fleet-a')
+    fireEvent.click(await screen.findByRole('button', { name: 'Resume all in fleet-a' }))
+    expect(await screen.findByTestId('table-action-dialog')).toHaveTextContent('Resume 2 suspended schedules of table fleet-a?')
+  })
+
+  it('lists the knights sorted and skips schedules without a knight', async () => {
+    serve([
+      sched({ name: 'a', target: { kind: 'knight', summary: 'knight gawain', knight: 'gawain' } }),
+      sched({ name: 'b', target: { kind: 'knight', summary: 'knight galahad', knight: 'galahad' } }),
+      sched({ name: 'c' }),
+    ])
+    renderPage()
+    const select = await screen.findByLabelText('Knight')
+    expect(within(select).getAllByRole('option').map((o) => o.textContent)).toEqual(['All knights', 'galahad', 'gawain'])
+  })
+
+  it('offers no knight filter when no schedule targets a knight', async () => {
+    serve([sched({ name: 'c' })])
+    renderPage()
+    await screen.findByText('c')
+    expect(screen.queryByLabelText('Knight')).toBeNull()
+    expect(screen.getByLabelText('State')).toBeInTheDocument()
+  })
+
+  it('labels the two tabs', async () => {
+    serve()
+    renderPage()
+    expect(await screen.findByRole('tab', { name: 'Schedules' })).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'All triggers' })).toBeInTheDocument()
+  })
+
+  it('opens the delete dialog for the schedule whose button was clicked', async () => {
+    serve([sched({ name: 'first' }), sched({ name: 'second' })])
+    renderPage()
+    fireEvent.click(within(await rowFor('second')).getByRole('button', { name: 'Delete second' }))
+    expect(await screen.findByTestId('delete-dialog')).toHaveTextContent('roundtable/second')
+  })
+
+  it('keeps the dialog disabled while a row action runs, then enables the buttons again after success', async () => {
+    serve([sched({ name: 'other' }), sched({ name: 'target' })])
+    let resolve: (v: unknown) => void = () => {}
+    mockApiPost.mockImplementation(() => new Promise((r) => { resolve = r }))
+    renderPage()
+    fireEvent.click(within(await rowFor('target')).getByRole('button', { name: 'Run target now' }))
+    const dialog = await screen.findByTestId('run-now-dialog')
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Run now' }))
+    await waitFor(() => expect(within(screen.getByTestId('run-now-dialog')).getByRole('button', { name: 'Cancel' })).toBeDisabled())
+    expect(within(await rowFor('target')).getByRole('button', { name: 'Suspend target' })).toBeDisabled()
+    expect(within(await rowFor('other')).getByRole('button', { name: 'Suspend other' })).toBeEnabled()
+    resolve({ state: 'started', run: 'r1' })
+    expect(await screen.findByTestId('schedule-notice')).toHaveTextContent('Started target: r1')
+    await waitFor(() => expect(screen.queryByTestId('run-now-dialog')).toBeNull())
+    expect(within(await rowFor('target')).getByRole('button', { name: 'Suspend target' })).toBeEnabled()
+  })
+
+  it('keeps the table dialog disabled while a table action runs, then enables the buttons again after success', async () => {
+    serve([sched({ name: 'a' }), sched({ name: 'b', suspended: true })])
+    let resolve: (v: unknown) => void = () => {}
+    mockApiPost.mockImplementation(() => new Promise((r) => { resolve = r }))
+    renderPage('/schedules?table=fleet-a')
+    fireEvent.click(await screen.findByRole('button', { name: 'Pause all in fleet-a' }))
+    fireEvent.click(within(await screen.findByTestId('table-action-dialog')).getByRole('button', { name: 'Pause all' }))
+    await waitFor(() => expect(within(screen.getByTestId('table-action-dialog')).getByRole('button', { name: 'Cancel' })).toBeDisabled())
+    expect(screen.getByRole('button', { name: 'Resume all in fleet-a' })).toBeDisabled()
+    resolve({ changed: ['a'] })
+    expect(await screen.findByTestId('schedule-notice')).toHaveTextContent('Paused 1')
+    await waitFor(() => expect(screen.queryByTestId('table-action-dialog')).toBeNull())
+    expect(screen.getByRole('button', { name: 'Pause all in fleet-a' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Resume all in fleet-a' })).toBeEnabled()
+  })
+})

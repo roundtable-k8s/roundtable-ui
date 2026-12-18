@@ -123,6 +123,7 @@ export function SchedulesTable({ schedules, tasks, showTable, busy, onRun, onSus
 }) {
   return (
     <DataTable label="Schedules" columns={[
+      // Stryker disable next-line all: the column key is only a React identity; no test or screen output reads it
       { key: 'schedule', header: 'Schedule' },
       { key: 'target', header: 'Target' },
       { key: 'cadence', header: 'Cadence' },
@@ -293,15 +294,18 @@ function SchedulesTab() {
     action, table, namespace: tableNamespaces.length === 1 ? tableNamespaces[0] : undefined, count: tableCount(action),
   })
   const confirmTableAction = async () => {
+    // Stryker disable next-line all: unreachable guard, the dialog (the only caller) renders only while tableAction is set
     if (!tableAction) return
     const { action, table: t, namespace } = tableAction
     setBusy(`table:${t}`)
     try {
       const r = await apiPost<TableSchedulesResult>(`/api/schedules/${action}`, namespace ? { table: t, namespace } : { table: t })
       const summary = tableActionSummary(action, r)
+      // Stryker disable next-line all: ok only picks the notice colour; the text and details are asserted
       setNotice({ ok: (r.failed ?? []).length === 0, text: summary.text, details: summary.details })
       await refresh()
     } catch (e) {
+      // Stryker disable next-line all: ok only picks the notice colour; the text is asserted
       setNotice({ ok: false, text: e instanceof Error ? e.message : 'Request failed' })
     } finally {
       setBusy('')
@@ -312,9 +316,11 @@ function SchedulesTab() {
   const act = async (s: Schedule, fn: () => Promise<string>) => {
     setBusy(scheduleKey(s))
     try {
+      // Stryker disable next-line all: ok only picks the notice colour; the text is asserted
       setNotice({ ok: true, text: await fn() })
       await refresh()
     } catch (e) {
+      // Stryker disable next-line all: ok only picks the notice colour; the text is asserted
       setNotice({ ok: false, text: e instanceof Error ? e.message : 'Request failed' })
     } finally {
       setBusy('')
@@ -330,6 +336,7 @@ function SchedulesTab() {
     return r.message ? `${s.name}: ${r.message}` : `Resumed ${s.name}`
   })
   const confirm = async () => {
+    // Stryker disable next-line all: unreachable guard, the dialog (the only caller) renders only while pending is set
     if (!pending) return
     const s = pending.schedule
     if (pending.kind === 'run') {
@@ -346,6 +353,7 @@ function SchedulesTab() {
       <PageHeader icon={CalendarClock} title="Schedules" subtitle={[!loading && !(error && all.length === 0) && countLabel(shown.length, all.length, 'schedules'), 'What runs on a cadence across the fleet'].filter(Boolean).join(' · ')}>
         {table && table !== 'none' && all.length > 0 && (
           <>
+            {/* Stryker disable next-line StringLiteral: tableCount('') counts the same schedules as 'suspend' (an equivalent mutant) */}
             <Button size="sm" disabled={!!busy || tableCount('suspend') === 0} onClick={() => startTableAction('suspend')}>
               <Pause className="w-3 h-3" aria-hidden /> Pause all in {table}
             </Button>
@@ -362,6 +370,7 @@ function SchedulesTab() {
 
       {notice && (
         <div role="status" data-testid="schedule-notice"
+          // Stryker disable next-line all: notice colour classes are style only
           className={`mb-4 rounded-lg border px-3 py-2 text-sm ${notice.ok ? 'border-green-500/30 bg-green-500/10 text-green-300' : 'border-red-500/30 bg-red-500/10 text-red-300'}`}>
           {sanitizeText(notice.text)}
           {notice.details && notice.details.length > 0 && (
