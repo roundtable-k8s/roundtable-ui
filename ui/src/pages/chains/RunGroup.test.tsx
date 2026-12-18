@@ -18,12 +18,11 @@ vi.mock('../../lib/api', () => ({ apiGet: vi.fn(), apiPost: vi.fn(), apiFetch: v
 const mockApiGet = vi.mocked(apiGet)
 
 const listeners = new Set<TopicListener>()
-vi.mock('../../hooks/useWebSocket', () => ({
-  useWebSocket: () => ({
-    connected: true, events: [], send: () => true,
-    subscribeTopic: (_topic: string, fn: TopicListener) => { listeners.add(fn); return () => { listeners.delete(fn) } },
-  }),
-}))
+vi.mock('../../hooks/useWebSocket', () => {
+  // One subscribeTopic for every render, as the real hook's is stable.
+  const subscribeTopic = (_topic: string, fn: TopicListener) => { listeners.add(fn); return () => { listeners.delete(fn) } }
+  return { useWebSocket: () => ({ connected: true, events: [], send: () => true, subscribeTopic }) }
+})
 const emit = (chain: Partial<Chain>, op = 'upsert') =>
   act(() => listeners.forEach(fn => fn(chain, { type: 'chain', op, data: chain })))
 
@@ -243,9 +242,10 @@ describe('RunGroup', () => {
 
   it('keeps the page of a Load more that returns nothing, and shows an empty first page as no runs', async () => {
     mockApiGet.mockResolvedValueOnce(undefined as never)
-    renderGroup(group())
+    renderGroup(group({ runs: 1 }))
     await userEvent.click(header())
-    await waitFor(() => expect(within(region()).queryByText('Loading runs…')).toBeNull())
+    // No run was loaded, so one is still to come: the count is what shows it.
+    expect(await within(region()).findByRole('button', { name: 'Load more (1 more)' })).toBeEnabled()
     expect(runNames()).toEqual([])
   })
 
