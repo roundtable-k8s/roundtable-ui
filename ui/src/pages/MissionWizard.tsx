@@ -98,10 +98,6 @@ export function MissionWizard({ onClose, onCreated, defaultTable = '' }: Mission
   const errId = (key: string) => `wiz-err-${key.replace(/\./g, '-')}`
   /** Message and error-element id of a field, shown once it is touched (for Field and the controls). */
   const err = (key: string) => ({ error: shown(key), errorId: errId(key) })
-  // Stryker disable next-line all: fieldError is not used by any step today, so no user can see it
-  const fieldError = (k: string) => shown(k)
-    ? <p id={errId(k)} className="text-xs text-red-400 mt-1">{errors[k]}</p>
-    : null
 
   const updateField = <K extends keyof MissionForm>(key: K, value: MissionForm[K]) => {
     setForm(f => ({ ...f, [key]: value }))
@@ -127,6 +123,7 @@ export function MissionWizard({ onClose, onCreated, defaultTable = '' }: Mission
   }
 
   const handleSubmit = async () => {
+    // Stryker disable next-line ConditionalExpression,EqualityOperator: defensive guard; the submit button and step buttons are disabled while a step is invalid, so the UI cannot reach it
     if (invalidStep >= 0) return
     setSubmitting(true)
     setError(null)
@@ -291,12 +288,12 @@ export function MissionWizard({ onClose, onCreated, defaultTable = '' }: Mission
           {step === 1 && (
             <fieldset className="space-y-2">
               <legend className="text-sm text-gray-400 mb-2">
-                {/* Stryker disable next-line all: the table is always set on this step */}
+                {/* Stryker disable next-line StringLiteral: the 'the table' fallback is unreachable, the table is always set on this step */}
                 Optional: pick knights of {table || 'the table'} for the planner to use. It still builds the steps.
               </legend>
               {knightOptions.length === 0 && (
                 <p className="text-sm text-gray-400">
-                  {/* Stryker disable next-line all: step 1 cannot be reached without a table (Basics blocks it), so the no-table text never shows */}
+                  {/* Stryker disable next-line StringLiteral: step 1 cannot be reached without a table (Basics blocks it), so the 'Choose a table first.' text never shows */}
                   {table ? `No knights to pick in ${table}.` : 'Choose a table first.'}</p>
               )}
               {knightOptions.map(k => {

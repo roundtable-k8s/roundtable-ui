@@ -458,7 +458,7 @@ describe('MissionWizard submitted body', () => {
     expect(screen.getByText('galahad, percival')).toBeInTheDocument()
   })
 
-  it('keeps the existing-knights flag when only it is unchecked and nothing is picked', async () => {
+  it('sends recruitExisting false when the flag ends unchecked and nothing is picked', async () => {
     const user = userEvent.setup()
     await render(<Wizard />)
     await fillBasics(user)
@@ -640,7 +640,7 @@ describe('MissionWizard navigation and field errors', () => {
     }
   })
 
-  it('shows the table error as soon as the table is changed to none, and on blur of the text input', async () => {
+  it('shows the table error as soon as the table is changed to none', async () => {
     const user = userEvent.setup()
     await render(<Wizard />)
     await user.selectOptions(screen.getByLabelText('Table'), 'fleet-a')
@@ -667,12 +667,12 @@ describe('MissionWizard navigation and field errors', () => {
     }
   })
 
-  it('shows a planner field error on blur of an untouched invalid field', async () => {
+  it('shows a planner field error as soon as an invalid value is typed', async () => {
     const user = userEvent.setup()
     await render(<Wizard />)
     await fillBasics(user)
     await next(user); await next(user)
-    // clear without typing through the change handler: set an invalid value, then blur others
+    // typing marks the field touched, so the error shows without a blur
     const mk = screen.getByLabelText('Max Knights')
     await user.type(mk, '0')
     expect(screen.getByText(/Max knights must be/)).toBeInTheDocument()
