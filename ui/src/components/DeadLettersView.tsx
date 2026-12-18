@@ -304,8 +304,8 @@ export function DeadLettersView({ entries, loading, error, onRetry, onLoadDetail
                   </td>
                   <td className="px-3 py-2 whitespace-nowrap text-gray-300">
                     {/* The row opens on click for the mouse; this button is its keyboard and screen-reader entry (a row that is itself a button cannot hold the checkbox and Retry). */}
-                    {/* eslint-disable-next-line no-restricted-syntax -- a text-sized row entry, not a styled Button */}
                     {/* Stryker disable next-line StringLiteral: class names only */}
+                    {/* eslint-disable-next-line no-restricted-syntax -- a text-sized row entry, not a styled Button */}
                     <button type="button" aria-label={`Open dead letter ${e.taskId}`} className={`${FOCUS_RING} rounded text-left`}>
                       {formatTimestampOrDate(deadLetterTime(e))}
                     </button>
