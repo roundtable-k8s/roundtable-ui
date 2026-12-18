@@ -46,12 +46,12 @@ export function useCards(): CardsState {
         setUnavailable(false)
       })
       .catch((e) => {
+        if (controller.signal.aborted) return
         // Stryker disable next-line ConditionalExpression,StringLiteral: an error named AbortError is never an ApiError, so only the 404 branch below changes state and this guard has no observable effect
-        if (controller.signal.aborted || (e as Error)?.name === 'AbortError') return
+        if ((e as Error)?.name === 'AbortError') return
         if (e instanceof ApiError && e.status === 404) setUnavailable(true)
       })
       .finally(() => {
-        // Stryker disable next-line ConditionalExpression: pending is only read by the fetch that owns it, and every fetch replaces it, so keeping a stale array is never read
         if (pending.current === replay) pending.current = null
         if (!controller.signal.aborted) setLoading(false)
       })
