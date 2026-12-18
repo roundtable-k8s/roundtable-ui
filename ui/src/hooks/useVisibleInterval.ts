@@ -38,6 +38,7 @@ export function useVisibleInterval(
     let fresh = true // no wait scheduled yet since start: the first one is jittered
 
     const schedule = (delay: number) => {
+      // Stryker disable next-line ConditionalExpression,CallExpression: timer is never pending when schedule runs (it runs at mount or after a call settles, and stop() clears a pending timer first), so the clear is a no-op
       if (timer) clearTimeout(timer)
       fresh = false
       timer = setTimeout(tick, delay)
@@ -45,6 +46,7 @@ export function useVisibleInterval(
     const settle = (c: AbortController, outcome: unknown, threw: boolean) => {
       if (ctrl !== c) return // stopped or restarted meanwhile
       running = false
+      // Stryker disable next-line ConditionalExpression: threw only changes the result for a null or undefined outcome, and then both branches set failures to 0
       if (threw || outcome != null) {
         if (shouldBackOff(outcome)) failures++
         else failures = 0
@@ -55,23 +57,29 @@ export function useVisibleInterval(
 
     function tick() {
       timer = null
+      // Stryker disable next-line ConditionalExpression: running is never true on entry, because tick only runs from a timer set after the previous call settled or from a restart that cleared running
       if (running) return
       const c = ctrl ?? (ctrl = new AbortController())
       let r: void | Promise<unknown>
       try {
         r = fnRef.current(c.signal)
       } catch (e) {
+        // Stryker disable next-line BooleanLiteral: threw only matters for a null or undefined outcome, and then both branches set failures to 0
         settle(c, e, true)
         return
       }
       if (r && typeof (r as Promise<unknown>).then === 'function') {
+        // Stryker disable next-line BooleanLiteral: running is only read by the guard in tick, which never sees it true (see the guard above)
         running = true
+        // Stryker disable next-line BooleanLiteral: threw only matters for a null or undefined outcome, and then both branches set failures to 0
         ;(r as Promise<unknown>).then((v) => settle(c, v, false), (e) => settle(c, e, true))
       } else {
+        // Stryker disable next-line BooleanLiteral: threw only matters for a null or undefined outcome, and then both branches set failures to 0
         settle(c, undefined, false)
       }
     }
     const stop = () => {
+      // Stryker disable next-line ConditionalExpression: clearTimeout(null) is a no-op, so the guard changes nothing
       if (timer) { clearTimeout(timer); timer = null }
       ctrl?.abort()
       ctrl = null
