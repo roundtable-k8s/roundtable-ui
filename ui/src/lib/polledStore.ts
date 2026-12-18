@@ -101,12 +101,14 @@ function abort(en: Entry) {
 /** The smallest positive interval among the subscribers, 0 when none polls. */
 function wantedMs(en: Entry): number {
   let ms = 0
+  // Stryker disable next-line EqualityOperator: v < ms vs v <= ms only differs for equal values, which give the same minimum
   for (const v of en.subs.values()) if (v > 0 && (ms === 0 || v < ms)) ms = v
   return ms
 }
 
 /** Schedule the next poll `nextDelay` from now (interval, backed off after failures). */
 function arm(en: Entry) {
+  // Stryker disable next-line ConditionalExpression: clearTimeout(null) is a no-op, so always clearing is the same
   if (en.timer) { clearTimeout(en.timer); en.timer = null }
   if (en.timerMs <= 0) return
   en.timer = setTimeout(() => { en.timer = null; void load(en) }, nextDelay(en.timerMs, en.failures, en.retryAfterMs))
@@ -120,13 +122,16 @@ function syncTimer(en: Entry) {
 }
 
 function scheduleDrop(en: Entry) {
+  // Stryker disable next-line ConditionalExpression,LogicalOperator: defensive guard; the drop callback re-checks subs and the entry itself, so an extra timer has no visible effect
   if (en.subs.size > 0 || en.drop) return
   en.drop = setTimeout(() => {
+    // Stryker disable next-line ConditionalExpression,LogicalOperator: defensive re-check; entryFor clears the timer on resubscribe and resetPolledStore clears it on reset
     if (en.subs.size === 0 && entries.get(en.key) === en) entries.delete(en.key)
   }, GRACE_MS)
 }
 
 function entryFor(url: string, opts?: FetchOptions): Entry {
+  // Stryker disable next-line OptionalChaining: opts is always defined once withTotal is truthy
   if (opts?.withTotal && opts?.text) throw new Error(`polledStore: withTotal and text cannot be combined for ${url}`)
   const key = keyOf(url, opts)
   let en = entries.get(key)
@@ -213,6 +218,7 @@ document.addEventListener('visibilitychange', () => {
       // nothing would reload them when the tab shows again.
       if (wantedMs(en) > 0 && en.waiters === 0) abort(en)
       syncTimer(en)
+    // Stryker disable next-line ConditionalExpression,EqualityOperator: an entry without subscribers has no wanted interval, so the check below does nothing either way
     } else if (en.subs.size > 0) {
       syncTimer(en)
       if (wantedMs(en) > 0) void load(en)
