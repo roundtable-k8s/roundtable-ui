@@ -35,6 +35,7 @@ export const MAX_RETRY_AFTER_MS = 120_000
 /** A `Retry-After` header (delta-seconds or HTTP date) in ms, capped; undefined when absent or invalid. */
 export function parseRetryAfter(value: string | null | undefined, now = Date.now()): number | undefined {
   const v = value?.trim()
+  // Stryker disable next-line ConditionalExpression: an empty v fails the digits test and Date.parse('') is NaN, so it returns undefined either way
   if (!v) return undefined
   let ms: number
   if (/^\d+$/.test(v)) ms = Number(v) * 1000
@@ -62,10 +63,13 @@ async function toApiError(res: Response): Promise<ApiError> {
   let field: string | undefined
   try {
     const body = (await res.text()).trim()
+    // Stryker disable next-line ConditionalExpression: an empty body reaches JSON.parse, which throws into the catch below that sets the same empty message
     if (body) {
       try {
         const parsed = JSON.parse(body)
+        // Stryker disable next-line OptionalChaining: a JSON null body makes parsed.error throw into the catch, which sets the same message (the body text)
         message = typeof parsed?.error === 'string' ? parsed.error : body.slice(0, 300)
+        // Stryker disable next-line OptionalChaining: with a JSON null body parsed.field throws into the catch, which sets the same message and leaves field unset; any other parsed value is non-null here
         if (typeof parsed?.field === 'string' && parsed.field) field = parsed.field
       } catch {
         message = body.slice(0, 300)
@@ -99,6 +103,7 @@ export async function apiFetch(url: string, options?: ApiRequestInit): Promise<R
   }
 
   const controller = new AbortController()
+  // Stryker disable next-line OptionalChaining: the listener is only registered when callerSignal exists
   const onCallerAbort = () => controller.abort(callerSignal?.reason)
   if (callerSignal?.aborted) controller.abort(callerSignal.reason)
   else callerSignal?.addEventListener('abort', onCallerAbort, { once: true })
