@@ -136,7 +136,7 @@ export function HistoryEvents() {
   useEffect(() => {
     acRef.current?.abort()
     setEvents([]); setMeta(null); setCursor(''); setError(null); setMoreError(null)
-    // Stryker disable next-line BooleanLiteral: with no query the list is hidden (incomplete custom range), so a stuck flag shows nothing
+    // Stryker disable next-line BooleanLiteral: with no query the list is hidden (incomplete custom range), so a stuck flag only keeps the Refresh icon spinning (a style class), which is acceptable
     if (!query) { setLoading(false); return }
     const ac = new AbortController()
     acRef.current = ac
@@ -159,7 +159,7 @@ export function HistoryEvents() {
         // Stryker disable next-line OptionalChaining: acRef is always set once a cursor exists
         if (ac?.signal.aborted) return
         setEvents((prev) => mergePages(prev, r.events ?? []))
-        // Stryker disable next-line OptionalChaining,ArrayDeclaration: meta is always set once a cursor exists; an empty list is spread away
+        // Stryker disable next-line OptionalChaining: meta is always set once a cursor exists, so m?.errors cannot be null; this covers the whole line, including r.errors?.
         setMeta((m) => ({ ...r, errors: [...(m?.errors ?? []), ...(r.errors ?? [])].filter((e, i, a) => a.findIndex((x) => x.kind === e.kind) === i) }))
         setCursor(r.nextCursor ?? '')
       })
@@ -189,7 +189,7 @@ export function HistoryEvents() {
   // Stryker disable next-line ArithmeticOperator: the counter only has to change to run the effect again
   const refresh = () => { setAnchor(Date.now()); setReload((n) => n + 1) }
 
-  // Stryker disable next-line ConditionalExpression: a preset range always resolves, so the second operand already makes this false
+  // Stryker disable next-line ConditionalExpression: covers the whole line; only the `true && !range` mutant is unreachable, because a preset range always resolves so the second operand already makes this false
   const customInvalid = p.range === CUSTOM_RANGE && !range
   const hasMore = !!cursor
   const note = meta && since ? <RetentionNotice since={since} oldest={meta.oldest} kinds={kinds} skipped={meta.skipped} errors={meta.errors} /> : null

@@ -512,6 +512,18 @@ describe('HistoryEvents paging', () => {
     ])
   })
 
+  it('shows the notes of the next page when the first page had none', async () => {
+    stubFetch((u) => json(u.includes('cursor=c2') ? { ...page2, errors: [{ kind: 'task', error: 'task down' }] } : page1))
+    renderEvents()
+    await screen.findByRole('button', { name: 'Load more' })
+    expect(screen.queryAllByRole('alert')).toHaveLength(0)
+    fireEvent.click(screen.getByRole('button', { name: 'Load more' }))
+    await screen.findByText('d1')
+    expect(screen.getAllByRole('alert').map((a) => a.textContent)).toEqual([
+      'Tasks could not be read (task down); the rows below are missing them.',
+    ])
+  })
+
   it('ignores a next page that arrives after the filters changed', async () => {
     const pending: Array<(r: Response) => void> = []
     stubFetch((u) => (u.includes('cursor=c2') ? new Promise<Response>((res) => { pending.push(res) }) : json({ ...page1, nextCursor: u.includes('outcome') ? undefined : 'c2' })))
