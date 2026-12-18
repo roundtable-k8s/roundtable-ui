@@ -71,6 +71,21 @@ describe('GlanceStrip', () => {
     expect(await screen.findByText('Knights unknown')).toBeInTheDocument()
   })
 
+  it('polls the queues endpoint', async () => {
+    mockApi(healthy)
+    renderStrip()
+    expect(await screen.findByText('All clear')).toBeInTheDocument()
+    expect(vi.mocked(apiGet).mock.calls.map((c) => String(c[0]))).toContain('/api/queues')
+  })
+  it('colours each tone with its own text, border and background', () => {
+    const tones = ['ok', 'warn', 'bad', 'unknown'] as const
+    render(<MemoryRouter><GlanceChips items={tones.map((tone) => ({ id: tone, label: tone, tone, to: '/' }))} /></MemoryRouter>)
+    expect(screen.getByRole('link', { name: 'ok' })).toHaveClass('border-green-500/30', 'bg-green-500/10', 'text-green-300')
+    expect(screen.getByRole('link', { name: 'warn' })).toHaveClass('border-yellow-500/30', 'bg-yellow-500/10', 'text-yellow-300')
+    expect(screen.getByRole('link', { name: 'bad' })).toHaveClass('border-red-500/30', 'bg-red-500/10', 'text-red-300')
+    expect(screen.getByRole('link', { name: 'unknown' })).toHaveClass('border-gray-500/30', 'bg-gray-500/10', 'text-gray-300')
+  })
+
   it('GlanceChips renders given items as tone-marked links without fetching', () => {
     render(<MemoryRouter><GlanceChips items={[{ id: 'queues', label: '2 queues backed up', tone: 'warn', to: '/fleet?tab=queues' }]} /></MemoryRouter>)
     const link = screen.getByRole('link', { name: '2 queues backed up' })

@@ -46,6 +46,7 @@ export function GlanceChips({ items }: { items: GlanceItem[] }) {
     <ul aria-label="Fleet health at a glance" className="mb-6 flex flex-wrap gap-2">
       {items.map((i) => (
         <li key={i.id}>
+          {/* Stryker disable next-line StringLiteral: the classes only style the chip (colour is asserted by tone in the tests); no text, key or URL depends on them */}
           <Link to={i.to} data-tone={i.tone} className={`inline-block rounded-full border px-3 py-1 text-xs font-medium hover:brightness-125 ${TONE[i.tone]}`}>
             {i.label}
           </Link>
