@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
-import { render, screen, fireEvent } from '@testing-library/react'
+import { render, screen, fireEvent, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { RoundTablesPage } from './RoundTables'
 import type { RoundTable } from '../lib/types'
@@ -10,10 +10,13 @@ const tables: RoundTable[] = [
   { ...base, name: 'personal', plannerEnabled: false, knightsSuspended: 1, policies: { costBudgetUSD: '', maxConcurrentPlanTasks: 0, maxMissions: 0 } },
 ]
 
-let fetchState: { data: RoundTable[]; error: string | null; updatedAt?: number | null } = { data: tables, error: null }
+let fetchState: { data?: RoundTable[]; error: string | null; updatedAt?: number | null; loading?: boolean } = { data: tables, error: null }
 const polled: string[] = []
 vi.mock('../hooks/usePolledFetch', () => ({
-  usePolledFetch: (url: string) => (polled.push(url), { ...fetchState, loading: false, refresh: vi.fn() }),
+  // data omitted in a test means "the page's own default", so the [] passed by the page is used
+  usePolledFetch: (url: string, _ms: number, initial: RoundTable[]) => (
+    polled.push(url), { ...fetchState, data: fetchState.data ?? initial, loading: fetchState.loading ?? false, refresh: vi.fn() }
+  ),
 }))
 
 afterEach(() => { fetchState = { data: tables, error: null }; polled.length = 0 })
@@ -138,6 +141,213 @@ describe('RoundTablesPage budgets and toggle', () => {
     renderPage()
     expect(screen.getByText('$0.00')).toBeInTheDocument()
     expect(screen.queryByText('$0.0000')).toBeNull()
+    fetchState = { data: tables, error: null }
+  })
+})
+
+describe('RoundTablesPage subtitle and default data', () => {
+  const count = (n: number) => `${n} round tables`
+  it('uses an empty list when the fetch has no data yet', () => {
+    fetchState = { data: undefined, error: null }
+    renderPage()
+    expect(screen.getByText('No round tables found.')).toBeTruthy()
+    expect(screen.getByText('0 round tables')).toBeTruthy()
+    fetchState = { data: tables, error: null }
+  })
+  it('shows the count while loads succeed with no tables', () => {
+    fetchState = { data: [], error: null }
+    renderPage()
+    expect(screen.getByText('0 round tables')).toBeTruthy()
+    fetchState = { data: tables, error: null }
+  })
+  it('hides the count while loading, even with tables', () => {
+    fetchState = { data: tables, error: null, loading: true }
+    renderPage()
+    expect(screen.queryByText(count(2))).toBeNull()
+    fetchState = { data: tables, error: null }
+  })
+  it('hides the count when the load failed with nothing to show', () => {
+    fetchState = { data: [], error: 'boom' }
+    renderPage()
+    expect(screen.queryByText(/^\d+ round tables?$/)).toBeNull()
+    fetchState = { data: tables, error: null }
+  })
+  it('keeps the count when the load failed but tables are still shown', () => {
+    fetchState = { data: tables, error: 'boom' }
+    renderPage()
+    expect(screen.getByText(count(2))).toBeTruthy()
+    fetchState = { data: tables, error: null }
+  })
+})
+
+describe('RoundTablesPage expand toggle', () => {
+  it('collapses again on a second click', () => {
+    fetchState = { data: [tables[0]], error: null }
+    renderPage()
+    const btn = screen.getByRole('button', { name: /more details/i })
+    fireEvent.click(btn)
+    expect(screen.getByRole('button', { name: /less/i })).toHaveAttribute('aria-expanded', 'true')
+    fireEvent.click(screen.getByRole('button', { name: /less/i }))
+    expect(screen.getByRole('button', { name: /more details/i })).toHaveAttribute('aria-expanded', 'false')
+    fetchState = { data: tables, error: null }
+  })
+})
+
+describe('RoundTablesPage details visibility', () => {
+  const bare: RoundTable = { ...base, name: 'bare' }
+  it('offers no details toggle when there is nothing to show', () => {
+    fetchState = { data: [bare], error: null }
+    renderPage()
+    expect(screen.queryByRole('button', { name: /more details/i })).toBeNull()
+    expect(screen.queryByText('Active Missions')).toBeNull()
+    fetchState = { data: tables, error: null }
+  })
+  it('offers the toggle for a table with only active missions set to zero', () => {
+    fetchState = { data: [{ ...bare, activeMissions: 0 }], error: null }
+    renderPage()
+    expect(screen.getByRole('button', { name: /more details/i })).toBeTruthy()
+    fetchState = { data: tables, error: null }
+  })
+  it('offers the toggle for a table with only total tasks set to zero', () => {
+    fetchState = { data: [{ ...bare, totalTasksCompleted: 0 }], error: null }
+    renderPage()
+    expect(screen.getByRole('button', { name: /more details/i })).toBeTruthy()
+    fetchState = { data: tables, error: null }
+  })
+  it('offers the toggle for a suspended table', () => {
+    fetchState = { data: [{ ...bare, suspend: true }], error: null }
+    renderPage()
+    expect(screen.getByRole('button', { name: /more details/i })).toBeTruthy()
+    fetchState = { data: tables, error: null }
+  })
+  it('shows no Suspended badge for a table that is not suspended', () => {
+    fetchState = { data: [bare], error: null }
+    renderPage()
+    expect(screen.queryByText('Suspended')).toBeNull()
+    fetchState = { data: tables, error: null }
+  })
+  it('shows the Suspended badge on a suspended table', () => {
+    fetchState = { data: [{ ...bare, name: 'paused', suspend: true }], error: null }
+    renderPage()
+    expect(screen.getByText('Suspended')).toBeTruthy()
+    fetchState = { data: tables, error: null }
+  })
+  it('shows the phase, or Unknown when the phase is empty', () => {
+    fetchState = { data: [{ ...bare, phase: '' }], error: null }
+    renderPage()
+    expect(screen.getByText('Unknown')).toBeTruthy()
+    fetchState = { data: tables, error: null }
+  })
+  it('shows the phase text rather than Unknown when set', () => {
+    fetchState = { data: [{ ...bare, phase: 'Ready' }], error: null }
+    renderPage()
+    expect(screen.queryByText('Unknown')).toBeNull()
+    fetchState = { data: tables, error: null }
+  })
+  it('shows the planner link only when the planner is enabled and named', () => {
+    fetchState = { data: [{ ...bare, plannerEnabled: false, plannerKnight: 'hidden-planner' }], error: null }
+    renderPage()
+    expect(screen.queryByRole('link', { name: 'hidden-planner' })).toBeNull()
+    expect(screen.getByText('Planner: none')).toBeTruthy()
+    fetchState = { data: [{ ...bare, plannerKnight: '' }], error: null }
+    renderPage()
+    expect(screen.getAllByText('Planner: none').length).toBeGreaterThan(0)
+    fetchState = { data: tables, error: null }
+  })
+  it('fills the readiness bar by ready over total', () => {
+    fetchState = { data: [{ ...bare, knightsReady: 3, knightsTotal: 5 }], error: null }
+    const { container } = render(<MemoryRouter><RoundTablesPage /></MemoryRouter>)
+    const fill = container.querySelector('div[style*="width"]') as HTMLElement
+    expect(fill.style.width).toBe('60%')
+    fetchState = { data: tables, error: null }
+  })
+  it('shows an empty readiness bar when there are no knights', () => {
+    fetchState = { data: [{ ...bare, knightsReady: 0, knightsTotal: 0 }], error: null }
+    const { container } = render(<MemoryRouter><RoundTablesPage /></MemoryRouter>)
+    const fill = container.querySelector('div[style*="width"]') as HTMLElement
+    expect(fill.style.width).toBe('0%')
+    fetchState = { data: tables, error: null }
+  })
+  it('shows the NATS prefix only when one is set', () => {
+    fetchState = { data: [{ ...bare, natsPrefix: '' }], error: null }
+    renderPage()
+    expect(screen.queryByText('NATS Prefix')).toBeNull()
+    fetchState = { data: tables, error: null }
+  })
+  it('shows the NATS prefix when set', () => {
+    fetchState = { data: [{ ...bare, natsPrefix: 'rt-x' }], error: null }
+    renderPage()
+    expect(screen.getByText('NATS Prefix')).toBeTruthy()
+    expect(screen.getByText('rt-x')).toBeTruthy()
+    fetchState = { data: tables, error: null }
+  })
+  it('does not show an unlimited budget as a cap', () => {
+    fetchState = { data: [{ ...bare, costBudgetUSD: '', totalCost: '1' }], error: null }
+    renderPage()
+    expect(screen.queryByText(/\/ unlimited/)).toBeNull()
+    fetchState = { data: tables, error: null }
+  })
+  it('shows the description only when set', () => {
+    fetchState = { data: [{ ...bare, policies: { costBudgetUSD: '', maxConcurrentPlanTasks: 0, maxMissions: 0 } }], error: null }
+    const { container } = render(<MemoryRouter><RoundTablesPage /></MemoryRouter>)
+    fireEvent.click(screen.getByRole('button', { name: /more details/i }))
+    const details = container.querySelector('[id^="rt-bare-details"]') as HTMLElement
+    expect(details.querySelector('p')).toBeNull()
+    fetchState = { data: tables, error: null }
+  })
+  it('shows the description text when set', () => {
+    fetchState = { data: [{ ...bare, description: 'Runs the dev team' }], error: null }
+    renderPage()
+    fireEvent.click(screen.getByRole('button', { name: /more details/i }))
+    expect(screen.getByText('Runs the dev team')).toBeTruthy()
+    fetchState = { data: tables, error: null }
+  })
+  it('shows only the policies block when there are no missions figures', () => {
+    fetchState = { data: [{ ...bare, policies: { costBudgetUSD: '', maxConcurrentPlanTasks: 0, maxMissions: 0 } }], error: null }
+    const { container } = render(<MemoryRouter><RoundTablesPage /></MemoryRouter>)
+    fireEvent.click(screen.getByRole('button', { name: /more details/i }))
+    const details = container.querySelector('[id^="rt-bare-details"]') as HTMLElement
+    expect(within(details).getByText('Cost Budget')).toBeTruthy()
+    expect(details.children).toHaveLength(1)
+    fetchState = { data: tables, error: null }
+  })
+  it('shows the missions block with active missions only', () => {
+    fetchState = { data: [{ ...bare, activeMissions: 2 }], error: null }
+    const { container } = render(<MemoryRouter><RoundTablesPage /></MemoryRouter>)
+    fireEvent.click(screen.getByRole('button', { name: /more details/i }))
+    const details = container.querySelector('[id^="rt-bare-details"]') as HTMLElement
+    expect(within(details).getByText('Active Missions')).toBeTruthy()
+    expect(within(details).queryByText('Total Tasks Completed')).toBeNull()
+    fetchState = { data: tables, error: null }
+  })
+  it('shows only total tasks in the missions block when that is the only figure', () => {
+    fetchState = { data: [{ ...bare, totalTasksCompleted: 7 }], error: null }
+    const { container } = render(<MemoryRouter><RoundTablesPage /></MemoryRouter>)
+    fireEvent.click(screen.getByRole('button', { name: /more details/i }))
+    const details = container.querySelector('[id^="rt-bare-details"]') as HTMLElement
+    expect(within(details).queryByText('Active Missions')).toBeNull()
+    expect(within(details).getByText('Total Tasks Completed')).toBeTruthy()
+    expect(within(details).getByText('7')).toBeTruthy()
+    fetchState = { data: tables, error: null }
+  })
+  it('hides the active missions row on the card when the count is unknown', () => {
+    fetchState = { data: [{ ...bare, totalTasksCompleted: 3 }], error: null }
+    renderPage()
+    expect(screen.queryByText('Active Missions')).toBeNull()
+    fetchState = { data: tables, error: null }
+  })
+})
+
+describe('RoundTablesPage active missions values', () => {
+  const bare: RoundTable = { ...base, name: 'bare' }
+  it('shows the active missions count on the card and in the details', () => {
+    fetchState = { data: [{ ...bare, activeMissions: 2 }], error: null }
+    const { container } = render(<MemoryRouter><RoundTablesPage /></MemoryRouter>)
+    expect(screen.getAllByText('Active Missions')).toHaveLength(2)
+    expect(screen.getAllByText('Active Missions')[0].parentElement!.lastElementChild!.textContent).toBe('2')
+    fireEvent.click(screen.getByRole('button', { name: /more details/i }))
+    const details = container.querySelector('[id^="rt-bare-details"]') as HTMLElement
+    expect(within(details).getByText('Active Missions').parentElement!.lastElementChild!.textContent).toBe('2')
     fetchState = { data: tables, error: null }
   })
 })
