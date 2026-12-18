@@ -29,11 +29,17 @@ export function ChainTimeline({ chain, now: nowProp, selected, onSelect }: {
   return (
     <div className="space-y-1" role="list" aria-label="Chain run timeline">
       {rows.map(row => {
+        // Stryker disable next-line ConditionalExpression: a row without a bar has no duration and renders '—' either way (formatSecondsLadder(NaN) is '—'), and a barred row always has one
         const dur = row.durationMs === undefined ? null : formatSecondsLadder(row.durationMs / 1000)
+        // Stryker disable next-line StringLiteral: ', no bar' is only reached by rows without a bar, and those render no label
         const label = `${row.name}: ${row.phase}${dur ? `, ${dur}` : ', no bar'}`
+        // Stryker disable next-line StringLiteral: bar class names are styling only; the bar's position, width and label are asserted
+        const barClass = `absolute top-0 h-5 rounded border overflow-hidden whitespace-nowrap px-1 leading-5 ${phaseColor(row.phase)}`
+        // Stryker disable next-line StringLiteral: class names only; the selected highlight is asserted by the selection tests
+        const rowClass = `flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs rounded px-1 ${selected === row.name ? 'bg-roundtable-gold/10' : ''}`
         return (
           <div key={row.name} role="listitem"
-            className={`flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs rounded px-1 ${selected === row.name ? 'bg-roundtable-gold/10' : ''}`}>
+            className={rowClass}>
             {/* eslint-disable-next-line no-restricted-syntax -- clickable timeline row, not a design-system button */}
             <button type="button" onClick={() => onSelect?.(row.name)}
               className="w-32 shrink-0 truncate text-left text-gray-300 hover:text-white" title={row.name}>
@@ -42,7 +48,7 @@ export function ChainTimeline({ chain, now: nowProp, selected, onSelect }: {
             <div className="relative h-5 min-w-[7rem] flex-1 bg-roundtable-navy rounded">
               {row.startPct !== undefined && (
                 <div data-testid={`bar-${row.name}`} role="img" aria-label={label}
-                  className={`absolute top-0 h-5 rounded border overflow-hidden whitespace-nowrap px-1 leading-5 ${phaseColor(row.phase)}`}
+                  className={barClass}
                   style={{ left: `${row.startPct}%`, width: `${row.widthPct}%`, minWidth: '2px' }}>
                   {row.rounds?.map(r => {
                     const left = clampPct(row.widthPct ? ((r.startPct - (row.startPct ?? 0)) / row.widthPct) * 100 : 0)
@@ -63,6 +69,7 @@ export function ChainTimeline({ chain, now: nowProp, selected, onSelect }: {
             </div>
             <span className="min-w-24 shrink-0 whitespace-nowrap text-gray-400">{row.phase}{row.rounds ? ` · ${row.rounds.length}r` : ''}</span>
             <span className="min-w-14 shrink-0 whitespace-nowrap text-right text-gray-400">{dur ?? '—'}</span>
+            {/* Stryker disable next-line OptionalChaining: every row name comes from chain.steps, so the lookup always finds its step */}
             <CostTag costUSD={row.costUSD} notional={byName.get(row.name)?.costNotional} className="min-w-24 shrink-0 justify-end whitespace-nowrap text-gray-300" />
           </div>
         )
