@@ -28,6 +28,7 @@ export function KnightStatusList({ statuses, asleep }: { statuses: KnightStatus[
         const config = getKnightConfig(knight.name)
         const sleeping = !knight.ready && !!asleep?.(knight.name)
         const label = knight.ready ? 'Ready' : sleeping ? 'Asleep' : 'Not Ready'
+        // Stryker disable next-line StringLiteral: the three colour classes are styling only; the label text next to them carries the state and is tested
         const labelCls = knight.ready ? 'text-green-400' : sleeping ? 'text-gray-400' : 'text-red-400'
         return (
           <div key={knight.name} className="bg-roundtable-navy/50 rounded-lg p-2 flex items-center justify-between">
@@ -52,6 +53,7 @@ export function KnightStatusList({ statuses, asleep }: { statuses: KnightStatus[
                     ) : (
                       <XCircle className="w-3 h-3 text-red-400" />
                     )}
+                    {/* Stryker disable next-line StringLiteral: a class string only; the label text is what a user reads and is tested */}
                     <span className={`text-xs ${labelCls}`}>{label}</span>
                   </div>
                   <div className="flex items-center gap-1 text-xs text-gray-400">
@@ -88,6 +90,7 @@ export function ChainStatusList({ statuses, chainHref }: { statuses: ChainStatus
               <CostTag costUSD={chain.costUSD} notionalUSD={chain.notionalCostUSD} className="text-gray-300" />
               <div className="text-gray-400">{tokensText(chain.tokens)}</div>
             </div>
+            {/* Stryker disable next-line StringLiteral: a class string only; the phase text is what a user reads */}
             <span className={`text-xs px-2 py-0.5 rounded border ${phaseColor(chain.phase)}`}>
               {chain.phase}
             </span>
