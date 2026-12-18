@@ -21,6 +21,7 @@ export function useTaskNotifications(
   useEffect(() => {
     const seen = seenKeys.current
     const fresh = events.filter((e) => !seen.has(eventKey(e)))
+    // Stryker disable next-line ConditionalExpression: with nothing fresh the rest of the effect is a no-op; between runs the seen set never exceeds the cap, so the trim below cannot fire either
     if (fresh.length === 0) return
 
     for (const e of fresh) seen.add(eventKey(e))
@@ -34,6 +35,7 @@ export function useTaskNotifications(
       if (!event.live || event.type !== 'result') continue
 
       const { knight, data } = parseEvent(event)
+      // Stryker disable next-line StringLiteral: the fallback name is only looked up when no knight is named, and getKnightConfig returns the same 🤖 fallback for any name that is not a known knight, so '' reads the same as 'unknown'
       const config = getKnightConfig(knight || 'unknown')
       const displayName = knight
         ? knight.charAt(0).toUpperCase() + knight.slice(1)
