@@ -163,4 +163,17 @@ describe('RangePicker', () => {
     fireEvent.click(screen.getByRole('radio', { name: '90 days' }))
     expect(screen.getByRole('radio', { name: '90 days' })).toHaveAttribute('aria-checked', 'true')
   })
+  it('marks only the option that matches the value as checked', () => {
+    render(<RangePicker options={rangeOptions({ maxRangeSeconds: 90 * 86400 })} value="7d" onChange={() => {}} />)
+    expect(screen.getByRole('radio', { name: '7 days' })).toHaveAttribute('aria-checked', 'true')
+    expect(screen.getByRole('radio', { name: '24 hours' })).toHaveAttribute('aria-checked', 'false')
+    expect(screen.getByRole('radio', { name: '90 days' })).toHaveAttribute('aria-checked', 'false')
+  })
+  it('names the group Time range by default and uses a given label', () => {
+    const { unmount } = render(<RangePicker options={rangeOptions()} value="24h" onChange={() => {}} />)
+    expect(screen.getByRole('radiogroup', { name: 'Time range' })).toBeInTheDocument()
+    unmount()
+    render(<RangePicker options={rangeOptions()} value="24h" onChange={() => {}} label="Queue range" />)
+    expect(screen.getByRole('radiogroup', { name: 'Queue range' })).toBeInTheDocument()
+  })
 })
