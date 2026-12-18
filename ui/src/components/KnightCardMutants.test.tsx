@@ -107,8 +107,8 @@ describe('KnightCard success sparkline geometry', () => {
 
 describe('KnightCard model short name', () => {
   const model = (m: string) => {
-    const { container, unmount } = render(<KnightCard knight={{ ...base, model: m }} />)
-    const text = container.querySelector('span.font-mono')?.textContent
+    const { unmount } = render(<KnightCard knight={{ ...base, model: m }} />)
+    const text = screen.getByTestId('knight-model').textContent
     unmount()
     return text
   }
@@ -133,8 +133,8 @@ describe('KnightCard model short name', () => {
     expect(model('mistral')).toBe('mistral')
   })
   it('shows no model chip without a model', () => {
-    const { container } = render(<KnightCard knight={bare} />)
-    expect(container.querySelector('.lucide-cpu')).toBeNull()
+    render(<KnightCard knight={bare} />)
+    expect(screen.queryByTestId('knight-model')).toBeNull()
   })
   it('shows the model chip in a span', () => {
     render(<KnightCard knight={{ ...base, model: 'claude-sonnet-4-1' }} />)
@@ -155,6 +155,11 @@ describe('KnightCard success tile', () => {
     rerender(<KnightCard knight={{ ...base, tasksCompleted: 0, tasksFailed: 5 }} />)
     expect(screen.getByText('0%')).toBeInTheDocument()
   })
+  it('shows no success tile when nothing has finished', () => {
+    render(<KnightCard knight={{ ...base, tasksCompleted: 0, tasksFailed: 0 }} />)
+    expect(screen.queryByText('success')).toBeNull()
+    expect(screen.queryByText('NaN%')).toBeNull()
+  })
 })
 
 describe('KnightCard runtime badge', () => {
@@ -163,8 +168,8 @@ describe('KnightCard runtime badge', () => {
     expect(screen.getByText('deployment').tagName).toBe('SPAN')
   })
   it('shows no badge without a runtime', () => {
-    const { container } = render(<KnightCard knight={bare} />)
-    expect(container.querySelector('.flex-wrap')?.childElementCount).toBe(0)
+    render(<KnightCard knight={bare} />)
+    expect(screen.getByTestId('knight-badges').childElementCount).toBe(0)
   })
 })
 
@@ -176,8 +181,8 @@ describe('KnightCard description and replicas', () => {
     expect(p).toHaveAttribute('title', 'Security analyst: CVE triage and the daily security brief.')
   })
   it('shows no description paragraph without a card', () => {
-    const { container } = render(<KnightCard knight={bare} />)
-    expect(container.querySelector('p.line-clamp-2')).toBeNull()
+    render(<KnightCard knight={bare} />)
+    expect(screen.queryByTestId('knight-description')).toBeNull()
   })
 
   const pod = { name: 'p1', phase: 'Running', ready: true, restarts: 0, age: '1h', draining: false }
@@ -189,16 +194,16 @@ describe('KnightCard description and replicas', () => {
     expect(screen.getByTestId('replicas')).toBeInTheDocument()
   })
   it('leaves out the replicas block with neither', () => {
-    const { container } = render(<KnightCard knight={bare} />)
+    render(<KnightCard knight={bare} />)
     expect(screen.queryByTestId('replicas')).toBeNull()
-    expect(container.querySelector('div.mb-3')).toBeNull()
+    expect(screen.queryByTestId('knight-replicas')).toBeNull()
   })
 })
 
 describe('KnightCard activity bars', () => {
   it('draws five bars when there is no history', () => {
-    const { container } = render(<KnightCard knight={base} activity={{ recent: 0, lastActive: null, busy: false }} />)
-    expect(container.querySelectorAll('.items-end.h-4 > div')).toHaveLength(5)
+    render(<KnightCard knight={base} activity={{ recent: 0, lastActive: null, busy: false }} />)
+    expect(screen.getByTestId('activity-bars').children).toHaveLength(5)
   })
 })
 

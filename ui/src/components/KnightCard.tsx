@@ -109,7 +109,7 @@ function SuccessSparkline({ rates }: { rates: (number | null)[] }) {
 
 function MiniSparkline({ bars, active }: { bars: number[]; active: boolean }) {
   return (
-    <div className="flex items-end gap-0.5 h-4">
+    <div data-testid="activity-bars" className="flex items-end gap-0.5 h-4">
       {bars.map((v, i) => (
         <div
           key={i}
@@ -135,10 +135,10 @@ function extractModelShortName(model?: string): string | null {
 export function KnightCard({ knight, onClick, activity, card, showTable, queue, successTrend }: KnightCardProps) {
   const config = getKnightConfig(knight.name)
   const modelShortName = extractModelShortName(knight.model)
+  const { tasksCompleted: done, tasksFailed: failed } = knight
   // Stryker disable next-line ConditionalExpression,LogicalOperator: an undefined count makes the sum NaN, and NaN > 0 is false, so these guards are redundant
-  const successRate = knight.tasksCompleted !== undefined && knight.tasksFailed !== undefined && knight.tasksCompleted + knight.tasksFailed > 0
-    ? knight.tasksCompleted / (knight.tasksCompleted + knight.tasksFailed)
-    : null
+  const total = done !== undefined && failed !== undefined ? done + failed : 0
+  const successRate = total > 0 ? (done ?? 0) / total : null
   const suspended = knight.suspend || card?.card.roundtable.suspended === true
   const description = card?.card.description
   const display = knightDisplayStatus({ status: knight.status, phase: knight.phase, suspended })
@@ -162,7 +162,7 @@ export function KnightCard({ knight, onClick, activity, card, showTable, queue, 
             {modelShortName && (
               <div className="mt-1 inline-flex items-center gap-1 bg-roundtable-navy/70 border border-roundtable-steel/50 rounded px-2 py-0.5">
                 <Cpu className="w-3 h-3 text-gray-400" />
-                <span className="text-xs text-gray-300 font-mono">{modelShortName}</span>
+                <span data-testid="knight-model" className="text-xs text-gray-300 font-mono">{modelShortName}</span>
               </div>
             )}
           </div>
@@ -173,7 +173,7 @@ export function KnightCard({ knight, onClick, activity, card, showTable, queue, 
             {/* Stryker disable next-line StringLiteral: class names only, no behaviour to check */}
             <span className={`text-xs ${display.text}`}>{display.label}</span>
           </div>
-          <div className="flex flex-wrap justify-end gap-1">
+          <div data-testid="knight-badges" className="flex flex-wrap justify-end gap-1">
             {knight.runtime && (
               // Stryker disable StringLiteral,ConditionalExpression,EqualityOperator: the badge colour only, no behaviour to check
               <span className={`text-xs font-medium px-2 py-0.5 rounded border ${
@@ -198,13 +198,13 @@ export function KnightCard({ knight, onClick, activity, card, showTable, queue, 
       </div>
 
       {description && (
-        <p className="text-xs text-gray-400 mb-3 line-clamp-2" title={sanitizeText(description)}>
+        <p data-testid="knight-description" className="text-xs text-gray-400 mb-3 line-clamp-2" title={sanitizeText(description)}>
           {sanitizeText(description)}
         </p>
       )}
 
       {(knight.pods || knight.scaling) && (
-        <div className="mb-3"><ReplicaDots knight={knight} /></div>
+        <div data-testid="knight-replicas" className="mb-3"><ReplicaDots knight={knight} /></div>
       )}
 
       <div className="grid grid-cols-3 gap-3 text-center">
