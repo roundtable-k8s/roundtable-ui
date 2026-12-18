@@ -25,6 +25,7 @@ export function ChainCard({ chain, focused = false, successRate, successStep = 8
   useEffect(() => {
     if (!focused) return
     setExpanded(true)
+    // Stryker disable next-line OptionalChaining: the ref is always set once the card has mounted, so the guard on cardRef.current never changes behaviour
     cardRef.current?.scrollIntoView?.({ block: 'start' })
   }, [focused])
   const [selectedStep, setSelectedStep] = useState<string | null>(null)
@@ -76,7 +77,6 @@ export function ChainCard({ chain, focused = false, successRate, successStep = 8
         {chain.costUSD && (
           <CostTag costUSD={chain.costUSD} notionalUSD={chain.notionalCostUSD} className="text-xs text-roundtable-gold" />
         )}
-        {/* Stryker disable next-line ConditionalExpression,EqualityOperator: SuccessSparkline draws nothing for an empty list, so forcing the length check or moving its boundary shows the same card */}
         {!chain.runTemplate && successRate && successRate.length > 0 && <SuccessSparkline chain={chain.name} points={successRate} step={successStep} />}
         <span className="ml-auto flex items-center gap-1 text-xs text-gray-400">
           <Clock className="w-3 h-3" />

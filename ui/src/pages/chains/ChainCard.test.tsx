@@ -177,7 +177,7 @@ describe('ChainCard focus', () => {
     expect(scroll).toHaveBeenCalledTimes(1)
   })
 
-  it('scrolls again when focus moves back and forth, but not on other rerenders', () => {
+  it('does not scroll again on a rerender that leaves focus unchanged', () => {
     const scroll = vi.fn()
     HTMLElement.prototype.scrollIntoView = scroll
     const ui = (c: Chain) => <MemoryRouter><ChainCard chain={c} focused /></MemoryRouter>
