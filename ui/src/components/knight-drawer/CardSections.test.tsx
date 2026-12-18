@@ -38,8 +38,8 @@ describe('KnightCardSection state and load', () => {
     const { unmount } = render(<KnightCardSection entry={galahadCard} />)
     expect(screen.getByText('Security analyst: CVE triage and the daily security brief.').tagName).toBe('P')
     unmount()
-    const { container } = render(<KnightCardSection entry={withRoundtable({}, { description: undefined })} />)
-    expect(container.querySelector('p.text-gray-300')).toBeNull()
+    const { container } = render(<KnightCardSection entry={withRoundtable({}, { description: undefined, skills: [] })} />)
+    expect(container.querySelector('p')).toBeNull()
   })
 
   it('omits the model, task subject and tools rows when they are unset', () => {
@@ -64,6 +64,12 @@ describe('KnightCardSection state and load', () => {
     const row = screen.getByText('bare').parentElement!
     expect(row.childElementCount).toBe(1)
     expect(row.parentElement!.childElementCount).toBe(1)
+  })
+
+  it('renders a skill with an empty tag list as its name only', () => {
+    render(<KnightCardSection entry={withRoundtable({}, { skills: [{ name: 'bare', tags: [] }] })} />)
+    const row = screen.getByText('bare').parentElement!
+    expect(row.childElementCount).toBe(1)
   })
 
   it('does not warn about duplicate keys when skills share a name but have distinct ids', () => {
@@ -92,7 +98,7 @@ describe('KnightIsolationSection warnings and opt-outs', () => {
     expect(screen.getByTestId('hostname-warning')).toHaveTextContent(
       'Hostname rules are not enforced (ServiceNotFound): nats service missing',
     )
-    expect(screen.getByText('nats service missing', { selector: 'p.text-amber-300' })).toBeInTheDocument()
+    expect(screen.getByText('nats service missing')).toBeInTheDocument()
   })
 
   it('names the reason without a colon when there is no message', () => {
@@ -127,6 +133,11 @@ describe('KnightIsolationSection warnings and opt-outs', () => {
     unmount()
     render(<KnightIsolationSection isolation={notEnforced} />)
     expect(screen.getByText('Not enforced (FQDNPolicyUnavailable): cilium.io/v2 CiliumNetworkPolicy is not served')).toBeInTheDocument()
+  })
+
+  it('shows only the reason when the not-enforced state has no message', () => {
+    render(<KnightIsolationSection isolation={{ state: 'not-enforced', hostnameRulesEnforced: false, reason: 'X' }} />)
+    expect(screen.getByText('Not enforced (X)')).toBeInTheDocument()
   })
 
   it('says none given when an opt-out has no reason and no message', () => {
