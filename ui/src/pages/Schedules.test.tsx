@@ -478,6 +478,26 @@ describe('SchedulesPage mutation survivors', () => {
     expect(screen.getByText('What runs on a cadence across the fleet')).toBeInTheDocument()
   })
 
+  it('shows a spinner and no empty state while loading, and neither after a failed first load', async () => {
+    mockApiGet.mockImplementation(() => new Promise(() => {}))
+    const { unmount } = renderPage()
+    expect(screen.getByRole('status', { name: 'Loading' })).toBeInTheDocument()
+    expect(screen.queryByTestId('schedules-empty')).toBeNull()
+    unmount()
+    mockApiGet.mockImplementation((url: string) => (url.startsWith('/api/schedules') ? Promise.reject(new Error('down')) : Promise.resolve([])))
+    renderPage()
+    expect(await screen.findByText(/Failed to load schedules: down/)).toBeInTheDocument()
+    expect(screen.queryByRole('status', { name: 'Loading' })).toBeNull()
+    expect(screen.queryByTestId('schedules-empty')).toBeNull()
+  })
+
+  it('keeps a knight from the URL selectable when it has no schedule, and lists the known knights once', async () => {
+    serve()
+    renderPage('/schedules?knight=ghost')
+    const select = await screen.findByLabelText('Knight')
+    expect(within(select).getAllByRole('option').map((o) => o.textContent)).toEqual(['All knights', 'ghost', 'galahad', 'gawain'])
+  })
+
   it('shows the count next to the subtitle', async () => {
     serve([sched({ name: 'one' })])
     renderPage()
