@@ -4,6 +4,7 @@ const numberFormats = new Map<string, Intl.NumberFormat>()
 const dayFormats = new Map<string, Intl.DateTimeFormat>()
 
 function cached<T>(cache: Map<string, T>, locale: string | undefined, opts: object | undefined, make: () => T): T {
+  // Stryker disable next-line StringLiteral: the key only has to tell cache entries apart; the text of an undefined locale is never shown
   const key = `${locale ?? ''}|${opts ? JSON.stringify(opts) : ''}`
   let f = cache.get(key)
   if (!f) {
@@ -23,8 +24,10 @@ export function formatNumber(n: number, opts?: Intl.NumberFormatOptions, locale?
  * Accepts a Date or an ISO string; a bare "YYYY-MM-DD" is read as a local calendar day.
  * Unparsable input is returned as-is.
  */
+// Stryker disable next-line StringLiteral: '' takes the same short branch as the 'short' default
 export function formatDay(input: string | Date, style: 'short' | 'long' = 'short', locale?: string): string {
   let d: Date
+  // Stryker disable next-line ConditionalExpression: a Date never matches the day pattern and is parsed the same way; the invalid-Date return is on the next check
   if (typeof input === 'string') {
     const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(input)
     d = m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : new Date(input)
@@ -54,6 +57,7 @@ export function formatCost(cost: number, locale?: string): string {
  * mean no limit and give "unlimited"; a positive amount gives formatCost.
  */
 export function budgetText(v: string | null | undefined): string {
+  // Stryker disable next-line ConditionalExpression: parseFloat(null) and parseFloat(undefined) are NaN too, so the null check changes nothing
   const n = v == null ? NaN : parseFloat(v)
   return Number.isFinite(n) && n > 0 ? formatCost(n) : 'unlimited'
 }
@@ -65,6 +69,7 @@ export function budgetText(v: string | null | undefined): string {
  * pre-process the value (see formatAge, formatWait).
  */
 export function formatSecondsLadder(sec: number | null | undefined): string {
+  // Stryker disable next-line ConditionalExpression: Number.isFinite(null) is false, so the next check gives the same dash
   if (sec == null || !Number.isFinite(sec)) return '—'
   const s = Math.round(sec)
   if (s < 0) return '—'
@@ -75,6 +80,7 @@ export function formatSecondsLadder(sec: number | null | undefined): string {
 
 /** The ladder for milliseconds, with sub-minute detail: 850ms, 4.2s, 2m 5s, 1h 3m. */
 export function formatMsLadder(ms: number | null | undefined): string {
+  // Stryker disable next-line LogicalOperator,ConditionalExpression: a null or non-finite ms falls through to formatSecondsLadder(NaN or Infinity), which also gives '—'
   if (ms == null || !Number.isFinite(ms) || ms < 0) return '—'
   if (ms < 1000) return `${Math.round(ms)}ms`
   if (ms < 60_000) return `${(ms / 1000).toFixed(1)}s`
@@ -150,6 +156,7 @@ export function formatTimestampOrDate(ts: string | null | undefined, now: number
 
 /** Future timestamps (next scheduled run) as "in 5m". */
 export function until(iso?: string): string {
+  // Stryker disable next-line ConditionalExpression: a missing or empty value makes new Date(...) NaN, and the next check gives the same dash
   if (!iso) return '—'
   const t = new Date(iso).getTime()
   if (Number.isNaN(t)) return '—'

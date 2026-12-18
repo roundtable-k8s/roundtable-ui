@@ -226,3 +226,63 @@ describe('NaN and negative guards', () => {
     expect(formatTimestampOrDate('')).toBe('—')
   })
 })
+
+describe('boundaries and fallbacks that the mutation run found unchecked', () => {
+  it('reuses one Intl formatter per locale and options', () => {
+    const Real = Intl.NumberFormat
+    const spy = vi.spyOn(Intl, 'NumberFormat').mockImplementation(function (...a: ConstructorParameters<typeof Intl.NumberFormat>) { return new Real(...a) })
+    try {
+      formatNumber(1, undefined, 'fi-FI')
+      formatNumber(2, undefined, 'fi-FI')
+      expect(spy.mock.calls.filter(c => c[0] === 'fi-FI')).toHaveLength(1)
+    } finally {
+      spy.mockRestore()
+    }
+  })
+
+  it('reads a bare day as a local calendar day in any zone', () => {
+    const prev = process.env.TZ
+    process.env.TZ = 'America/Los_Angeles'
+    try {
+      expect(formatDay('2026-06-10', 'short', 'en-CA')).toBe('Jun 10')
+    } finally {
+      if (prev === undefined) delete process.env.TZ
+      else process.env.TZ = prev
+    }
+  })
+
+  it('anchors the day pattern: text around a day is returned as-is', () => {
+    expect(formatDay('x2026-06-10')).toBe('x2026-06-10')
+    expect(formatDay('2026-06-10 extra')).toBe('2026-06-10 extra')
+  })
+
+  it('returns an empty string for an invalid Date', () => {
+    expect(formatDay(new Date('nope'))).toBe('')
+  })
+
+  it('formatMsLadder: 0 and 1000 sit on the unit boundaries', () => {
+    expect(formatMsLadder(0)).toBe('0ms')
+    expect(formatMsLadder(999)).toBe('999ms')
+    expect(formatMsLadder(1000)).toBe('1.0s')
+  })
+
+  it('formatRelativeTime: 24 hours is a day', () => {
+    expect(formatRelativeTime(ago(3600 * 23))).toBe('23h ago')
+    expect(formatRelativeTime(ago(86400))).toBe('1d ago')
+  })
+
+  it('formatAge: the unit boundaries and the default fallback', () => {
+    expect(formatAge(ago(60))).toBe('1m')
+    expect(formatAge(ago(3600))).toBe('1h 0m')
+    expect(formatAge(ago(86400))).toBe('1d 0h')
+    expect(formatAge(undefined)).toBe('—')
+  })
+
+  it('formatUptime: zero seconds is 0m, not a dash', () => {
+    expect(formatUptime(0)).toBe('0m')
+  })
+
+  it('formatTimestamp falls back to the text of a value that cannot be parsed', () => {
+    expect(formatTimestamp(Symbol('x') as unknown as string)).toBe('Symbol(x)')
+  })
+})
