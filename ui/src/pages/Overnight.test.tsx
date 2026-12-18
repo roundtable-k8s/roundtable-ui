@@ -291,6 +291,23 @@ describe('OvernightPage spinner while one list loads', () => {
     expect(screen.queryByRole('status', { name: 'Loading' })).toBeNull()
   })
 
+  it('shows the spinner while a refresh is unanswered after every list has failed', async () => {
+    const user = userEvent.setup({ advanceTimers: (ms) => vi.advanceTimersByTime(ms) })
+    const seen = new Set<string>()
+    vi.stubGlobal('fetch', vi.fn((input: RequestInfo | URL) => {
+      const url = String(input)
+      const key = all.find((u) => url.startsWith(u))!
+      if (seen.has(key)) return new Promise<Response>(() => {})
+      seen.add(key)
+      return Promise.resolve(new Response('boom', { status: 500 }))
+    }))
+    renderPage()
+    await waitFor(() => expect(screen.getAllByRole('alert')).toHaveLength(3))
+    expect(screen.queryByRole('status', { name: 'Loading' })).toBeNull()
+    await user.click(screen.getByRole('button', { name: /Refresh/ }))
+    expect(screen.getByRole('status', { name: 'Loading' })).toBeInTheDocument()
+  })
+
   it('refreshes the lists of the table selected after the page opened', async () => {
     const user = userEvent.setup({ advanceTimers: (ms) => vi.advanceTimersByTime(ms) })
     const m = serve()

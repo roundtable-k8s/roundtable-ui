@@ -49,7 +49,6 @@ export function OvernightPage() {
     // Stryker disable next-line ArrayDeclaration: a stand-in item has no lastRunAt, so summarise never lists it as fired
     data: scheduleList.data ? scheduleList.data.schedules ?? [] : null, error: scheduleList.error,
   }), [scheduleList.data, scheduleList.error])
-  // Stryker disable next-line BooleanLiteral: while a refresh runs the polled store is loading too, so a wrong initial value is overwritten before it shows
   const [refreshing, setRefreshing] = useState(false)
   const loading = refreshing || chainList.loading || deadList.loading || scheduleList.loading
   // "Since" presets count back from when the lists were last loaded.
@@ -59,7 +58,6 @@ export function OvernightPage() {
   const { refresh: refreshDead } = deadList
   const { refresh: refreshSchedules } = scheduleList
   const load = useCallback(async () => {
-    // Stryker disable next-line BooleanLiteral: the polled store reports loading itself while the requests run, so this flag adds nothing visible during a refresh
     setRefreshing(true)
     try { await Promise.all([refreshChains(), refreshDead(), refreshSchedules()]) } finally { setRefreshing(false) }
   }, [refreshChains, refreshDead, refreshSchedules])
@@ -118,8 +116,9 @@ export function OvernightPage() {
         {chains.data && s.failedRuns.length === 0 && <p className="text-sm text-gray-400">No failed runs in this window.</p>}
         <ul className="space-y-1">
           {s.failedRuns.map((c) => {
-            // Stryker disable next-line StringLiteral: failedRuns only holds runs with a completionTime, so the empty branch is unreachable
-            const finished = c.completionTime ? ` · ${formatTimestampOrDate(c.completionTime)}` : ''
+            const finished = c.completionTime ? ` · ${formatTimestampOrDate(c.completionTime)}`
+              // Stryker disable next-line StringLiteral: failedRuns only holds runs with a completionTime, so the empty branch is unreachable
+              : ''
             return (
             <li key={`${c.namespace}/${c.name}`} className="text-sm">
               <Link to={`/chains?chain=${encodeURIComponent(c.name)}`} className="text-roundtable-gold hover:underline">{c.name}</Link>
@@ -155,8 +154,9 @@ export function OvernightPage() {
         <ul className="space-y-1">
           {s.firedSchedules.map((x) => {
             const outcome = x.lastResult?.outcome ?? 'unknown'
-            // Stryker disable next-line StringLiteral: firedSchedules only holds schedules with a lastRunAt, so the empty branch is unreachable
-            const lastRun = x.lastRunAt ? ` · ${formatTimestampOrDate(x.lastRunAt)}` : ''
+            const lastRun = x.lastRunAt ? ` · ${formatTimestampOrDate(x.lastRunAt)}`
+              // Stryker disable next-line StringLiteral: firedSchedules only holds schedules with a lastRunAt, so the empty branch is unreachable
+              : ''
             return (
               <li key={`${x.namespace}/${x.name}`} className="text-sm">
                 <Link to={scheduleLink(x.namespace, x.name)} className="text-roundtable-gold hover:underline">{x.name}</Link>
