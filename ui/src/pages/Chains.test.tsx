@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, within, act, waitFor, fireEvent } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter, useNavigate } from 'react-router-dom'
 import { ChainsPage, CHAINS_LIST_URL, CHAIN_GROUPS_URL, FALLBACK_POLL_MS, GROUP_PAGE_SIZE, GROUP_REFRESH_MS } from './Chains'
 import { apiGet, apiGetWithTotal, apiPost, apiFetch } from '../lib/api'
 import { fanOutChain, prPipelineChain, slimChain } from '../test/fixtures/chains'
@@ -787,5 +787,356 @@ describe('ChainsPage states, links and races (#644)', () => {
     renderPage('/chains?chain=doc-sweep')
     expect(await screen.findByRole('button', { name: / a$/ })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: / b$/ })).toBeInTheDocument()
+  })
+})
+
+// #890: behaviour of the page's fetching, polling, live updates and states that a wrong change must break.
+describe('ChainsPage fetching, polling and live updates (#890)', () => {
+  const lists = () => vi.mocked(apiGetWithTotal).mock.calls.length
+  const groupCalls = () => mockApiGet.mock.calls.filter(c => c[0] === CHAIN_GROUPS_URL).length
+  const historyEntry = (name: string) => ({ name, description: '', unit: '', available: true })
+  const group = { template: 'pr-pipeline', runs: 3, templateExists: true, lastStartTime: null, phases: { Succeeded: 3 } }
+  const setHidden = (hidden: boolean) => {
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden })
+    document.dispatchEvent(new Event('visibilitychange'))
+  }
+  /** Lists, groups and history answer with empty data unless a test overrides them. */
+  const serve = (over: Record<string, unknown> = {}) => {
+    mockApiGet.mockImplementation((url: string) => {
+      if (url in over) return Promise.resolve(over[url])
+      if (url === '/api/history') {
+        return Promise.resolve({ configured: true, queries: [historyEntry('chain-runs')], limits: { maxRangeSeconds: 90 * 86400, minStepSeconds: 15, maxStepSeconds: 7 * 86400, maxPoints: 1000 } })
+      }
+      if (url.startsWith('/api/history/')) return Promise.resolve({ query: 'x', unit: '', start: 0, end: 1, step: 86400, series: [] })
+      if (url.startsWith('/api/chains?') || url === CHAIN_GROUPS_URL) return Promise.resolve([])
+      return Promise.reject(new Error('no KV'))
+    })
+  }
+  const page = () => <MemoryRouter initialEntries={['/chains']}><ChainsPage /></MemoryRouter>
+
+  beforeEach(() => {
+    vi.mocked(apiGetWithTotal).mockReset().mockImplementation((url: string, init?: unknown) =>
+      mockApiGet(url, init as never).then((items: unknown) => ({ items: items as never, total: null })))
+    serve()
+  })
+  afterEach(() => { setHidden(false) })
+
+  it('asks for the success history of its table around now, and of no table when none is chosen', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    vi.setSystemTime(new Date('2026-12-09T12:00:00Z'))
+    const nowSec = Date.parse('2026-12-09T12:00:00Z') / 1000
+    const historyUrls = () => mockApiGet.mock.calls.map(c => c[0] as string).filter(u => u.startsWith('/api/history/chain-runs?'))
+    const { unmount } = renderPage('/chains?table=b')
+    await waitFor(() => expect(historyUrls().length).toBeGreaterThan(0))
+    const p = new URL(historyUrls()[0], 'http://x').searchParams
+    expect(p.get('table')).toBe('b')
+    expect(Math.abs(Number(p.get('end')) - nowSec)).toBeLessThan(2 * 86400)
+    unmount()
+    mockApiGet.mockClear()
+    renderPage('/chains')
+    await waitFor(() => expect(historyUrls().length).toBeGreaterThan(0))
+    expect(new URL(historyUrls()[0], 'http://x').searchParams.has('table')).toBe(false)
+  })
+
+  it('aborts the previous list request on a new one and on unmount, and ignores its late answer', async () => {
+    connected = false
+    const resolvers: ((v: { items: Chain[]; total: null }) => void)[] = []
+    vi.mocked(apiGetWithTotal).mockImplementation(() => new Promise(r => { resolvers.push(r as never) }))
+    const { rerender, unmount } = render(page())
+    await waitFor(() => expect(resolvers).toHaveLength(1))
+    const first = (vi.mocked(apiGetWithTotal).mock.calls[0][1] as { signal: AbortSignal }).signal
+    expect(first.aborted).toBe(false)
+    connected = true
+    rerender(page())
+    await waitFor(() => expect(resolvers).toHaveLength(2))
+    const second = (vi.mocked(apiGetWithTotal).mock.calls[1][1] as { signal: AbortSignal }).signal
+    expect(first.aborted).toBe(true)
+    expect(second.aborted).toBe(false)
+
+    await act(async () => { resolvers[0]({ items: [{ ...fanOutChain(), name: 'stale-list' }], total: null }) })
+    expect(screen.queryByText('stale-list')).toBeNull()
+    expect(screen.getByRole('status')).toHaveTextContent('Loading chains')
+
+    await act(async () => { resolvers[1]({ items: [{ ...fanOutChain(), name: 'fresh-list' }], total: null }) })
+    expect(screen.getByText('fresh-list')).toBeInTheDocument()
+    expect(screen.queryByRole('status')).toBeNull()
+    unmount()
+    expect(second.aborted).toBe(true)
+  })
+
+  it('does not report an aborted request as an error, but any other failure', async () => {
+    vi.mocked(apiGetWithTotal).mockImplementation(() => Promise.reject(Object.assign(new Error('aborted'), { name: 'AbortError' })))
+    const { unmount } = renderPage('/chains')
+    expect(await screen.findByText('No chain executions found.')).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).toBeNull()
+    unmount()
+
+    vi.mocked(apiGetWithTotal).mockImplementation(() => Promise.reject({ code: 7 }))
+    renderPage('/chains')
+    expect((await screen.findByRole('alert')).textContent).toContain('Failed to load chains')
+  })
+
+  it('polls every FALLBACK_POLL_MS only while disconnected, refetching on a reconnect', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    connected = false
+    const { rerender } = render(page())
+    await waitFor(() => expect(lists()).toBe(1))
+    await act(async () => { vi.advanceTimersByTime(FALLBACK_POLL_MS) })
+    expect(lists()).toBe(2)
+
+    connected = true
+    rerender(page())
+    await waitFor(() => expect(lists()).toBe(3))
+    await act(async () => { vi.advanceTimersByTime(3 * FALLBACK_POLL_MS) })
+    expect(lists()).toBe(3)
+
+    // Dropping the feed does not refetch by itself: the next poll does.
+    connected = false
+    rerender(page())
+    expect(lists()).toBe(3)
+    await act(async () => { vi.advanceTimersByTime(FALLBACK_POLL_MS) })
+    expect(lists()).toBe(4)
+  })
+
+  it('pauses the fallback poll while the tab is hidden and resumes it once, not twice', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    connected = false
+    render(page())
+    await waitFor(() => expect(lists()).toBe(1))
+    setHidden(true)
+    await act(async () => { vi.advanceTimersByTime(3 * FALLBACK_POLL_MS) })
+    expect(lists()).toBe(1)
+    setHidden(false)
+    setHidden(false)
+    await act(async () => { vi.advanceTimersByTime(FALLBACK_POLL_MS) })
+    expect(lists()).toBe(2)
+  })
+
+  it('stops polling and listening for visibility changes on unmount', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    connected = false
+    const { unmount } = render(page())
+    await waitFor(() => expect(lists()).toBe(1))
+    unmount()
+    await act(async () => { vi.advanceTimersByTime(3 * FALLBACK_POLL_MS) })
+    expect(lists()).toBe(1)
+    setHidden(true)
+    setHidden(false)
+    await act(async () => { vi.advanceTimersByTime(3 * FALLBACK_POLL_MS) })
+    expect(lists()).toBe(1)
+  })
+
+  it('ignores a live message it cannot parse', async () => {
+    serve({ [CHAINS_LIST_URL]: [fanOutChain()] })
+    renderPage('/chains')
+    await screen.findByText('doc-sweep')
+    const before = [lists(), groupCalls()]
+    expect(() => act(() => listeners.get('chain')?.forEach(fn => fn(null, { type: 'chain', op: 'upsert' })))).not.toThrow()
+    expect([lists(), groupCalls()]).toEqual(before)
+    expect(screen.getByText('doc-sweep')).toBeInTheDocument()
+  })
+
+  it('keeps live chains of its own table, untabled ones and deletions, and drops other tables', async () => {
+    serve({ [`${CHAINS_LIST_URL}&table=a`]: [{ ...fanOutChain(), name: 'old-a', table: 'a' }] })
+    renderPage('/chains?table=a')
+    await screen.findByText('old-a')
+    emitChain({ ...prPipelineChain(), name: 'in-a', table: 'a' })
+    emitChain({ ...prPipelineChain(), name: 'untabled', table: undefined })
+    emitChain({ ...prPipelineChain(), name: 'in-b', table: 'b' })
+    expect(screen.getByText('in-a')).toBeInTheDocument()
+    expect(screen.getByText('untabled')).toBeInTheDocument()
+    expect(screen.queryByText('in-b')).toBeNull()
+    emitChain({ name: 'old-a', namespace: 'roundtable' }, 'delete')
+    expect(screen.queryByText('old-a')).toBeNull()
+  })
+
+  it('shows live chains of any table when no table is chosen', async () => {
+    renderPage('/chains')
+    await screen.findByText('No chain executions found.')
+    emitChain({ ...prPipelineChain(), name: 'in-b', table: 'b' })
+    expect(screen.getByText('in-b')).toBeInTheDocument()
+  })
+
+  it('follows a table switch: refetches for it and filters live chains by it', async () => {
+    function Switch() {
+      const go = useNavigate()
+      return <button onClick={() => go('/chains?table=b')}>to b</button>
+    }
+    render(<MemoryRouter initialEntries={['/chains?table=a']}><Switch /><ChainsPage /></MemoryRouter>)
+    await waitFor(() => expect(lists()).toBe(1))
+    await userEvent.click(screen.getByRole('button', { name: 'to b' }))
+    await waitFor(() => expect(vi.mocked(apiGetWithTotal).mock.calls.map(c => c[0])).toContain(`${CHAINS_LIST_URL}&table=b`))
+    emitChain({ ...prPipelineChain(), name: 'still-a', table: 'a' })
+    emitChain({ ...prPipelineChain(), name: 'now-b', table: 'b' })
+    expect(screen.queryByText('still-a')).toBeNull()
+    expect(screen.getByText('now-b')).toBeInTheDocument()
+  })
+
+  it('refreshes the group counts for run copies and deletions, once per burst, but not for other chains', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    renderPage('/chains')
+    await waitFor(() => expect(groupCalls()).toBe(1))
+    const advance = () => act(async () => { vi.advanceTimersByTime(GROUP_REFRESH_MS) })
+
+    emitChain({ ...prPipelineChain(), name: 'plain' })
+    await advance()
+    expect(groupCalls()).toBe(1)
+
+    emitChain({ ...prPipelineChain(), name: 'copy-1', runTemplate: 'pr-pipeline' })
+    emitChain({ ...prPipelineChain(), name: 'copy-2', runTemplate: 'pr-pipeline' })
+    expect(screen.queryByText('copy-1')).toBeNull()
+    await advance()
+    expect(groupCalls()).toBe(2)
+
+    emitChain({ name: 'plain', namespace: 'roundtable' }, 'delete')
+    await advance()
+    expect(groupCalls()).toBe(3)
+  })
+
+  it('does not refresh the groups after unmount', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    const { unmount } = renderPage('/chains')
+    await waitFor(() => expect(groupCalls()).toBe(1))
+    emitChain({ name: 'plain', namespace: 'roundtable' }, 'delete')
+    unmount()
+    await act(async () => { vi.advanceTimersByTime(GROUP_REFRESH_MS) })
+    expect(groupCalls()).toBe(1)
+  })
+
+  it('refreshes the groups on a refresh of the list, so an open group reloads its runs', async () => {
+    serve({ [CHAIN_GROUPS_URL]: [group], [CHAINS_LIST_URL]: [prPipelineChain()] })
+    const runCalls = () => mockApiGet.mock.calls.filter(c => String(c[0]).startsWith('/api/chains?template=')).length
+    renderPage('/chains')
+    await userEvent.click(await screen.findByRole('button', { name: /^pr-pipeline: 3 runs/ }))
+    await waitFor(() => expect(runCalls()).toBe(1))
+    await userEvent.click(screen.getByRole('button', { name: /refresh/i }))
+    await waitFor(() => expect(runCalls()).toBe(2))
+    expect(groupCalls()).toBe(2)
+  })
+
+  describe('focused chain', () => {
+    it('shows a focused chain that is not listed first, and a listed one only once', async () => {
+      serve({ [CHAINS_LIST_URL]: [prPipelineChain()], [chainDetailUrl('doc-sweep')]: fanOutChain() })
+      const { unmount } = renderPage('/chains?chain=doc-sweep')
+      await screen.findByText('doc-sweep')
+      const names = screen.getAllByText(/^(doc-sweep|pr-pipeline)$/).map(e => e.textContent)
+      expect(names).toEqual(['doc-sweep', 'pr-pipeline'])
+      unmount()
+
+      serve({ [CHAINS_LIST_URL]: [fanOutChain(), prPipelineChain()], [chainDetailUrl('doc-sweep')]: fanOutChain() })
+      renderPage('/chains?chain=doc-sweep')
+      await screen.findByRole('region', { name: 'step review-each' })
+      expect(screen.getAllByText('doc-sweep')).toHaveLength(1)
+    })
+
+    it('opens a group for a focused run copy whose group is not known, pending when it has no phase', async () => {
+      const copy = { ...prPipelineChain(), name: 'pr-pipeline-roundtable-9', runTemplate: 'pr-pipeline', phase: undefined }
+      serve({ [CHAINS_LIST_URL]: [], [chainDetailUrl('pr-pipeline-roundtable-9')]: copy })
+      const { unmount } = renderPage('/chains?chain=pr-pipeline-roundtable-9')
+      const row = await screen.findByRole('button', { name: /^pr-pipeline: 1 run, 1 pending/ })
+      expect(row).toHaveTextContent('(template deleted)')
+      // The run copy is shown in its group, not as a top-level chain.
+      expect(screen.getAllByText('pr-pipeline-roundtable-9')).toHaveLength(1)
+      expect(screen.queryByText('No chain executions found.')).toBeNull()
+      unmount()
+
+      serve({ [CHAINS_LIST_URL]: [prPipelineChain()], [chainDetailUrl('pr-pipeline-roundtable-9')]: { ...copy, phase: 'Running' } })
+      renderPage('/chains?chain=pr-pipeline-roundtable-9')
+      const row2 = await screen.findByRole('button', { name: /^pr-pipeline: 1 run, 1 running/ })
+      expect(row2).not.toHaveTextContent('(template deleted)')
+    })
+
+    it('does not add a group for a focused run copy whose group is already listed', async () => {
+      const copy = { ...prPipelineChain(), name: 'pr-pipeline-roundtable-9', runTemplate: 'pr-pipeline', phase: 'Running' }
+      serve({ [CHAINS_LIST_URL]: [], [CHAIN_GROUPS_URL]: [group], [chainDetailUrl('pr-pipeline-roundtable-9')]: copy })
+      renderPage('/chains?chain=pr-pipeline-roundtable-9')
+      await screen.findByRole('button', { name: /^pr-pipeline: 3 runs/ })
+      expect(screen.getAllByRole('region', { name: 'runs of pr-pipeline' })).toHaveLength(1)
+    })
+  })
+
+  describe('header, banner and empty state', () => {
+    const subtitle = /^\d+ (of \d+ )?chains?$/
+
+    it('shows no count while the first load or its failure leaves nothing to count', async () => {
+      vi.mocked(apiGetWithTotal).mockImplementation(() => new Promise(() => {}))
+      const { unmount } = renderPage('/chains')
+      await screen.findByRole('status')
+      expect(screen.queryByText(subtitle)).toBeNull()
+      unmount()
+
+      vi.mocked(apiGetWithTotal).mockImplementation(() => Promise.reject(new Error('boom')))
+      renderPage('/chains')
+      await screen.findByRole('alert')
+      expect(screen.queryByText(subtitle)).toBeNull()
+    })
+
+    it('counts the chains once loaded, with the total when the list is cut', async () => {
+      vi.mocked(apiGetWithTotal).mockImplementation(() => Promise.resolve({
+        items: ['a', 'b', 'c'].map(name => ({ ...fanOutChain(), name })) as never, total: 731,
+      }))
+      renderPage('/chains')
+      expect(await screen.findByText('3 of 731 chains')).toBeInTheDocument()
+    })
+
+    it('counts zero chains after an empty answer', async () => {
+      renderPage('/chains')
+      expect(await screen.findByText('0 chains')).toBeInTheDocument()
+    })
+
+    it('keeps the count and the chains while a refresh is loading or has failed, and says so', async () => {
+      connected = false
+      const answers: (() => Promise<unknown>)[] = [
+        () => Promise.resolve({ items: [fanOutChain(), prPipelineChain()], total: null }),
+        () => new Promise(() => {}),
+        () => Promise.reject(new Error('gateway down')),
+      ]
+      let n = 0
+      vi.mocked(apiGetWithTotal).mockImplementation((() => answers[Math.min(n++, answers.length - 1)]()) as never)
+      serve({ [CHAIN_GROUPS_URL]: [group] })
+      const { rerender } = render(page())
+      expect(await screen.findByText('2 chains')).toBeInTheDocument()
+      expect(screen.queryByText(/showing last known state/)).toBeNull()
+      expect(screen.getByRole('button', { name: /^pr-pipeline: 3 runs/ })).toBeInTheDocument()
+
+      connected = true
+      rerender(page())
+      await waitFor(() => expect(lists()).toBe(2))
+      expect(screen.getByText('2 chains')).toBeInTheDocument()
+
+      // The pending refresh is replaced by one that fails.
+      connected = false
+      rerender(page())
+      connected = true
+      rerender(page())
+      await waitFor(() => expect(lists()).toBe(3))
+      expect(await screen.findByText(/Failed to refresh chains: gateway down — showing last known state/)).toBeInTheDocument()
+      expect(screen.getByText('2 chains')).toBeInTheDocument()
+      expect(screen.queryByText('No chain executions found.')).toBeNull()
+    })
+
+    it('shows the failure banner when only run groups are known, and no empty state', async () => {
+      const answers = [
+        () => Promise.resolve({ items: [], total: null }),
+        () => Promise.reject(new Error('gateway down')),
+      ]
+      let n = 0
+      vi.mocked(apiGetWithTotal).mockImplementation((() => answers[Math.min(n++, answers.length - 1)]()) as never)
+      serve({ [CHAIN_GROUPS_URL]: [group] })
+      renderPage('/chains')
+      await screen.findByRole('button', { name: /^pr-pipeline: 3 runs/ })
+      expect(screen.queryByText('No chain executions found.')).toBeNull()
+      expect(screen.getByText('Runs by template')).toBeInTheDocument()
+      await userEvent.click(screen.getByRole('button', { name: /refresh/i }))
+      expect(await screen.findByText(/Failed to refresh chains: gateway down/)).toBeInTheDocument()
+    })
+
+    it('has no empty state or group heading when chains are listed without groups', async () => {
+      serve({ [CHAINS_LIST_URL]: [fanOutChain()] })
+      renderPage('/chains')
+      await screen.findByText('doc-sweep')
+      expect(screen.queryByText('No chain executions found.')).toBeNull()
+      expect(screen.queryByText('Runs by template')).toBeNull()
+    })
   })
 })
