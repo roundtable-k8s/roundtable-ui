@@ -379,3 +379,18 @@ describe('task activity', () => {
     expect(screen.queryByRole('button', { name: /Task activity/ })).toBeNull()
   })
 })
+
+describe('keyboard on the message text', () => {
+  it('toggles with Enter and Space, not with other keys', async () => {
+    ws.events = [task('security', 1)]
+    render(ui())
+    const text = screen.getByText('task 1').parentElement!
+    text.focus()
+    await userEvent.keyboard('a')
+    expect(screen.queryByText(/"task": "task/)).toBeNull()
+    await userEvent.keyboard('{Enter}')
+    expect(screen.getAllByText(/"task": "task/)).toHaveLength(1)
+    await userEvent.keyboard(' ')
+    expect(screen.queryByText(/"task": "task/)).toBeNull()
+  })
+})
