@@ -2,6 +2,7 @@ import { SafeMarkdown } from './SafeMarkdown'
 import { Collapsible } from './ui'
 import { resultChains, type ResultChain, type ResultStep } from '../lib/missionResults'
 
+// Stryker disable next-line StringLiteral: the classes only style the answer's Markdown; no text, key or URL depends on them
 const markdownCls = 'prose prose-invert prose-sm max-w-none break-words text-sm text-gray-200'
 
 function StepView({ step }: { step: ResultStep }) {
@@ -14,6 +15,7 @@ function StepView({ step }: { step: ResultStep }) {
       )}
       {step.output && (
         <Collapsible title={`Step ${step.name} output`}>
+          {/* Stryker disable next-line StringLiteral: styling classes only; the step output text is asserted */}
           <div className={`${markdownCls} rounded border border-roundtable-steel/50 bg-roundtable-navy/50 p-2`}>
             <SafeMarkdown>{step.output}</SafeMarkdown>
           </div>
