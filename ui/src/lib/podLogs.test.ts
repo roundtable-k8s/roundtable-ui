@@ -98,6 +98,11 @@ describe('parseTimestampedLine', () => {
       text: '',
     })
   })
+  it('rejects a year or offset with the wrong number of digits', () => {
+    expect(parseTimestampedLine('20261-11-24T10:00:00Z hi')).toEqual({ ts: null, text: '20261-11-24T10:00:00Z hi' })
+    expect(parseTimestampedLine('2026-11-24T10:00:00+02:0 hi')).toEqual({ ts: null, text: '2026-11-24T10:00:00+02:0 hi' })
+    expect(parseTimestampedLine('2026-11-24T10:00:00+2:00 hi')).toEqual({ ts: null, text: '2026-11-24T10:00:00+2:00 hi' })
+  })
   it('keeps the line when the timestamp is out of range', () => {
     expect(parseTimestampedLine('2026-13-01T10:00:00Z hi')).toEqual({
       ts: null,
