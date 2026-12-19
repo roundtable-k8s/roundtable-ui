@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react'
-import { expect, userEvent, within } from '@storybook/test'
+import { expect, userEvent, waitFor, within } from '@storybook/test'
 import { Tabs } from './Tabs'
 
 const tabs = [{ id: 'runs', label: 'Run history' }, { id: 'yaml', label: 'YAML' }, { id: 'more', label: 'More' }]
@@ -21,20 +21,21 @@ export const Keyboard: Story = {
   parameters: { expect: ['Run history'] },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
+    // State updates land after userEvent resolves, so every assertion waits for them.
     const runs = canvas.getByRole('tab', { name: 'Run history' })
-    await expect(runs).toHaveAttribute('aria-selected', 'true')
-    await expect(canvas.getByText('Panel runs')).toBeVisible()
+    await waitFor(() => expect(runs).toHaveAttribute('aria-selected', 'true'))
+    await expect(await canvas.findByText('Panel runs')).toBeVisible()
     runs.focus()
     await userEvent.keyboard('{ArrowRight}')
     const yaml = canvas.getByRole('tab', { name: 'YAML' })
-    await expect(yaml).toHaveAttribute('aria-selected', 'true')
-    await expect(yaml).toHaveFocus()
-    await expect(canvas.getByText('Panel yaml')).toBeVisible()
+    await waitFor(() => expect(yaml).toHaveAttribute('aria-selected', 'true'))
+    await waitFor(() => expect(yaml).toHaveFocus())
+    await expect(await canvas.findByText('Panel yaml')).toBeVisible()
     await userEvent.keyboard('{End}')
-    await expect(canvas.getByRole('tab', { name: 'More' })).toHaveAttribute('aria-selected', 'true')
+    await waitFor(() => expect(canvas.getByRole('tab', { name: 'More' })).toHaveAttribute('aria-selected', 'true'))
     await userEvent.keyboard('{ArrowRight}')
-    await expect(runs).toHaveAttribute('aria-selected', 'true')
+    await waitFor(() => expect(runs).toHaveAttribute('aria-selected', 'true'))
     await userEvent.click(canvas.getByRole('tab', { name: 'YAML' }))
-    await expect(canvas.getByText('Panel yaml')).toBeVisible()
+    await expect(await canvas.findByText('Panel yaml')).toBeVisible()
   },
 }
