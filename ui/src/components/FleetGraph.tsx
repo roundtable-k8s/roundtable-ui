@@ -138,6 +138,7 @@ function layoutNodes(
       id: 'tim',
       type: 'hub',
       position: { x: cx - 32, y: cy - 32 },
+      // Stryker disable next-line ObjectLiteral,BooleanLiteral: the node-data effect overwrites connected and totalMessages in the same commit, so the initial values are never rendered
       data: { connected: true, totalMessages: 0 },
       draggable: true,
     },
@@ -146,6 +147,7 @@ function layoutNodes(
   // Place knights radially, but pull busy ones slightly closer
   knightNames.forEach((name, i) => {
     const cfg = getKnightConfig(name)
+    // Stryker disable next-line ConditionalExpression,ObjectLiteral,StringLiteral: reconcileNodes always lays out with empty activity, and the node-data effect overwrites heat, status and busy in the same commit
     const act = activity[name] || { heat: 0, recentTasks: 0, busy: false, status: 'offline' }
     const angle = (2 * Math.PI * i) / knightNames.length - Math.PI / 2
     // Stryker disable next-line ConditionalExpression,ArithmeticOperator: reconcileNodes always lays out with empty activity, so act.busy is never true here and the radius * 0.8 branch is unreachable
@@ -202,8 +204,10 @@ export function buildEdges(
     const parsed = parseEvent(event, domains)
     const isTask = event.type === 'task'
     const knight = parsed.knight
+    // Stryker disable next-line ConditionalExpression: a null knight yields an endpoint that is no node, so the pair is dropped by the unknown-node check below
     if (!knight) continue
 
+    // Stryker disable next-line StringLiteral: '' and any other unmatched string both resolve to no knight
     const from = (parsed.data.from as string) || ''
     const sourceKnight = domains?.get(from) ?? knightNameForDomain(from)
 
@@ -233,6 +237,7 @@ export function buildEdges(
         stroke: heatColor(intensity),
         strokeWidth: 1 + intensity * 3,
       },
+      // Stryker disable next-line ConditionalExpression,EqualityOperator: a pair always has count >= 1, so the boundary cannot be observed
       animated: count > 0,
       label: count > 1 ? `${count}` : undefined,
       labelStyle: { fill: '#9ca3af', fontSize: 10 },
@@ -281,6 +286,7 @@ export function FleetGraph({ knights, events, connected, knightStatuses = NO_STA
   // on their joined string so a poll that returns the same fleet keeps identity.
   const nameKey = knights.map(k => k.name).join('\n')
   const knightNames = useMemo(() => (nameKey ? nameKey.split('\n') : []), [nameKey])
+  // Stryker disable next-line ArrowFunction,ArrayDeclaration: knightConfig is not read; the node display config comes from getKnightConfig
   const knightConfig = useMemo(() => buildKnightConfigFromFleet(knights), [knights])
   const domainKey = knights.map(k => `${k.name}\t${k.domain ?? ''}`).join('\n')
   // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on the joined name/domain pairs so a poll with the same fleet keeps identity
@@ -294,6 +300,7 @@ export function FleetGraph({ knights, events, connected, knightStatuses = NO_STA
       act[name] = {
         heat: 0,
         recentTasks: 0,
+        // Stryker disable next-line BooleanLiteral: busy is recomputed from pendingTasks for every knight right after
         busy: false,
         status: knightStatuses[name] || 'offline',
         pendingTasks: new Set(),
@@ -312,6 +319,7 @@ export function FleetGraph({ knights, events, connected, knightStatuses = NO_STA
         if (taskId) act[knight].pendingTasks.add(taskId)
       } else {
         const taskId = (parsed.data.task_id as string) || parsed.taskId
+        // Stryker disable next-line ConditionalExpression: deleting an absent (empty) id from the set changes nothing
         if (taskId) act[knight].pendingTasks.delete(taskId)
       }
     }
@@ -327,6 +335,7 @@ export function FleetGraph({ knights, events, connected, knightStatuses = NO_STA
     return act
   }, [events, knightStatuses, knightNames, domains])
 
+  // Stryker disable next-line ArrayDeclaration: the first reconcile replaces the initial nodes, and only an id match could keep one
   const [nodes, setNodes, onNodesChange] = useNodesState<Node>([])
   const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>([])
 
@@ -350,6 +359,7 @@ export function FleetGraph({ knights, events, connected, knightStatuses = NO_STA
           return { ...node, data: { ...node.data, connected, totalMessages: events.length } }
         }
         const act = activity[node.id]
+        // Stryker disable next-line ConditionalExpression: reconcile runs first in the same batch, so every non-hub node has an activity entry
         if (act) {
           return {
             ...node,
@@ -371,11 +381,13 @@ export function FleetGraph({ knights, events, connected, knightStatuses = NO_STA
   const edgeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   useEffect(() => {
     if (knightNames.length === 0) return
+    // Stryker disable next-line ConditionalExpression,CallExpression: the effect cleanup already clears the previous timer, so this clear is redundant
     if (edgeTimerRef.current) clearTimeout(edgeTimerRef.current)
     edgeTimerRef.current = setTimeout(() => {
       const newEdges = buildEdges(knightNames, events, domains)
       setEdges(newEdges)
     }, 300)
+    // Stryker disable next-line ConditionalExpression: clearTimeout(null) is harmless, so the guard cannot be observed
     return () => { if (edgeTimerRef.current) clearTimeout(edgeTimerRef.current) }
   }, [events, setEdges, knightNames, domains])
 
