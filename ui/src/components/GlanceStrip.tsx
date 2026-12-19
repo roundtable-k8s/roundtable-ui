@@ -11,6 +11,7 @@ import type { KnightQueue } from '../lib/queues'
 
 const POLL_MS = 60000
 
+// Stryker disable next-line ObjectLiteral: colour classes only; the tone is exposed as data-tone, so the map itself is not observable beyond its values
 const TONE: Record<GlanceTone, string> = {
   // Stryker disable next-line StringLiteral: colour classes only; no test can see a colour without a class assertion (lint forbids it); the tone is also exposed as data-tone
   ok: 'border-green-500/30 bg-green-500/10 text-green-300',

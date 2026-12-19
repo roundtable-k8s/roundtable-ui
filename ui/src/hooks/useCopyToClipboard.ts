@@ -20,8 +20,9 @@ export function useCopyToClipboard(resetMs = 2000): { copy: (text: string) => Pr
       mounted.current = false
       clearTimeout(timer.current)
     }
-    // Stryker disable next-line ArrayDeclaration: the dependency list is a constant, so the effect runs once either way
-  }, [])
+  },
+  // Stryker disable next-line ArrayDeclaration: the dependency list is a constant, so the effect runs once either way
+  [])
 
   const copy = useCallback(async (text: string) => {
     clearTimeout(timer.current)

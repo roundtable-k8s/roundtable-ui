@@ -45,8 +45,10 @@ export function costByChain(chains: Chain[], sinceMs: number): ChainCostRow[] {
     const notional = parseUSD(c.notionalCostUSD)
     // Stryker disable next-line ConditionalExpression: null adds nothing to the total, so forcing the branch changes no result
     if (notional !== null) g.notionalUSD += notional
+    // latestMs is null only before the first run, so `?? t` is never reached when it is null
+    const isFirst = g.latestMs === null
     // Stryker disable next-line EqualityOperator: an equal time sets the same latest value, so >= changes no result
-    if (g.latestMs === null || t > g.latestMs) {
+    if (isFirst || t > (g.latestMs ?? t)) {
       g.latestMs = t
       g.latest = new Date(t).toISOString()
     }
