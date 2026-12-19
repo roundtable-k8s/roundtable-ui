@@ -302,6 +302,7 @@ describe('RunningPage header and stats', () => {
     expect(screen.getAllByRole('row')).toHaveLength(4)
     expect(screen.getByText('Stale', { selector: 'p' }).parentElement!.nextElementSibling).toHaveTextContent('1')
     expect(within(screen.getByLabelText('Filter by knight')).getAllByRole('option').map((o) => o.textContent)).toEqual(['All', 'arthur', 'kay'])
+    expect(within(screen.getByLabelText('Filter by chain')).getAllByRole('option').map((o) => o.textContent)).toEqual(['All', 'alpha', 'deploy'])
   })
 })
 
@@ -378,6 +379,22 @@ describe('RunningPage detail panel', () => {
     expect(pairs).toEqual([
       ['Status', 'running'], ['Node', '—'], ['Slot', '—'], ['Heartbeat age', '—'], ['Turns', '—'], ['Tokens', '—'],
     ])
+  })
+
+  it('shows a slot without concurrency as the bare number', () => {
+    setTasks({ ...bare, slot: 2 })
+    renderPage('/live?task=task-bare')
+    const dl = screen.getByLabelText('Running status')
+    const pairs = Array.from(dl.querySelectorAll('dt')).map((dt) => [dt.textContent, dt.nextElementSibling?.textContent])
+    expect(pairs).toContainEqual(['Slot', '2'])
+  })
+
+  it('shows a slot with concurrency as "slot of concurrency"', () => {
+    setTasks({ ...bare, slot: 0, concurrency: 3 })
+    renderPage('/live?task=task-bare')
+    const dl = screen.getByLabelText('Running status')
+    const pairs = Array.from(dl.querySelectorAll('dt')).map((dt) => [dt.textContent, dt.nextElementSibling?.textContent])
+    expect(pairs).toContainEqual(['Slot', '0 of 3'])
   })
 
   it('shows a slot without concurrency, a zero turn count and a half-known token count', () => {

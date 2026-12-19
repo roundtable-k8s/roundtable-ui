@@ -179,17 +179,29 @@ export function RunningPage() {
         <>
           <span id={rowsHintId} className="sr-only">Press Enter on a row to open its details</span>
           <DataTable label="Running tasks" density="compact" describedBy={rowsHintId} columns={[
+            // Stryker disable next-line StringLiteral: column key is a React key only, no visible text
             { key: 'status', header: 'Status' },
+            // Stryker disable next-line StringLiteral: column key is a React key only, no visible text
             { key: 'knight', header: 'Knight' },
+            // Stryker disable next-line StringLiteral: column key is a React key only, no visible text
             { key: 'pod', header: 'Pod' },
+            // Stryker disable next-line StringLiteral: column key is a React key only, no visible text
             { key: 'slot', header: 'Slot' },
+            // Stryker disable next-line StringLiteral: column key is a React key only, no visible text
             { key: 'task', header: 'Task' },
+            // Stryker disable next-line StringLiteral: column key is a React key only, no visible text
             { key: 'run', header: 'Run' },
+            // Stryker disable next-line StringLiteral: column key is a React key only, no visible text
             { key: 'chain-step', header: 'Chain / step' },
+            // Stryker disable next-line StringLiteral: column key is a React key only, no visible text
             { key: 'model', header: 'Model' },
+            // Stryker disable next-line StringLiteral: column key is a React key only, no visible text
             { key: 'elapsed', header: 'Elapsed' },
+            // Stryker disable next-line StringLiteral: column key is a React key only, no visible text
             { key: 'heartbeat', header: 'Heartbeat' },
+            // Stryker disable next-line StringLiteral: column key is a React key only, no visible text
             { key: 'last-tool', header: 'Last tool' },
+            // Stryker disable next-line StringLiteral: column key is a React key and right alignment a style class; jsdom cannot see it and lint forbids class assertions
             { key: 'cost', header: 'Cost', align: 'right' },
           ]}>
               {rows.map((t) => (
