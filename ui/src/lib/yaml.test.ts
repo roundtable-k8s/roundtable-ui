@@ -232,4 +232,96 @@ describe('toYaml', () => {
     expect(toYaml({ a: '_' })).toBe('a: _\n')
     expect(toYaml({ a: 'x1' })).toBe('a: x1\n')
   })
+
+  describe('line breaks', () => {
+    it.each([
+      ['CR', 'a\rb', '? "a\\rb"\n: 1\n'],
+      ['NEL', 'a\u0085b', '? "a\\Nb"\n: 1\n'],
+      ['LF', 'a\nb', '? |-\n  a\n  b\n: 1\n'],
+      ['LS', 'a\u2028b', "? 'a\n  b'\n: 1\n"],
+      ['PS', 'a\u2029b', "? 'a\n  b'\n: 1\n"],
+    ])('writes a key holding a %s as a complex key', (_n, k, out) => {
+      expect(toYaml({ [k]: 1 })).toBe(out)
+    })
+
+    it('writes the no-break space as is', () => {
+      expect(one('\u00a0')).toBe('a: \u00a0\n')
+      expect(one('a\u00a0b')).toBe('a: a\u00a0b\n')
+    })
+
+    it('double-quotes a space that follows a line separator', () => {
+      expect(one('a\u2028 b')).toBe('a: "a\\L b"\n')
+      expect(one('a\u2029 b')).toBe('a: "a\\P b"\n')
+    })
+
+    it('double-quotes a space that precedes a line separator', () => {
+      expect(one('a \u2028b')).toBe('a: "a \\Lb"\n')
+    })
+
+    it('single-quotes a line separator with no spaces around it, also at either end', () => {
+      expect(one('\u2028 ')).toBe('a: "\\L "\n')
+      expect(one('x\u2028y z')).toBe("a: 'x\n  y z'\n")
+    })
+  })
+
+  describe('folding at 80 columns', () => {
+    const x = (n: number) => 'x'.repeat(n)
+
+    it('folds a plain scalar at a space only past column 80', () => {
+      // "a: " takes 3 columns
+      expect(one(`${x(77)} y`)).toBe(`a: ${x(77)} y\n`)
+      expect(one(`${x(78)} y`)).toBe(`a: ${x(78)}\n  y\n`)
+    })
+
+    it('does not fold at a space in a run of spaces or before one', () => {
+      expect(one(`${x(81)}  y`)).toBe(`a: ${x(81)}  y\n`)
+      expect(one(`${x(81)}   y`)).toBe(`a: ${x(81)}   y\n`)
+      expect(one(`${x(81)} y z`)).toBe(`a: ${x(81)}\n  y z\n`)
+    })
+
+    it('folds at a later space once a run of spaces has passed', () => {
+      expect(one(`${x(81)}  y z`)).toBe(`a: ${x(81)}  y\n  z\n`)
+    })
+
+    it('never folds a key', () => {
+      expect(toYaml({ [`${x(81)} y`]: 1 })).toBe(`${x(81)} y: 1\n`)
+      expect(toYaml({ [`#${x(81)} y`]: 1 })).toBe(`'#${x(81)} y': 1\n`)
+      expect(toYaml({ [`${x(81)} y\t`]: 1 })).toBe(`"${x(81)} y\\t": 1\n`)
+    })
+
+    it('folds a single-quoted scalar at a space past column 80', () => {
+      expect(one(`#${x(75)} y`)).toBe(`a: '#${x(75)} y'\n`)
+      expect(one(`#${x(76)} y`)).toBe(`a: '#${x(76)}\n  y'\n`)
+      expect(one(`#${x(81)}  y`)).toBe(`a: '#${x(81)}  y'\n`)
+      expect(one(`#${x(81)} y z`)).toBe(`a: '#${x(81)}\n  y z'\n`)
+    })
+
+    it('does not fold a single-quoted scalar at its last space', () => {
+      expect(one(`${x(81)} `)).toBe(`a: '${x(81)} '\n`)
+    })
+
+    it('folds a double-quoted scalar at a space past column 80', () => {
+      expect(one(`\t${x(74)} y`)).toBe(`a: "\\t${x(74)} y"\n`)
+      expect(one(`\t${x(75)} y`)).toBe(`a: "\\t${x(75)}\n  y"\n`)
+      expect(one(`\t${x(81)}  y`)).toBe(`a: "\\t${x(81)}\n  \\ y"\n`)
+      expect(one(`\t${x(81)} \t`)).toBe(`a: "\\t${x(81)}\n  \\t"\n`)
+    })
+
+    it('does not fold a double-quoted scalar at its last space', () => {
+      expect(one(`\t${x(81)} `)).toBe(`a: "\\t${x(81)} "\n`)
+    })
+
+    it('does not fold at a space that opens or closes a scalar, however deep the value sits', () => {
+      const deep = (v: string) => {
+        let o: { [k: string]: unknown } = { k: v }
+        for (let i = 0; i < 41; i++) o = { k: o }
+        return toYaml(o as never).trimEnd().split('\n').pop()
+      }
+      const pad = ' '.repeat(82)
+      expect(deep(' a')).toBe(`${pad}k: ' a'`)
+      expect(deep('a ')).toBe(`${pad}k: 'a '`)
+      expect(deep(' \ta')).toBe(`${pad}k: " \\ta"`)
+      expect(deep('a\t ')).toBe(`${pad}k: "a\\t "`)
+    })
+  })
 })
