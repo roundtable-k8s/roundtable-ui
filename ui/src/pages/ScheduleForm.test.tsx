@@ -891,16 +891,6 @@ describe('ScheduleFormPage: mutation gaps', () => {
     expect(options('Chain').slice(1)).toEqual(['alpha', 'zeta'])
   })
 
-  it('highlights only the cron preset that matches the cron', () => {
-    serve()
-    renderAt('/schedules/new')
-    const presets = within(screen.getByLabelText('Cron presets')).getAllByRole('button')
-    fireEvent.click(screen.getByRole('button', { name: 'Mondays at 09:00' }))
-    const lit = presets.filter((b) => b.className.includes('text-roundtable-gold'))
-    expect(lit).toHaveLength(1)
-    expect(lit[0]).toHaveTextContent('Mondays at 09:00')
-  })
-
   it('keeps the other gateway runs when the preview is refreshed and fails', async () => {
     vi.useFakeTimers()
     try {

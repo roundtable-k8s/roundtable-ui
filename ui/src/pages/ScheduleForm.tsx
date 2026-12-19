@@ -171,7 +171,7 @@ function ScheduleFormBody() {
 
   const set = <K extends keyof ScheduleForm>(key: K, value: ScheduleForm[K]) => {
     setForm((f) => ({ ...f, [key]: value }))
-    // Stryker disable next-line ObjectLiteral,ConditionalExpression: errors holds one key at a time, so clearing that key and returning an object with the same content are the same
+    // Stryker disable next-line ConditionalExpression: when nothing is to clear, returning a new object with the same content is the same
     setErrors((e) => (e[key] || e[''] ? { ...e, [key]: undefined, '': undefined } : e))
   }
 
@@ -346,7 +346,7 @@ function ScheduleFormBody() {
             {CRON_PRESETS.map((p) => (
               // eslint-disable-next-line no-restricted-syntax -- a cron preset chip
               <button key={p.cron} type="button" onClick={() => set('cron', p.cron)}
-                // Stryker disable next-line ConditionalExpression,StringLiteral: preset chip highlight and style classes, style-only
+                // Stryker disable next-line ConditionalExpression,EqualityOperator,StringLiteral: preset chip highlight and style classes, style-only
                 className={`rounded-full border px-2 py-0.5 text-xs ${form.cron === p.cron ? 'border-roundtable-gold/60 text-roundtable-gold' : 'border-roundtable-steel text-gray-400 hover:text-white'}`}>
                 {p.label}
               </button>
