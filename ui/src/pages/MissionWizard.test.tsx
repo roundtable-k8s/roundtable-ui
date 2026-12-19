@@ -706,3 +706,172 @@ describe('MissionWizard navigation and field errors', () => {
     expect((await dispatchBody(user)).roundTableRef).toEqual({ name: 'only' })
   })
 })
+
+describe('MissionWizard initial state', () => {
+  it('starts with empty text fields, no planner knight and the default flags', async () => {
+    const user = userEvent.setup()
+    await render(<Wizard />)
+    expect(screen.getByLabelText('Mission Name')).toHaveValue('')
+    expect(screen.getByLabelText('Objective')).toHaveValue('')
+    await fillBasics(user)
+    await next(user)
+    expect(screen.getByLabelText(/galahad/)).not.toBeChecked()
+    await next(user)
+    expect(screen.getByLabelText(/Success Criteria/)).toHaveValue('')
+    expect(screen.getByLabelText(/Briefing/)).toHaveValue('')
+    expect(screen.getByLabelText('Planner Knight (optional)')).toHaveValue('')
+    expect(screen.getByLabelText(/existing knights/)).toBeEnabled()
+    expect(screen.getByLabelText(/existing knights/)).toBeChecked()
+    expect(screen.getByLabelText(/Allow skill generation/)).not.toBeChecked()
+    expect(screen.getByLabelText(/Additional Context/)).toHaveValue('')
+  })
+})
+
+describe('MissionWizard knights of the chosen table', () => {
+  it('hides the planner knight of the chosen table only, not a knight of that name elsewhere', async () => {
+    cards = [card('fleet-a', 'merlin', 'planning'), card('fleet-b', 'merlin', 'ops'), card('fleet-b', 'kay', 'k')]
+    const user = userEvent.setup()
+    await render(<Wizard />)
+    await fillBasics(user, 'fleet-b')
+    await next(user)
+    expect(screen.getByLabelText(/merlin/)).toBeInTheDocument()
+    expect(screen.getByLabelText(/kay/)).toBeInTheDocument()
+  })
+
+  it('lists the knights of a table typed in because no tables are known', async () => {
+    tables = []
+    cards = [card('x', 'kay', 'k'), card('y', 'lancelot')]
+    rtlRender(<WebSocketContext.Provider value={idleSocket}><Wizard /></WebSocketContext.Provider>)
+    const user = userEvent.setup()
+    await user.type(await screen.findByPlaceholderText('e.g. fleet-a'), 'x')
+    await user.type(screen.getByLabelText('Mission Name'), 'm1')
+    await user.type(screen.getByLabelText('Objective'), 'o')
+    await next(user)
+    expect(await screen.findByLabelText(/kay/)).toBeInTheDocument()
+    expect(screen.queryByLabelText(/lancelot/)).toBeNull()
+  })
+
+  it('shows a knight\'s description in its own element and adds no empty one for a bare knight', async () => {
+    cards = [card('fleet-a', 'bare'), card('fleet-a', 'rich', 'ops', 'Does ops')]
+    const user = userEvent.setup()
+    await render(<Wizard />)
+    await fillBasics(user)
+    await next(user)
+    expect(screen.getByText('Does ops').tagName).toBe('SPAN')
+    expect(screen.getByLabelText(/bare/).closest('div')!.querySelectorAll('span')).toHaveLength(1)
+  })
+
+  it('keeps the existing knights recruited when knights are picked after the box was unchecked', async () => {
+    const user = userEvent.setup()
+    await render(<Wizard />)
+    await fillBasics(user)
+    await next(user); await next(user)
+    await user.click(screen.getByLabelText(/existing knights/))
+    expect(screen.getByLabelText(/existing knights/)).not.toBeChecked()
+    await user.click(screen.getByRole('button', { name: /knights/i }))
+    await user.click(screen.getByLabelText(/galahad/))
+    await user.click(screen.getByRole('button', { name: /advanced/i }))
+    expect(screen.getByLabelText(/existing knights/)).toBeChecked()
+    expect(screen.getByLabelText(/existing knights/)).toBeDisabled()
+    await next(user)
+    expect((await dispatchBody(user)).recruitExisting).toBe(true)
+  })
+
+  it('writes the picked knights, comma separated, then a blank line, then the extra context', async () => {
+    const user = userEvent.setup()
+    await render(<Wizard />)
+    await fillBasics(user)
+    await next(user)
+    await user.click(screen.getByLabelText(/galahad/))
+    await user.click(screen.getByLabelText(/percival/))
+    await next(user)
+    await user.type(screen.getByLabelText(/Additional Context/), ' be quick ')
+    await next(user)
+    expect((await dispatchBody(user)).planner.context).toBe(
+      'Use these existing knights in the plan: galahad, percival.\n\nbe quick')
+  })
+})
+
+describe('MissionWizard step indicator state', () => {
+  it('marks only the current step with aria-current', async () => {
+    const user = userEvent.setup()
+    await render(<Wizard />)
+    await fillBasics(user)
+    await next(user)
+    const current = screen.getAllByRole('button').filter(b => b.getAttribute('aria-current') === 'step')
+    expect(current.map(b => b.textContent?.trim())).toEqual(['Knights'])
+  })
+
+  it('flags only the step that has the error, spelled out in the tab text', async () => {
+    const user = userEvent.setup()
+    await render(<Wizard />)
+    // a Basics error: only Basics is flagged
+    await user.type(screen.getByLabelText('Objective'), 'do it')
+    const tab = (name: string) => screen.getByRole('button', { name: new RegExp(`^${name}`) }).textContent
+    expect(tab('Basics')).toBe('Basics (has errors)')
+    expect(tab('Knights')).toBe('Knights ')
+    expect(tab('Advanced')).toBe('Advanced ')
+    expect(tab('Review')).toBe('Review')
+  })
+
+  it('flags only the Advanced step for a planner error and calls the earlier steps complete', async () => {
+    const user = userEvent.setup()
+    await render(<Wizard />)
+    await fillBasics(user)
+    await next(user); await next(user)
+    const mc = screen.getByLabelText('Max Chains')
+    await user.clear(mc); await user.type(mc, '21')
+    const tab = (name: string) => screen.getByRole('button', { name: new RegExp(`^${name}`) }).textContent
+    expect(tab('Basics')).toBe('Basics (complete)')
+    expect(tab('Knights')).toBe('Knights (complete)')
+    expect(tab('Advanced')).toBe('Advanced (has errors)')
+    expect(tab('Review')).toBe('Review')
+  })
+
+  it('does not close on Escape', async () => {
+    const onClose = vi.fn()
+    const user = userEvent.setup()
+    await render(<Wizard onClose={onClose} />)
+    await user.keyboard('{Escape}')
+    expect(onClose).not.toHaveBeenCalled()
+  })
+})
+
+describe('MissionWizard blur and review details', () => {
+  it('shows the table error and its id when the typed table is left empty', async () => {
+    tables = []
+    rtlRender(<WebSocketContext.Provider value={idleSocket}><Wizard /></WebSocketContext.Provider>)
+    const user = userEvent.setup()
+    const input = await screen.findByPlaceholderText('e.g. fleet-a')
+    expect(screen.queryByText('Choose a table')).toBeNull()
+    await user.click(input)
+    await user.tab()
+    expect(screen.getByText('Choose a table')).toBeInTheDocument()
+    expect(input).toHaveAttribute('aria-describedby', 'wiz-err-table')
+  })
+
+  it('shows the timeout error on blur when a planner change made it invalid', async () => {
+    const user = userEvent.setup()
+    await render(<Wizard />)
+    await fillBasics(user)
+    await next(user); await next(user)
+    const pt = screen.getByLabelText('Timeout (s)')
+    await user.clear(pt); await user.type(pt, '1800')
+    await user.click(screen.getByRole('button', { name: /basics/i }))
+    expect(screen.queryByText('Timeout must be longer than the planner timeout')).toBeNull()
+    await user.click(screen.getByLabelText('Timeout (seconds)'))
+    await user.tab()
+    expect(screen.getByText('Timeout must be longer than the planner timeout')).toBeInTheDocument()
+  })
+
+  it('shows no error banner on Review until a post fails, then shows it as an alert', async () => {
+    vi.mocked(apiPost).mockRejectedValue(new Error('quota exceeded'))
+    const user = userEvent.setup()
+    await render(<Wizard />)
+    await fillBasics(user)
+    await next(user); await next(user); await next(user)
+    expect(screen.queryByRole('alert')).toBeNull()
+    await user.click(screen.getByRole('button', { name: /dispatch/i }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('quota exceeded')
+  })
+})
