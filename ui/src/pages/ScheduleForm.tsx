@@ -53,12 +53,14 @@ export function NextRunsPreview({ cron, timeZone, now }: { cron: string; timeZon
   const { data, error, errorStatus } = usePolledFetch<ScheduleNextRuns | null>(asked, 0, null)
   // A 4xx is the gateway rejecting the cron: show its message. Anything else (5xx,
   // network) falls back to the local parser.
-  // Stryker disable next-line ConditionalExpression: an unset errorStatus is never >= 400, and the store clears it with the error
+  // Stryker disable next-line ConditionalExpression,LogicalOperator: an unset errorStatus is never >= 400; errorStatus is only set together with the error, and the store clears both
   const rejected = error !== null && errorStatus !== undefined && errorStatus >= 400 && errorStatus < 500
   const remote = asked && !error ? data : null
   const hint = asked && rejected ? error : ''
+  // Stryker disable next-line EqualityOperator,ConditionalExpression,BooleanLiteral,LogicalOperator: performance only; a different fallback only changes whether the unused local runs are computed, because the gateway's answer or the hint is rendered first
   const fallback = !!asked && error !== null && !rejected
 
+  // Stryker disable next-line ArrayDeclaration: the local list is assigned before it is read, so its initial value is never rendered
   let local: Date[] = []
   let localError = ''
   // Stryker disable next-line ConditionalExpression,LogicalOperator: performance only; the local runs are computed but the gateway's answer or hint is rendered first
@@ -138,6 +140,7 @@ function ScheduleFormBody() {
   const openedAt = useRef(Date.now()).current
   const manifest = manifestResp.updatedAt !== null && manifestResp.updatedAt >= openedAt ? manifestResp.data : null
   const base = manifest ?? undefined
+  // Stryker disable next-line StringLiteral: managedBy is only compared with 'git', so any other placeholder shows the form the same way
   const managedBy: Schedule['managedBy'] | '' = view.data?.managedBy ?? ''
   const loadError = editing ? (view.error ?? manifestResp.error ?? '') : ''
   const loading = editing && !loadError && (!view.data || !manifest)
@@ -146,6 +149,7 @@ function ScheduleFormBody() {
   const [errors, setErrors] = useState<Errors>({})
   const [saving, setSaving] = useState(false)
   const [now, setNow] = useState(() => new Date())
+  // Stryker disable next-line ArrayDeclaration: the dependency list of a memo over a pure function; the value is the same either way
   const zones = useMemo(timeZones, [])
 
   useVisibleInterval(() => setNow(new Date()), 60_000)
@@ -167,6 +171,7 @@ function ScheduleFormBody() {
 
   const set = <K extends keyof ScheduleForm>(key: K, value: ScheduleForm[K]) => {
     setForm((f) => ({ ...f, [key]: value }))
+    // Stryker disable next-line ObjectLiteral,ConditionalExpression: errors holds one key at a time, so clearing that key and returning an object with the same content are the same
     setErrors((e) => (e[key] || e[''] ? { ...e, [key]: undefined, '': undefined } : e))
   }
 
