@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter, useLocation, useSearchParams } from 'react-router-dom'
 import { useUrlParam } from './useUrlParam'
 
-function Dyn({ name, def, allowed }: { name: string; def: string; allowed?: readonly string[] }) {
+function DynamicProbe({ name, def, allowed }: { name: string; def: string; allowed?: readonly string[] }) {
   const [v, set] = useUrlParam(name, def, allowed)
   const [, setSp] = useSearchParams()
   const loc = useLocation()
@@ -28,10 +28,10 @@ function Dyn({ name, def, allowed }: { name: string; def: string; allowed?: read
   )
 }
 
-function App(props: { name: string; def: string; allowed?: readonly string[] }) {
+function RoutedProbe(props: { name: string; def: string; allowed?: readonly string[] }) {
   return (
     <MemoryRouter initialEntries={['/p?f=x']}>
-      <Dyn {...props} />
+      <DynamicProbe {...props} />
     </MemoryRouter>
   )
 }
@@ -66,7 +66,7 @@ describe('useUrlParam', () => {
   it('sets the param, keeps others and removes it at the default', async () => {
     renderAt('/p?table=dev')
     await userEvent.click(screen.getByText('x'))
-    expect(screen.getByTestId('loc')).toHaveTextContent('?table=dev&f=x')
+    expect(screen.getByTestId('loc').textContent).toBe('?table=dev&f=x')
     await userEvent.click(screen.getByText('all'))
     expect(screen.getByTestId('loc').textContent).toBe('?table=dev')
   })
@@ -77,31 +77,31 @@ describe('useUrlParam', () => {
   })
 
   it('uses a new default when defaultValue changes', () => {
-    const { rerender } = render(<App name="g" def="a" />)
+    const { rerender } = render(<RoutedProbe name="g" def="a" />)
     expect(screen.getByTestId('v')).toHaveTextContent('a')
-    rerender(<App name="g" def="b" />)
+    rerender(<RoutedProbe name="g" def="b" />)
     expect(screen.getByTestId('v')).toHaveTextContent('b')
   })
 
   it('applies a new allowed list when it changes', () => {
-    const { rerender } = render(<App name="f" def="all" allowed={['all']} />)
+    const { rerender } = render(<RoutedProbe name="f" def="all" allowed={['all']} />)
     expect(screen.getByTestId('v')).toHaveTextContent('all')
-    rerender(<App name="f" def="all" allowed={['all', 'x']} />)
+    rerender(<RoutedProbe name="f" def="all" allowed={['all', 'x']} />)
     expect(screen.getByTestId('v')).toHaveTextContent('x')
   })
 
   it('writes to the new name when name changes', async () => {
-    const { rerender } = render(<App name="f" def="all" />)
-    rerender(<App name="g" def="all" />)
+    const { rerender } = render(<RoutedProbe name="f" def="all" />)
+    rerender(<RoutedProbe name="g" def="all" />)
     await userEvent.click(screen.getByText('set'))
-    expect(screen.getByTestId('loc')).toHaveTextContent('?f=x&g=x')
+    expect(screen.getByTestId('loc').textContent).toBe('?f=x&g=x')
   })
 
   it('keeps params changed elsewhere after mount when setting', async () => {
-    render(<App name="f" def="all" />)
+    render(<RoutedProbe name="f" def="all" />)
     await userEvent.click(screen.getByText('table'))
-    expect(screen.getByTestId('loc')).toHaveTextContent('?f=x&table=prod')
+    expect(screen.getByTestId('loc').textContent).toBe('?f=x&table=prod')
     await userEvent.click(screen.getByText('set'))
-    expect(screen.getByTestId('loc')).toHaveTextContent('?f=x&table=prod')
+    expect(screen.getByTestId('loc').textContent).toBe('?f=x&table=prod')
   })
 })

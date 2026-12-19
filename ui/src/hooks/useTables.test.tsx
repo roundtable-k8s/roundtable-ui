@@ -7,7 +7,8 @@ vi.mock('./usePolledFetch', () => ({ usePolledFetch: vi.fn() }))
 
 const polled = vi.mocked(usePolledFetch)
 const serve = (data: unknown) => {
-  polled.mockReturnValue({ data, loading: false, error: null, errorStatus: undefined, updatedAt: null, refresh: () => {} } as never)
+  const result: ReturnType<typeof usePolledFetch> = { data, loading: false, error: null, errorStatus: undefined, updatedAt: null, refresh: () => {} }
+  polled.mockReturnValue(result)
 }
 
 beforeEach(() => {
