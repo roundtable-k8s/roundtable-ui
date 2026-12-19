@@ -233,14 +233,17 @@ export function RunHistory({ namespace, name, selected, onSelect }: {
   return (
     <section aria-label="run history">
       <DataTable label="Run history" density="compact" columns={[
+        // Stryker disable StringLiteral: column keys are internal identifiers; the header text is what the user reads and is asserted
         { key: 'time', header: 'Time' },
         { key: 'outcome', header: 'Outcome' },
         { key: 'duration', header: 'Duration' },
         { key: 'cost', header: 'Cost' },
         { key: 'turns', header: 'Turns / tool calls' },
         { key: 'result', header: 'Result' },
+        // Stryker restore StringLiteral
       ]}>
           {runs.map((r, i) => (
+            // Stryker disable next-line LogicalOperator: the React key only tells rows apart; it is never rendered
             <tr key={`${r.time}-${r.run ?? r.key ?? i}`}
               // Stryker disable next-line ConditionalExpression,EqualityOperator,LogicalOperator,StringLiteral,ArrayDeclaration: the selected-row highlight is a style string only
               className={`border-b border-roundtable-steel/50 last:border-0 ${r.run && r.run === selected ? 'bg-roundtable-gold/5' : ''}`}>
@@ -280,6 +283,7 @@ export function RunResultViewer({ namespace, name, run, onClose }: {
   const error = fetchError ?? ''
   const [raw, setRaw] = useState(false)
 
+  // Stryker disable next-line StringLiteral: text is read only inside the result branches, which need a result
   const text = result ? runResultText(result) : ''
   const truncated = result?.outputTruncated || result?.steps?.some((s) => s.outputTruncated)
 
@@ -334,6 +338,7 @@ export function RunResultViewer({ namespace, name, run, onClose }: {
 
 export function ScheduleYaml({ namespace, name }: { namespace: string; name: string }) {
   const [yaml, setYaml] = useState<string | null>(null)
+  // Stryker disable next-line StringLiteral: the first render does read this value, but a test cannot observe that first frame: the effect resets the error to '' before any assertion can run
   const [error, setError] = useState('')
 
   useEffect(() => {
@@ -371,6 +376,7 @@ const SCHEDULE_TABS = [{ id: 'runs', label: 'Run history' }, { id: 'yaml', label
  * and open confirm dialog never carry over from the previous schedule.
  */
 export function ScheduleDetailPage() {
+  // Stryker disable next-line StringLiteral: the route always supplies both params, so the defaults are never used
   const { namespace = '', name = '' } = useParams()
   return <ScheduleDetailBody key={`${namespace}/${name}`} namespace={namespace} name={name} />
 }
