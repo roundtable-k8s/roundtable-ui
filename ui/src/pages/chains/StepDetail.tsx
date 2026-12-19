@@ -35,8 +35,7 @@ function StepKVOutput({ chainName, stepName }: { chainName: string; stepName: st
 
 export function StepDetail({ step, chainName }: { step: ChainStep; chainName: string }) {
   const cfg = getKnightConfig(step.knight)
-  // Stryker disable next-line ConditionalExpression,EqualityOperator: a retry count is 0 or more, and for 0 both branches print '0' (`${0}` is '0'), so the condition and the comparison can change without any output changing
-  const retriesText = step.retryCount > 0 ? `${step.retryCount}` : '0'
+  const retriesText = `${step.retryCount}`
   return (
     <div className="bg-roundtable-navy border border-roundtable-steel rounded-lg p-4 mt-2">
       <div className="flex items-center gap-2 mb-3">
