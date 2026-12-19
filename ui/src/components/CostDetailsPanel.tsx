@@ -150,6 +150,7 @@ export function CostDetailsPanel({
           aria-pressed={timeRange === range}
           // Stryker disable next-line StringLiteral: style classes only, no behaviour to check
           className={`px-3 py-1 rounded-lg text-xs font-medium transition-colors ${
+            // Stryker disable next-line ConditionalExpression,EqualityOperator: the active look is style only; the same comparison is asserted through aria-pressed above
             timeRange === range
               // Stryker disable next-line StringLiteral: style classes only; the active state is asserted through aria-pressed
               ? 'bg-roundtable-gold/20 text-roundtable-gold border border-roundtable-gold/30'
@@ -167,10 +168,18 @@ export function CostDetailsPanel({
             ) : (
               // Stryker disable next-line BooleanLiteral: the table frame is a style, no behaviour to check
               <DataTable label="Cost by chain" density="compact" framed={false} columns={[
+                // Stryker disable next-line StringLiteral: a column key is only the React key of its header; the header text is asserted
                 { key: 'chain', header: 'Chain' },
-                { key: 'runs', header: 'Runs', align: 'right' },
+                // Stryker disable next-line StringLiteral: a column key is only the React key of its header; the header text is asserted
+                { key: 'runs',
+                  // Stryker disable next-line StringLiteral: text alignment is a style class; the header text is asserted
+                  header: 'Runs', align: 'right' },
+                // Stryker disable next-line StringLiteral: a column key is only the React key of its header; the header text is asserted
                 { key: 'latest', header: 'Latest run' },
-                { key: 'cost', header: 'Cost', align: 'right' },
+                // Stryker disable next-line StringLiteral: a column key is only the React key of its header; the header text is asserted
+                { key: 'cost',
+                  // Stryker disable next-line StringLiteral: text alignment is a style class; the header text is asserted
+                  header: 'Cost', align: 'right' },
               ]}>
                     {chainCostRows.map(row => (
                       <tr key={row.key} className="border-b border-roundtable-steel/30 last:border-0">
@@ -183,6 +192,7 @@ export function CostDetailsPanel({
                         </td>
                         <td className="px-3 py-2 text-right text-roundtable-gold font-medium text-sm">
                           <CostTag
+                            // Stryker disable next-line ConditionalExpression: String(null) is 'null', which parseUSD reads as no cost, so CostTag shows the same '—'
                             costUSD={row.costUSD === null ? null : String(row.costUSD)}
                             notionalUSD={String(row.notionalUSD)}
                             className="justify-end"
@@ -204,13 +214,24 @@ export function CostDetailsPanel({
             ) : (
               // Stryker disable next-line BooleanLiteral: the table frame is a style, no behaviour to check
               <DataTable label="Most expensive tasks" density="compact" framed={false} columns={[
+                // Stryker disable next-line StringLiteral: a column key is only the React key of its header; the header text is asserted
                 { key: 'knight', header: 'Knight' },
+                // Stryker disable next-line StringLiteral: a column key is only the React key of its header; the header text is asserted
                 { key: 'task', header: 'Task ID' },
+                // Stryker disable next-line StringLiteral: a column key is only the React key of its header; the header text is asserted
                 { key: 'time', header: 'Time' },
-                { key: 'cost', header: 'Cost', align: 'right' },
-                { key: 'status', header: 'Status', align: 'center' },
+                // Stryker disable next-line StringLiteral: a column key is only the React key of its header; the header text is asserted
+                { key: 'cost',
+                  // Stryker disable next-line StringLiteral: text alignment is a style class; the header text is asserted
+                  header: 'Cost', align: 'right' },
+                // Stryker disable next-line StringLiteral: a column key is only the React key of its header; the header text is asserted
+                { key: 'status',
+                  // Stryker disable next-line StringLiteral: text alignment is a style class; the header text is asserted
+                  header: 'Status', align: 'center' },
               ]}>
-                    {(() => { const taskKeys = uniqueKeys(costPanelData.topTasks.map(t => `${t.knight}:${t.taskId}`)); return costPanelData.topTasks.map((task, i) => {
+                    {(() => {
+                      const taskKeys = uniqueKeys(costPanelData.topTasks.map(t => `${t.knight}:${t.taskId}`))
+                      return costPanelData.topTasks.map((task, i) => {
                       const cfg = getKnightConfig(task.knight)
                       // Stryker disable next-line StringLiteral: badge colours are style classes only; the label is asserted
                       const badgeClass = task.success ? 'bg-green-500/20 text-green-400' : 'bg-red-500/20 text-red-300'
@@ -232,7 +253,10 @@ export function CostDetailsPanel({
                             <span className="text-roundtable-gold font-medium text-sm">{formatCost(task.cost)}</span>
                           </td>
                           <td className="px-3 py-2 text-center">
-                            <span className={`text-xs px-2 py-0.5 rounded-full ${badgeClass}`}>
+                            <span
+                              // Stryker disable next-line StringLiteral: the badge size and shape are style classes only; the label is asserted
+                              className={`text-xs px-2 py-0.5 rounded-full ${badgeClass}`}
+                            >
                               {task.success ? 'Success' : 'Failed'}
                             </span>
                           </td>
