@@ -1,9 +1,28 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
-import { render, screen, waitFor, fireEvent } from '@testing-library/react'
+import { render, screen, waitFor, fireEvent, act } from '@testing-library/react'
+import { useEffect } from 'react'
 import { ReactFlowProvider } from '@xyflow/react'
 import { KnightNode, FleetGraph, buildEdges } from './FleetGraph'
 import type { NatsEvent } from '../hooks/useWebSocket'
 import type { Knight } from '../hooks/useFleet'
+
+// Wrap the real ReactFlow to record the props it is given and to hand onInit a fake instance
+const rf = vi.hoisted(() => ({
+  props: null as null | Record<string, unknown>,
+  fitView: undefined as undefined | ((opts?: unknown) => void),
+}))
+vi.mock('@xyflow/react', async (orig) => {
+  const actual = await orig<typeof import('@xyflow/react')>()
+  const Real = actual.ReactFlow
+  function Spy(props: Record<string, unknown> & { onInit?: (i: unknown) => void }) {
+    rf.props = props
+    useEffect(() => {
+      if (rf.fitView) props.onInit?.({ fitView: rf.fitView })
+    }, [props])
+    return <Real {...(props as object)} />
+  }
+  return { ...actual, ReactFlow: Spy }
+})
 
 // React Flow measures nodes with ResizeObserver, which jsdom does not provide
 if (!('ResizeObserver' in globalThis)) {
@@ -495,5 +514,154 @@ describe('buildEdges details', () => {
     const edges = buildEdges(names, [taskEvent('galahad', 'ghost'), taskEvent('ghost')])
     expect(edges.find((e) => e.source === 'ghost' || e.target === 'ghost')).toBeUndefined()
     expect(edges.every((e) => e.id === 'tim-galahad' || e.id === 'tim-kay')).toBe(true)
+  })
+})
+
+describe('FleetGraph mutants: props, timers and live updates', () => {
+  const edgeIds = () => (rf.props!.edges as { id: string }[]).map((e) => e.id).sort()
+  const resultFor = (knight: string, taskId: string): NatsEvent => ({
+    type: 'result', subject: `fleet-a.results.${taskId}`, data: { knight, task_id: taskId },
+    timestamp: '2026-06-10T12:00:00Z', live: true,
+  })
+  afterEach(() => { vi.useRealTimers(); rf.fitView = undefined; rf.props = null })
+
+  it('passes fit-view padding and hides the attribution', () => {
+    render(<FleetGraph knights={fleet('galahad')} events={[]} connected />)
+    expect(rf.props!.fitViewOptions).toEqual({ padding: 0.2 })
+    expect(rf.props!.proOptions).toEqual({ hideAttribution: true })
+  })
+
+  it('fits the view with padding through the instance given at init', () => {
+    const fitView = vi.fn()
+    rf.fitView = fitView
+    vi.spyOn(globalThis, 'requestAnimationFrame').mockImplementation((cb) => { cb(0); return 1 })
+    render(<FleetGraph knights={fleet('galahad')} events={[]} connected />)
+    expect(fitView).toHaveBeenCalledWith({ padding: 0.2 })
+  })
+
+  it('makes the hub and the knights draggable', async () => {
+    const { container } = render(<FleetGraph knights={fleet('galahad')} events={[]} connected />)
+    await waitFor(() => expect(container.querySelector('.react-flow__node-knight')).not.toBeNull())
+    expect(container.querySelector('.react-flow__node-hub')!.classList.contains('draggable')).toBe(true)
+    expect(container.querySelector('.react-flow__node-knight')!.classList.contains('draggable')).toBe(true)
+  })
+
+  it('shows an unreported status as offline and dims the node', async () => {
+    const { container } = render(<FleetGraph knights={fleet('galahad')} events={[]} connected />)
+    await waitFor(() => expect(container.querySelector('.react-flow__node-knight')).not.toBeNull())
+    const wrapper = container.querySelector('.react-flow__node-knight > div') as HTMLElement
+    expect(wrapper.style.filter).toBe('grayscale(0.6) opacity(0.5)')
+  })
+
+  it('publishes edges only after the 300ms debounce', () => {
+    vi.useFakeTimers()
+    render(<FleetGraph knights={fleet('galahad', 'kay')} events={[]} connected />)
+    expect(rf.props!.edges).toEqual([])
+    act(() => { vi.advanceTimersByTime(299) })
+    expect(rf.props!.edges).toEqual([])
+    act(() => { vi.advanceTimersByTime(1) })
+    expect(edgeIds()).toEqual(['tim-galahad', 'tim-kay'])
+  })
+
+  it('drops edges of a knight that left the fleet before the rebuild', () => {
+    vi.useFakeTimers()
+    const { rerender } = render(<FleetGraph knights={fleet('galahad', 'kay')} events={[]} connected />)
+    act(() => { vi.advanceTimersByTime(300) })
+    expect(edgeIds()).toEqual(['tim-galahad', 'tim-kay'])
+    rerender(<FleetGraph knights={fleet('galahad')} events={[]} connected />)
+    expect(edgeIds()).toEqual(['tim-galahad'])
+  })
+
+  it('keeps an edge only when both endpoints are nodes', () => {
+    vi.useFakeTimers()
+    const { rerender } = render(<FleetGraph knights={fleet('galahad', 'kay')} events={[taskEvent('kay', 'galahad')]} connected />)
+    act(() => { vi.advanceTimersByTime(300) })
+    expect(edgeIds()).toContain('galahad->kay')
+    rerender(<FleetGraph knights={fleet('galahad')} events={[taskEvent('kay', 'galahad')]} connected />)
+    expect(edgeIds()).toEqual(['tim-galahad'])
+  })
+
+  it('uses the latest onKnightClick handler', async () => {
+    const first = vi.fn()
+    const second = vi.fn()
+    const { container, rerender } = render(<FleetGraph knights={fleet('galahad')} events={[]} connected onKnightClick={first} />)
+    await waitFor(() => expect(container.querySelector('.react-flow__node-knight')).not.toBeNull())
+    rerender(<FleetGraph knights={fleet('galahad')} events={[]} connected onKnightClick={second} />)
+    fireEvent.click(container.querySelector('.react-flow__node-knight')!)
+    expect(second).toHaveBeenCalledWith('galahad')
+    expect(first).not.toHaveBeenCalled()
+  })
+
+  it('keeps a knight at its place when the fleet grows', async () => {
+    const at = (c: HTMLElement) => (c.querySelector('.react-flow__node[data-id="b"]') as HTMLElement).style.transform
+    const { container, rerender } = render(<FleetGraph knights={fleet('a', 'b')} events={[]} connected />)
+    await waitFor(() => expect(container.querySelectorAll('.react-flow__node-knight')).toHaveLength(2))
+    const before = at(container)
+    rerender(<FleetGraph knights={fleet('a', 'b', 'c')} events={[]} connected />)
+    await waitFor(() => expect(container.querySelectorAll('.react-flow__node-knight')).toHaveLength(3))
+    expect(at(container)).toBe(before)
+  })
+
+  it('updates the hub and the knights when props change after mount', async () => {
+    const { container, rerender } = render(
+      <FleetGraph knights={fleet('galahad')} events={[]} connected knightStatuses={{ galahad: 'online' }} />,
+    )
+    expect(await screen.findByText('online')).toBeInTheDocument()
+    rerender(<FleetGraph knights={fleet('galahad')} events={[]} connected={false} knightStatuses={{ galahad: 'online' }} />)
+    await waitFor(() => {
+      const el = container.querySelector<HTMLElement>('.react-flow__node-hub [style*="border"]')
+      expect(el?.style.border).toContain('rgb(239, 68, 68)')
+    })
+    rerender(<FleetGraph knights={fleet('galahad')} events={[taskEvent('galahad', '', 't1')]} connected={false} knightStatuses={{ galahad: 'online' }} />)
+    expect(await screen.findByText('busy')).toBeInTheDocument()
+    expect(screen.getByText('1 msgs')).toBeInTheDocument()
+    rerender(<FleetGraph knights={fleet('galahad')} events={[taskEvent('galahad', '', 't1')]} connected={false} knightStatuses={{ galahad: 'degraded' }} />)
+    expect(await screen.findByText('degraded')).toBeInTheDocument()
+  })
+
+  it('re-reads domains when a knight changes domain but keeps its name', async () => {
+    const fleetOf = (domain: string) => [{ name: 'rt-ui', domain, status: 'online' }] as unknown as Knight[]
+    const statuses = { 'rt-ui': 'online' }
+    const { rerender } = render(<FleetGraph knights={fleetOf('ui')} events={[taskEvent('web', '', 't1')]} connected knightStatuses={statuses} />)
+    expect(await screen.findByText('online')).toBeInTheDocument()
+    rerender(<FleetGraph knights={fleetOf('web')} events={[taskEvent('web', '', 't1')]} connected knightStatuses={statuses} />)
+    expect(await screen.findByText('busy')).toBeInTheDocument()
+  })
+
+  it('ignores a result that names a knight outside the fleet', async () => {
+    render(<FleetGraph knights={fleet('galahad')} events={[resultFor('ghost', 't9')]} connected knightStatuses={{ galahad: 'online' }} />)
+    expect(await screen.findByText('online')).toBeInTheDocument()
+  })
+
+  it('tracks a task by the id in its payload, and by the subject id when the payload has none', async () => {
+    const payloadId: NatsEvent = { ...taskEvent('galahad', '', 'subj'), data: { task_id: 'payload' } }
+    const done = render(
+      <FleetGraph knights={fleet('galahad')} events={[payloadId, resultFor('galahad', 'payload')]} connected knightStatuses={{ galahad: 'online' }} />,
+    )
+    expect(await screen.findByText('1 tasks')).toBeInTheDocument()
+    expect(screen.queryByText('busy')).toBeNull()
+    done.unmount()
+    const noPayloadId: NatsEvent = { ...taskEvent('galahad', '', 'subj'), data: {} }
+    render(<FleetGraph knights={fleet('galahad')} events={[noPayloadId]} connected knightStatuses={{ galahad: 'online' }} />)
+    expect(await screen.findByText('busy')).toBeInTheDocument()
+  })
+
+  it('does not mark busy for a task with no id anywhere', async () => {
+    const anon: NatsEvent = { type: 'task', subject: 'fleet-a.tasks.galahad', data: {}, timestamp: '2026-06-10T12:00:00Z', live: true }
+    render(<FleetGraph knights={fleet('galahad')} events={[anon]} connected knightStatuses={{ galahad: 'online' }} />)
+    expect(await screen.findByText('1 tasks')).toBeInTheDocument()
+    expect(screen.queryByText('busy')).toBeNull()
+  })
+})
+
+describe('buildEdges with domain-mapped unknown knights', () => {
+  const dom = new Map([['galahad', 'galahad'], ['x', 'phantom'], ['p', 'phantom']])
+  it('skips an edge whose sender maps to a knight that is not a node', () => {
+    const edges = buildEdges(['galahad'], [taskEvent('galahad', 'x')], dom)
+    expect(edges.map((e) => e.id)).toEqual(['tim-galahad'])
+  })
+  it('skips an edge whose target maps to a knight that is not a node', () => {
+    const edges = buildEdges(['galahad'], [taskEvent('p', '')], dom)
+    expect(edges.map((e) => e.id)).toEqual(['tim-galahad'])
   })
 })
