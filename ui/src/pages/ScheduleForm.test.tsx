@@ -4,6 +4,8 @@ import { Link, MemoryRouter, Route, Routes } from 'react-router-dom'
 import { ScheduleFormPage, NextRunsPreview } from './ScheduleForm'
 import { nextRuns } from '../lib/cron'
 import { apiGet, apiPost, apiPut, ApiError } from '../lib/api'
+import * as store from '../lib/polledStore'
+import { schedulePreviewUrl } from '../lib/schedules'
 import type { CardEntry } from '../lib/cards'
 import knightJson from '../lib/__fixtures__/schedule-manifests/knight.json?raw'
 import knightYaml from '../lib/__fixtures__/schedule-manifests/knight.yaml?raw'
@@ -762,5 +764,147 @@ describe('NextRunsPreview: more cases', () => {
     expect(mockGet).not.toHaveBeenCalled()
     await flush(400)
     expect(mockGet).toHaveBeenCalledTimes(1)
+  })
+})
+
+// Mutation-run gaps: each test pins a behaviour a user sees, so a wrong change to the form fails it.
+describe('ScheduleFormPage: mutation gaps', () => {
+  // Serve the standard fixtures, with the edit's manifest changed by `edit`.
+  function serveManifest(edit: (m: any) => void) {
+    const m = JSON.parse(knightJson)
+    edit(m)
+    serve()
+    const base = mockGet.getMockImplementation()!
+    mockGet.mockImplementation((url: string) => (url.endsWith('/manifest?format=json') ? Promise.resolve(m) : base(url)))
+  }
+  const options = (label: string) => Array.from((screen.getByLabelText(label) as HTMLSelectElement).options).map((o) => o.value)
+
+  it('keeps the spinner until the manifest has loaded, not only the schedule', async () => {
+    mockGet.mockImplementation((url: string) => {
+      if (url === '/api/config') return Promise.resolve({ fleetPrefix: 'fleet', namespace: 'roundtable' })
+      if (url.startsWith('/api/chains')) return Promise.resolve([])
+      if (url === '/api/schedules/roundtable/morning-brief') return Promise.resolve({ name: 'morning-brief', namespace: 'roundtable', managedBy: 'api' })
+      return new Promise(() => {})
+    })
+    renderAt('/schedules/roundtable/morning-brief/edit')
+    await act(async () => {})
+    expect(screen.queryByLabelText('Name')).toBeNull()
+  })
+
+  it('types a chain when the chains answer is not a list', async () => {
+    mockGet.mockImplementation((url: string) => {
+      if (url.startsWith('/api/chains')) return Promise.resolve({ message: 'not a list' })
+      return Promise.resolve({ namespace: 'roundtable' })
+    })
+    renderAt('/schedules/new')
+    fireEvent.click(screen.getByRole('radio', { name: /Chain/ }))
+    await act(async () => {})
+    expect(screen.getByLabelText('Chain').tagName).toBe('INPUT')
+  })
+
+  it('remounts the form for the same name in another namespace', async () => {
+    serve()
+    const other = JSON.parse(knightJson)
+    other.metadata.namespace = 'team-x'
+    const base = mockGet.getMockImplementation()!
+    mockGet.mockImplementation((url: string) => {
+      if (url === '/api/schedules/team-x/morning-brief') return Promise.resolve({ name: 'morning-brief', namespace: 'team-x', managedBy: 'api' })
+      if (url === '/api/schedules/team-x/morning-brief/manifest?format=json') return Promise.resolve(other)
+      return base(url)
+    })
+    render(
+      <MemoryRouter initialEntries={['/schedules/roundtable/morning-brief/edit']}>
+        <Link to="/schedules/team-x/morning-brief/edit">other namespace</Link>
+        <Routes>
+          <Route path="/schedules/:namespace/:name/edit" element={<ScheduleFormPage />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+    await waitFor(() => expect(screen.getByLabelText('Namespace')).toHaveValue('roundtable'))
+    fireEvent.click(screen.getByRole('link', { name: 'other namespace' }))
+    await waitFor(() => expect(screen.getByLabelText('Namespace')).toHaveValue('team-x'))
+  })
+
+  it('keeps a field error when the target kind changes', async () => {
+    serve()
+    mockPost.mockRejectedValue(new ApiError(400, 'invalid request: spec.source.schedule.cron: "every day" is not a valid cron expression', 'spec.source.schedule.cron'))
+    renderAt('/schedules/new')
+    change('Name', 'x')
+    fireEvent.click(screen.getByRole('button', { name: /Create schedule/ }))
+    await screen.findByTestId('error-schedule-cron')
+    fireEvent.click(screen.getByRole('radio', { name: /Chain/ }))
+    expect(screen.getByTestId('error-schedule-cron')).toHaveTextContent('"every day" is not a valid cron expression')
+  })
+
+  it('shows a plain Error that carries a field as a banner, not as that field', async () => {
+    serve()
+    mockPost.mockRejectedValue(Object.assign(new Error('boom'), { field: 'spec.source.schedule.cron' }))
+    renderAt('/schedules/new')
+    change('Name', 'x')
+    fireEvent.click(screen.getByRole('button', { name: /Create schedule/ }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('boom')
+    expect(screen.queryByTestId('error-schedule-cron')).toBeNull()
+  })
+
+  it('shows a save error as the only alert, and no alert before a save fails', async () => {
+    serve()
+    renderAt('/schedules/new')
+    await act(async () => {})
+    expect(screen.queryByRole('alert')).toBeNull()
+    mockPost.mockRejectedValue(new ApiError(409, 'conflict: banner'))
+    change('Name', 'x')
+    fireEvent.click(screen.getByRole('button', { name: /Create schedule/ }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('conflict: banner')
+  })
+
+  it('lists a table the manifest names, sorted with the known ones', async () => {
+    serveManifest((m) => { m.spec.roundTableRef = { name: 'aaa-legacy' } })
+    renderAt('/schedules/roundtable/morning-brief/edit')
+    await waitFor(() => expect(screen.getByLabelText('Knight')).toHaveValue('galahad'))
+    expect(options('Table')).toEqual(['', 'aaa-legacy', 'fleet-a', 'fleet-b'])
+  })
+
+  it('types a knight, and a knight name in the list is sorted', async () => {
+    // No known knight on this table: the knight is typed.
+    serveManifest((m) => { m.spec.roundTableRef = { name: 'aaa-legacy' }; m.spec.target.knight.name = '' })
+    renderAt('/schedules/roundtable/morning-brief/edit')
+    await waitFor(() => expect(screen.getByLabelText('Knight').tagName).toBe('INPUT'))
+    change('Knight', 'typed-knight')
+    expect(yaml()).toContain('      name: typed-knight\n')
+  })
+
+  it('sorts the knights of the table, including one the manifest names', async () => {
+    serveManifest((m) => { m.spec.target.knight.name = 'aaron' })
+    renderAt('/schedules/roundtable/morning-brief/edit')
+    await waitFor(() => expect(screen.getByLabelText('Knight')).toHaveValue('aaron'))
+    expect(options('Knight').slice(1)).toEqual(['aaron', 'galahad'])
+  })
+
+  it('sorts the chains', async () => {
+    mockGet.mockImplementation((url: string) => {
+      if (url.startsWith('/api/chains')) return Promise.resolve([{ name: 'zeta' }, { name: 'alpha' }])
+      return Promise.resolve({ namespace: 'roundtable' })
+    })
+    renderAt('/schedules/new')
+    fireEvent.click(screen.getByRole('radio', { name: /Chain/ }))
+    await waitFor(() => expect(screen.getByLabelText('Chain').tagName).toBe('SELECT'))
+    expect(options('Chain').slice(1)).toEqual(['alpha', 'zeta'])
+  })
+
+  it('keeps the other gateway runs when the preview is refreshed and fails', async () => {
+    vi.useFakeTimers()
+    try {
+      const url = schedulePreviewUrl('0 7 * * *', 'UTC', 5)
+      mockGet.mockResolvedValueOnce({ times: [{ time: '2026-11-26T07:00:00Z', local: 'remote row' }] })
+      render(<NextRunsPreview cron="0 7 * * *" timeZone="UTC" now={new Date('2026-11-25T18:00:00Z')} />)
+      await act(async () => { await vi.advanceTimersByTimeAsync(500) })
+      expect(screen.getByRole('listitem')).toHaveTextContent('remote row')
+      mockGet.mockRejectedValueOnce(new ApiError(502, 'bad gateway'))
+      await act(async () => { await store.refresh(url, { withTotal: false, text: false }) })
+      expect(screen.queryByText('remote row')).toBeNull()
+      expect(screen.getAllByRole('listitem')).toHaveLength(3)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })
