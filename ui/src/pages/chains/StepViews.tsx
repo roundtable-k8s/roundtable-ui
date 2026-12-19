@@ -129,13 +129,21 @@ export function FanOutProgress({ step }: { step: ChainStep & { fanOut: ChainFanO
           framed={false}
           className="mt-2"
           columns={[
+          // Stryker disable next-line StringLiteral: the column key is only a React key on the <th>; the header text is what users see and is asserted
           { key: 'index', header: '#' },
+          // Stryker disable next-line StringLiteral: the column key is only a React key on the <th>; the header text is what users see and is asserted
           { key: 'phase', header: 'Phase' },
+          // Stryker disable next-line StringLiteral: the column key is only a React key on the <th>; the header text is what users see and is asserted
           { key: 'pod', header: 'Pod' },
+          // Stryker disable next-line StringLiteral: the column key is only a React key on the <th>; the header text is what users see and is asserted
           { key: 'elapsed', header: 'Elapsed' },
+          // Stryker disable next-line StringLiteral: the column key is only a React key on the <th>; the header text is what users see and is asserted
           { key: 'heartbeat', header: 'Heartbeat' },
+          // Stryker disable next-line StringLiteral: the column key is only a React key on the <th>; the header text is what users see and is asserted
           { key: 'activity', header: <span className="sr-only">Activity</span> },
+          // Stryker disable next-line StringLiteral: the column key is only a React key on the <th>; the header text is what users see and is asserted
           { key: 'output', header: 'Output' },
+          // Stryker disable next-line StringLiteral: the column key is only a React key on the <th>; the header text is what users see and is asserted
           { key: 'error', header: 'Error' },
           ]}
         >
@@ -167,11 +175,17 @@ export function FanOutProgress({ step }: { step: ChainStep & { fanOut: ChainFanO
 }
 
 const LOOP_BODY_COLUMNS = [
+  // Stryker disable next-line StringLiteral: the column key is only a React key on the <th>; the header text is what users see and is asserted
   { key: 'step', header: 'Step' },
+  // Stryker disable next-line StringLiteral: the column key is only a React key on the <th>; the header text is what users see and is asserted
   { key: 'phase', header: 'Phase' },
+  // Stryker disable next-line StringLiteral: the column key is only a React key on the <th>; the header text is what users see and is asserted
   { key: 'pod', header: 'Pod' },
+  // Stryker disable next-line StringLiteral: the column key is only a React key on the <th>; the header text is what users see and is asserted
   { key: 'elapsed', header: 'Elapsed' },
+  // Stryker disable next-line StringLiteral: the column key is only a React key on the <th>; the header text is what users see and is asserted
   { key: 'heartbeat', header: 'Heartbeat' },
+  // Stryker disable next-line StringLiteral: the column key is only a React key on the <th>; the header text is what users see and is asserted
   { key: 'activity', header: 'Activity' },
 ]
 
