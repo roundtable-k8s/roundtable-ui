@@ -3,7 +3,7 @@ import { useConfig } from '../hooks/useConfig'
 import { traceUrl } from '../lib/trace'
 
 /** "View trace" link; renders nothing without a configured template or a trace ID. `size` sets the text size (default `sm`); `className` adds classes to the link. */
-// Stryker disable next-line StringLiteral: the size is only compared with 'xs', so an empty or other default renders the same text-sm class
+// Stryker disable next-line StringLiteral: two defaults. size = 'sm' is only compared with 'xs', so any other default renders the same text-sm class; className = '' only supplies extra class tokens, so a different default adds a CSS class to the link without changing its href, target or click behaviour
 export function TraceLink({ traceId, size = 'sm', className = '', traceUrlTemplate }: {
   traceId?: string
   size?: 'sm' | 'xs'
