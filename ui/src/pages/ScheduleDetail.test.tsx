@@ -997,3 +997,130 @@ describe('ScheduleDetailPage states and tabs', () => {
     await waitFor(() => expect(mockApiGet.mock.calls.filter((c) => c[0] === '/api/schedules/roundtable/morning-digest').length).toBeGreaterThan(before))
   })
 })
+
+describe('ScheduleDetail: states the mutation run found unchecked', () => {
+  const runProps = { namespace: 'roundtable', name: 'morning-digest', selected: null, onSelect: () => {} }
+  const spinner = () => screen.queryByRole('status', { name: 'Loading' })
+
+  it('shows the empty state, not a spinner, when the run history answer is null', async () => {
+    mockApiGet.mockResolvedValue(null)
+    render(<MemoryRouter><RunHistory {...runProps} /></MemoryRouter>)
+    expect(await screen.findByText('No runs yet')).toBeInTheDocument()
+    expect(spinner()).toBeNull()
+  })
+
+  it('shows the empty state when the run history answer has no runs field', async () => {
+    mockApiGet.mockResolvedValue({})
+    render(<MemoryRouter><RunHistory {...runProps} /></MemoryRouter>)
+    expect(await screen.findByText('No runs yet')).toBeInTheDocument()
+    expect(screen.queryByRole('table')).toBeNull()
+  })
+
+  it('shows a spinner only while the schedule is loading', async () => {
+    mockApiGet.mockReturnValue(new Promise(() => {}))
+    renderPage()
+    expect(spinner()).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'summary' })).toBeNull()
+  })
+
+  it('shows no spinner once the schedule and its run history have loaded', async () => {
+    mockApi(sched())
+    renderPage()
+    await screen.findByRole('region', { name: 'summary' })
+    await screen.findByRole('table', { name: /run history/i })
+    expect(spinner()).toBeNull()
+  })
+
+  it('shows no spinner when the schedule answer is null', async () => {
+    mockApiGet.mockResolvedValue(null)
+    renderPage()
+    await waitFor(() => expect(mockApiGet).toHaveBeenCalled())
+    await new Promise((r) => setTimeout(r, 20))
+    expect(spinner()).toBeNull()
+    expect(screen.queryByRole('region', { name: 'summary' })).toBeNull()
+  })
+
+  it('shows no spinner on a schedule load error', async () => {
+    mockApiGet.mockRejectedValue(new Error('no such schedule'))
+    renderPage()
+    expect(await screen.findByText(/Failed to load schedule: no such schedule/)).toBeInTheDocument()
+    expect(spinner()).toBeNull()
+  })
+
+  it('shows the next-run tooltip as empty when the schedule has no next run', async () => {
+    mockApi(sched({ nextRunAt: undefined }))
+    renderPage()
+    const label = await screen.findByText('Next run')
+    expect(label.nextElementSibling).toHaveAttribute('title', '')
+  })
+
+  it('shows a spinner only while the run result is loading, and none after it loads or fails', async () => {
+    mockApiGet.mockResolvedValue(result)
+    const { unmount } = render(<MemoryRouter><RunResultViewer namespace="roundtable" name="morning-digest" run="digest-2" onClose={() => {}} /></MemoryRouter>)
+    expect(await screen.findByTestId('result-rendered')).toBeInTheDocument()
+    expect(spinner()).toBeNull()
+    unmount()
+
+    mockApiGet.mockRejectedValue(new Error('gone'))
+    render(<MemoryRouter><RunResultViewer namespace="roundtable" name="morning-digest" run="digest-2" onClose={() => {}} /></MemoryRouter>)
+    expect(await screen.findByText('Failed to load the result: gone')).toBeInTheDocument()
+    expect(spinner()).toBeNull()
+  })
+
+  it('shows no task details block for a task with nothing to show', async () => {
+    mockApiGet.mockResolvedValue({ target: 'knight', run: 'x', task: {} })
+    render(<MemoryRouter><RunResultViewer namespace="roundtable" name="morning-digest" run="x" onClose={() => {}} /></MemoryRouter>)
+    await screen.findByText('The run produced no output.')
+    expect(screen.queryByLabelText('task details')).toBeNull()
+  })
+
+  it('drops the previous manifest while the next one loads', async () => {
+    mockApiGetText.mockImplementation((url: string) => url.includes('/old/') ? Promise.resolve(YAML) : new Promise<string>(() => {}))
+    const { rerender } = render(<ScheduleYaml namespace="roundtable" name="old" />)
+    expect(await screen.findByTestId('schedule-yaml')).toHaveTextContent('name: morning-digest')
+    rerender(<ScheduleYaml namespace="roundtable" name="new" />)
+    expect(screen.queryByTestId('schedule-yaml')).toBeNull()
+    expect(spinner()).toBeInTheDocument()
+  })
+
+  it('ignores a late manifest failure for the schedule it no longer shows', async () => {
+    let failOld!: (e: Error) => void
+    mockApiGetText.mockImplementation((url: string) => url.includes('/old/')
+      ? new Promise<string>((_, reject) => { failOld = reject })
+      : Promise.resolve('name: new'))
+    const { rerender } = render(<ScheduleYaml namespace="roundtable" name="old" />)
+    rerender(<ScheduleYaml namespace="roundtable" name="new" />)
+    expect(await screen.findByTestId('schedule-yaml')).toHaveTextContent('name: new')
+    failOld(new Error('late'))
+    await new Promise((r) => setTimeout(r, 20))
+    expect(screen.queryByText(/Failed to load the manifest/)).toBeNull()
+    expect(screen.getByTestId('schedule-yaml')).toHaveTextContent('name: new')
+  })
+
+  it('clears an earlier action error while the next action is still pending', async () => {
+    let release!: (v: unknown) => void
+    mockApiPost.mockRejectedValueOnce(new Error('first failed')).mockReturnValueOnce(new Promise((r) => { release = r }))
+    render(<MemoryRouter><ScheduleActions s={sched()} onChanged={() => {}} onDeleted={() => {}} /></MemoryRouter>)
+    fireEvent.click(screen.getByRole('button', { name: /Suspend/ }))
+    expect(await screen.findByText('first failed')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /Suspend/ }))
+    await waitFor(() => expect(screen.getByRole('button', { name: /Run now/ })).toBeDisabled())
+    expect(screen.queryByRole('alert')).toBeNull()
+    release({ suspended: true, message: 'done' })
+    expect(await screen.findByRole('status')).toHaveTextContent('done')
+  })
+
+  it('clears an earlier delete error while the next delete is still pending', async () => {
+    let release!: () => void
+    mockApiDelete.mockRejectedValueOnce(new Error('conflict')).mockReturnValueOnce(new Promise<void>((r) => { release = r }))
+    render(<MemoryRouter><ScheduleActions s={sched()} onChanged={() => {}} onDeleted={() => {}} /></MemoryRouter>)
+    fireEvent.click(screen.getByRole('button', { name: /Delete/ }))
+    fireEvent.click(screen.getAllByRole('button', { name: 'Delete' }).at(-1)!)
+    expect(await screen.findByText('conflict')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /Delete/ }))
+    fireEvent.click(screen.getAllByRole('button', { name: 'Delete' }).at(-1)!)
+    await waitFor(() => expect(screen.getByRole('button', { name: /Run now/ })).toBeDisabled())
+    expect(screen.queryByRole('alert')).toBeNull()
+    release()
+  })
+})

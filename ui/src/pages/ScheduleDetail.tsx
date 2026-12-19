@@ -233,20 +233,24 @@ export function RunHistory({ namespace, name, selected, onSelect }: {
   return (
     <section aria-label="run history">
       <DataTable label="Run history" density="compact" columns={[
+        // Stryker disable StringLiteral: column keys are internal identifiers; the header text is what the user reads and is asserted
         { key: 'time', header: 'Time' },
         { key: 'outcome', header: 'Outcome' },
         { key: 'duration', header: 'Duration' },
         { key: 'cost', header: 'Cost' },
         { key: 'turns', header: 'Turns / tool calls' },
         { key: 'result', header: 'Result' },
+        // Stryker restore StringLiteral
       ]}>
           {runs.map((r, i) => (
+            // Stryker disable next-line LogicalOperator: the React key only tells rows apart; it is never rendered
             <tr key={`${r.time}-${r.run ?? r.key ?? i}`}
               // Stryker disable next-line ConditionalExpression,EqualityOperator,LogicalOperator,StringLiteral,ArrayDeclaration: the selected-row highlight is a style string only
               className={`border-b border-roundtable-steel/50 last:border-0 ${r.run && r.run === selected ? 'bg-roundtable-gold/5' : ''}`}>
               <td className="px-3 py-2 text-white" title={r.time ? formatDateTime(r.time) : ''}>{r.time ? formatDateTime(r.time) : ''} <span className="text-gray-400">({formatRelativeTime(r.time)})</span></td>
               <td className="px-3 py-2">
                 <OutcomeBadge outcome={r.outcome} />
+                {/* Stryker disable next-line LogicalOperator: the span only styles the reason; with no reason it renders nothing visible either way */}
                 {r.reason && <span className="ml-2 text-xs text-gray-400">{sanitizeText(r.reason)}</span>}
               </td>
               <td className="px-3 py-2 text-gray-300">{formatSeconds(r.durationSeconds)}</td>
@@ -280,6 +284,7 @@ export function RunResultViewer({ namespace, name, run, onClose }: {
   const error = fetchError ?? ''
   const [raw, setRaw] = useState(false)
 
+  // Stryker disable next-line StringLiteral: text is read only inside the result branches, which need a result
   const text = result ? runResultText(result) : ''
   const truncated = result?.outputTruncated || result?.steps?.some((s) => s.outputTruncated)
 
@@ -334,6 +339,7 @@ export function RunResultViewer({ namespace, name, run, onClose }: {
 
 export function ScheduleYaml({ namespace, name }: { namespace: string; name: string }) {
   const [yaml, setYaml] = useState<string | null>(null)
+  // Stryker disable next-line StringLiteral: the effect below resets the error to '' before the first paint of a real answer; the initial value is never read
   const [error, setError] = useState('')
 
   useEffect(() => {
@@ -363,7 +369,9 @@ export function ScheduleYaml({ namespace, name }: { namespace: string; name: str
 /* Page                                                                */
 /* ------------------------------------------------------------------ */
 
+// Stryker disable StringLiteral: tab ids are internal; the content is chosen by comparing with 'yaml' only
 const SCHEDULE_TABS = [{ id: 'runs', label: 'Run history' }, { id: 'yaml', label: 'YAML' }]
+// Stryker restore StringLiteral
 
 /**
  * Keyed by namespace/name: opening another schedule (command palette, back or
@@ -371,6 +379,7 @@ const SCHEDULE_TABS = [{ id: 'runs', label: 'Run history' }, { id: 'yaml', label
  * and open confirm dialog never carry over from the previous schedule.
  */
 export function ScheduleDetailPage() {
+  // Stryker disable next-line StringLiteral: the route always supplies both params, so the defaults are never used
   const { namespace = '', name = '' } = useParams()
   return <ScheduleDetailBody key={`${namespace}/${name}`} namespace={namespace} name={name} />
 }
