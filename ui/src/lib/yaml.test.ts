@@ -324,4 +324,14 @@ describe('toYaml', () => {
       expect(deep('a\t ')).toBe(`${pad}k: "a\\t "`)
     })
   })
+
+  it('writes a sequence under a quoted or empty key at the key\'s own indent', () => {
+    expect(toYaml({ '': ['a'] })).toBe('"":\n- a\n')
+    expect(toYaml({ '-': ['a'] })).toBe("'-':\n- a\n")
+    expect(toYaml({ true: ['a'] })).toBe('"true":\n- a\n')
+  })
+
+  it('writes a sequence under a complex key one level deeper', () => {
+    expect(toYaml({ ['k'.repeat(129)]: ['a', 'b'] })).toBe(`? ${'k'.repeat(129)}\n: - a\n  - b\n`)
+  })
 })
