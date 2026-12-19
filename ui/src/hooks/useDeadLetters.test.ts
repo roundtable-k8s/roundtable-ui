@@ -18,10 +18,10 @@ describe('useDeadLetters', () => {
     expect(deadLettersUrl('open')).toBe('/api/dead-letters?state=open')
   })
 
-  it('lists every state when no state is given', () => {
+  it('lists every state when no state is given', async () => {
     apiGet.mockResolvedValue({ deadLetters: [] })
     renderHook(() => useDeadLetters())
-    expect(apiGet).toHaveBeenCalledWith('/api/dead-letters', expect.anything())
+    await waitFor(() => expect(apiGet).toHaveBeenCalledWith('/api/dead-letters', expect.anything()))
   })
 
   it('loads the list once and shares it between views of the same state', async () => {
