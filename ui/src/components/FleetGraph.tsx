@@ -288,7 +288,6 @@ export function FleetGraph({ knights, events, connected, knightStatuses = NO_STA
   const knightNames = useMemo(() => (nameKey ? nameKey.split('\n') : []), [nameKey])
   // Stryker disable next-line ArrowFunction,ArrayDeclaration: knightConfig is not read; the node display config comes from getKnightConfig
   const knightConfig = useMemo(() => buildKnightConfigFromFleet(knights), [knights])
-  // Stryker disable next-line StringLiteral,LogicalOperator: only a missing domain reaches the fallback; any fixed string or undefined keys it the same
   const domainKey = knights.map(k => `${k.name}\t${k.domain ?? ''}`).join('\n')
   // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on the joined name/domain pairs so a poll with the same fleet keeps identity
   const domains = useMemo(() => domainIndex(knights), [domainKey])
@@ -359,8 +358,8 @@ export function FleetGraph({ knights, events, connected, knightStatuses = NO_STA
         if (node.id === 'tim') {
           return { ...node, data: { ...node.data, connected, totalMessages: events.length } }
         }
-        // Stryker disable next-line ConditionalExpression: reconcile runs first in the same batch, so every non-hub node has an activity entry
         const act = activity[node.id]
+        // Stryker disable next-line ConditionalExpression: reconcile runs first in the same batch, so every non-hub node has an activity entry
         if (act) {
           return {
             ...node,
