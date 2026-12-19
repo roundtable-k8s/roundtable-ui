@@ -156,6 +156,12 @@ describe('CostDetailsPanel most expensive tasks', () => {
     expect(within(rows[2]).getAllByRole('cell').map(c => c.textContent)).toEqual(
       [expect.stringContaining('kay'), 'task-bad', formatTimestamp('2026-11-20T13:00:00'), '$1.00', 'Failed'])
   })
+  it('keeps each task row when the list is re-sorted', () => {
+    const { rerender } = r(props({ entries: [e('galahad', 1, '2026-11-20T12:00:00', 'task-a'), e('kay', 2, '2026-11-20T13:00:00', 'task-b')] }))
+    const rowA = screen.getByText('task-a').closest('tr')
+    rerender(<MemoryRouter><CostDetailsPanel {...props({ entries: [e('galahad', 5, '2026-11-20T12:00:00', 'task-a'), e('kay', 2, '2026-11-20T13:00:00', 'task-b')] })} /></MemoryRouter>)
+    expect(screen.getByText('task-a').closest('tr')).toBe(rowA)
+  })
   it('renders tasks that share a knight and id without duplicate-key warnings', () => {
     const err = vi.spyOn(console, 'error').mockImplementation(() => {})
     r(props({ entries: [e('galahad', 2, '2026-11-20T12:00:00', 'same'), e('galahad', 1, '2026-11-20T13:00:00', 'same')] }))
