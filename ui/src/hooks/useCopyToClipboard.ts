@@ -11,6 +11,7 @@ export function useCopyToClipboard(resetMs = 2000): { copy: (text: string) => Pr
   const [copied, setCopied] = useState(false)
   const [error, setError] = useState('')
   const timer = useRef<ReturnType<typeof setTimeout>>()
+  // Stryker disable next-line BooleanLiteral: the effect below sets it to true on mount, before copy() can run
   const mounted = useRef(true)
 
   useEffect(() => {
@@ -19,6 +20,7 @@ export function useCopyToClipboard(resetMs = 2000): { copy: (text: string) => Pr
       mounted.current = false
       clearTimeout(timer.current)
     }
+    // Stryker disable next-line ArrayDeclaration: the dependency list is a constant, so the effect runs once either way
   }, [])
 
   const copy = useCallback(async (text: string) => {
@@ -26,6 +28,7 @@ export function useCopyToClipboard(resetMs = 2000): { copy: (text: string) => Pr
     try {
       await navigator.clipboard.writeText(text)
     } catch {
+      // Stryker disable next-line ConditionalExpression: React 18 ignores state updates after unmount, so the guard has no observable effect
       if (mounted.current) {
         setCopied(false)
         setError(COPY_ERROR)

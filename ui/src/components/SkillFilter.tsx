@@ -38,9 +38,12 @@ export function SkillFilter({ tags, value, onChange, shown, total }: Props) {
             type="button"
             aria-pressed={selected}
             onClick={() => onChange({ ...value, tag: selected ? undefined : tag })}
+            // Stryker disable next-line StringLiteral: a class name string is styling only; the selected state is asserted through aria-pressed
             className={`text-xs px-2 py-1 rounded-full border transition-colors ${
               selected
+                // Stryker disable next-line StringLiteral: a class name string is styling only; the selected state is asserted through aria-pressed
                 ? 'bg-roundtable-gold/20 text-roundtable-gold border-roundtable-gold/40'
+                // Stryker disable next-line StringLiteral: a class name string is styling only; the selected state is asserted through aria-pressed
                 : 'bg-roundtable-slate text-gray-400 border-roundtable-steel hover:text-gray-200'
             }`}
           >

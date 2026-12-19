@@ -19,6 +19,7 @@ export function useChainDetail(chain: Chain, expanded: boolean): { view: Chain |
     const key = `${chain.phase}/${chain.currentStep}`
     if (seen.current === key) return
     seen.current = key
+    // Stryker disable next-line ConditionalExpression,LogicalOperator: refresh() does nothing when the URL is null (polledStore.refresh('') has no entry), so the guard only skips a no-op call
     if (expanded && chain.slim) void refresh()
   }, [chain.phase, chain.currentStep, chain.slim, expanded, refresh])
   if (!chain.slim) return { view: chain, error: '' }

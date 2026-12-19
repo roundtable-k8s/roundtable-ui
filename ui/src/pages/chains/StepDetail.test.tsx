@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import { StepDetail } from './StepDetail'
 import { apiGet } from '../../lib/api'
 import type { ChainStep } from '../../lib/types'
@@ -71,6 +71,34 @@ describe('StepDetail', () => {
     render(<StepDetail chainName="c" step={step({ phase })} />)
     expect(kvCalls()).toEqual([])
     expect(screen.queryByText(/Full Output/)).toBeNull()
+  })
+
+  it('loads the full output of a Completed step', async () => {
+    render(<StepDetail chainName="c" step={step({ phase: 'Completed' })} />)
+    expect(await screen.findByText('full text')).toBeInTheDocument()
+    expect(kvCalls()).toEqual(['/api/chains/c/steps/review/output'])
+  })
+
+  it('shows neither the duration nor the output text when the full output has none', async () => {
+    mockApiGet.mockResolvedValue({ output: '', duration: '' })
+    const { container } = render(<StepDetail chainName="c" step={step({ phase: 'Succeeded' })} />)
+    await waitFor(() => expect(kvCalls()).toHaveLength(1))
+    expect(await screen.findByText(/Full Output \(NATS KV\)/)).toBeInTheDocument()
+    expect(screen.queryByText(/⏱/)).toBeNull()
+    expect(container.querySelector('pre')!.textContent).toBe('')
+  })
+
+  it('shows nothing and no loading text once the full output request returns nothing', async () => {
+    mockApiGet.mockResolvedValue(null)
+    render(<StepDetail chainName="c" step={step({ phase: 'Succeeded' })} />)
+    await waitFor(() => expect(kvCalls()).toHaveLength(1))
+    await waitFor(() => expect(screen.queryByText(/Loading full output/)).toBeNull())
+    expect(screen.queryByText(/Full Output/)).toBeNull()
+  })
+
+  it('does not show a skipped reason for a step that did not skip', () => {
+    render(<StepDetail chainName="c" step={step({ phase: 'Failed', skipReason: 'ChainFailed' })} />)
+    expect(screen.queryByText('Skipped:')).toBeNull()
   })
 
   it('does not request the full output without a chain name', () => {

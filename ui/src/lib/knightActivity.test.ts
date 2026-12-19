@@ -121,6 +121,55 @@ describe('computeKnightActivity', () => {
     expect(out.galahad.busy).toBe(true)
   })
 
+  it('keeps the first received result as lastActive when two share a timestamp', () => {
+    const first = result('kay', 5_000)
+    // Same instant, different text: only the first received should be reported.
+    const second = { ...result('kay', 5_000), timestamp: iso(5_000).replace('.000Z', 'Z') }
+    const out = computeKnightActivity([first, second], NOW)
+    expect(out.kay.lastActive).toBe(first.timestamp)
+  })
+
+  it('keeps the newest result for busy, not the last one in the list', () => {
+    // The 40 s-old result comes last in the list but is older than the 10 s-old one.
+    const out = computeKnightActivity(
+      [task('galahad', 30_000), result('galahad', 10_000), result('galahad', 40_000)],
+      NOW,
+    )
+    expect(out.galahad.busy).toBe(false)
+  })
+
+  it('places a result exactly at the window edge in the oldest bucket', () => {
+    const out = computeKnightActivity([result('kay', ACTIVITY_WINDOW_MS), result('kay', 1_000)], NOW)
+    expect(out.kay.sparkline).toEqual([1, 0, 0, 0, 1])
+    const edgeOnly = computeKnightActivity([result('kay', ACTIVITY_WINDOW_MS)], NOW)
+    expect(edgeOnly.kay.sparkline).toEqual([1, 0, 0, 0, 0])
+  })
+
+  it('is busy for a task exactly 60 s old', () => {
+    const out = computeKnightActivity([task('galahad', 60_000)], NOW)
+    expect(out.galahad.busy).toBe(true)
+  })
+
+  it('is busy from the newest task, not the last one in the list', () => {
+    // The 10 s-old task is newer than the answer at 30 s; the 50 s-old task comes last in the list.
+    const out = computeKnightActivity(
+      [task('galahad', 10_000), result('galahad', 30_000), task('galahad', 50_000)],
+      NOW,
+    )
+    expect(out.galahad.busy).toBe(true)
+  })
+
+  it('is not busy for a knight whose only task is older than 60 s and that has no result', () => {
+    const out = computeKnightActivity([task('galahad', 90_000)], NOW)
+    expect(out.galahad.busy).toBe(false)
+    expect(out.galahad.recent).toBe(0)
+  })
+
+  it('is busy when a result shares its timestamp with the task (not newer than it)', () => {
+    const out = computeKnightActivity([task('galahad', 30_000), result('galahad', 30_000)], NOW)
+    expect(out.galahad.busy).toBe(true)
+  })
+
   it('keeps knights independent', () => {
     const out = computeKnightActivity(
       [task('galahad', 5_000), task('kay', 5_000), result('kay', 1_000)],

@@ -114,3 +114,78 @@ describe('parseEvent with a fleet domain index', () => {
     expect(parseEvent(task('coding'), domainIndex([{ name: 'a', domain: 'coding' }, { name: 'b', domain: 'coding' }])).knight).toBeNull()
   })
 })
+
+describe('mutation survivors: payload fields and fallbacks', () => {
+  it('takes the taskId from the payload over the subject when the payload has one', () => {
+    const event = makeEvent('result', 'fleet-a.results.subject-id', { task_id: 'payload-id', success: true })
+    expect(parseEvent(event).taskId).toBe('payload-id')
+  })
+
+  it('ignores a non-string task_id and falls back to the subject', () => {
+    const event = makeEvent('result', 'fleet-a.results.subject-id', { task_id: 7, success: true })
+    expect(parseEvent(event).taskId).toBe('subject-id')
+  })
+
+  it('gives an empty taskId for a result subject with no id segment and no payload task_id', () => {
+    const event = makeEvent('result', 'fleet-a.results', { success: true })
+    expect(parseEvent(event).taskId).toBe('')
+  })
+
+  it('gives a null knight for a non-string or empty payload knight', () => {
+    expect(parseEvent(makeEvent('result', 'fleet-a.results.t', { knight: 42, success: true })).knight).toBeNull()
+    expect(parseEvent(makeEvent('result', 'fleet-a.results.t', { knight: '', success: true })).knight).toBeNull()
+  })
+
+  it('gives an empty taskId for a task subject with no id segment', () => {
+    const event = makeEvent('task', 'fleet-a.tasks.security', { task: 'scan' })
+    const parsed = parseEvent(event)
+    expect(parsed.domain).toBe('security')
+    expect(parsed.taskId).toBe('')
+  })
+
+  it('reads a chain event as neither task nor result: no knight, domain or taskId', () => {
+    const payload = { name: 'nightly-chain', status: 'running' }
+    const event = makeEvent('chain', 'fleet-a.chains.nightly-chain', payload)
+    expect(parseEvent(event)).toEqual({ knight: null, domain: null, taskId: '', data: payload })
+  })
+})
+
+describe('mutation survivors: failure reason', () => {
+  it('treats a whitespace-only failure text as no text', () => {
+    expect(resultFailureReason({ success: false, result: '   ' })).toBe('unknown error')
+  })
+
+  it('trims the failure text before returning it', () => {
+    expect(resultFailureReason({ success: false, result: '  boom  ' })).toBe('boom')
+  })
+
+  it('keeps failure text of exactly 160 characters whole', () => {
+    const text = 'x'.repeat(160)
+    expect(resultFailureReason({ success: false, result: text })).toBe(text)
+  })
+
+  it('truncates failure text one character over the limit', () => {
+    expect(resultFailureReason({ success: false, result: 'x'.repeat(161) })).toBe('x'.repeat(160) + '…')
+  })
+})
+
+describe('mutation survivors: parseEventData and displayText edges', () => {
+  it('returns {} for a non-object, non-string payload', () => {
+    expect(parseEventData(12)).toEqual({})
+    expect(parseEventData(['a'])).toEqual({})
+  })
+
+  it('returns empty text for null', () => {
+    expect(displayText(null)).toBe('')
+  })
+
+  it('stringifies a value JSON cannot encode by its String() form', () => {
+    const circular: Record<string, unknown> = {}
+    circular.self = circular
+    expect(displayText(circular)).toBe('[object Object]')
+  })
+
+  it('keeps text of exactly max characters unchanged', () => {
+    expect(displayText('y'.repeat(300))).toBe('y'.repeat(300))
+  })
+})

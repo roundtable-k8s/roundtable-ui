@@ -89,4 +89,53 @@ describe('costByChain', () => {
     expect(rows[0].costUSD).toBeCloseTo(0.4, 10)
     expect(costByChain([untimed], -Infinity)).toEqual([])
   })
+
+  it('includes a chain that ran exactly at sinceMs and leaves out one just before it', () => {
+    const at = chain('edge-1', { runTemplate: 'e', costUSD: '1', completionTime: new Date(NOW).toISOString() })
+    const before = chain('edge-0', { runTemplate: 'f', costUSD: '1', completionTime: new Date(NOW - 1).toISOString() })
+    const rows = costByChain([at, before], NOW)
+    expect(rows.map(r => r.key)).toEqual(['e'])
+  })
+
+  it('reports the newest run as latest even when an older run comes after it', () => {
+    const [row] = costByChain([
+      chain('new', { runTemplate: 'd', completionTime: new Date(NOW - H).toISOString() }),
+      chain('old', { runTemplate: 'd', completionTime: new Date(NOW - 5 * H).toISOString() }),
+    ], -Infinity)
+    expect(row.latest).toBe(new Date(NOW - H).toISOString())
+  })
+
+  it('reports a run at the Unix epoch as latest, not as unknown', () => {
+    const [row] = costByChain([
+      chain('epoch', { runTemplate: 'z', completionTime: '1970-01-01T00:00:00.000Z' }),
+    ], -Infinity)
+    expect(row.latest).toBe('1970-01-01T00:00:00.000Z')
+  })
+
+  it('orders by cost, not by name, when a cheap row has an earlier name', () => {
+    const rows = costByChain([
+      chain('alpha-small', { costUSD: '0.1' }),
+      chain('zeta-big', { costUSD: '2' }),
+    ], -Infinity)
+    expect(rows.map(r => r.key)).toEqual(['zeta-big', 'alpha-small'])
+  })
+
+  it('puts a row with no cost data after a row with any cost, whatever the names', () => {
+    const rows = costByChain([
+      chain('aaa-none'),
+      chain('zzz-tiny', { costUSD: '0.01' }),
+    ], -Infinity)
+    expect(rows.map(r => r.key)).toEqual(['zzz-tiny', 'aaa-none'])
+  })
+
+  it('sorts several rows by cost whatever order they came in', () => {
+    const rows = costByChain([
+      chain('x-0.3', { costUSD: '0.3' }),
+      chain('x-none'),
+      chain('x-2', { costUSD: '2' }),
+      chain('x-0.1', { costUSD: '0.1' }),
+      chain('x-0.5', { costUSD: '0.5' }),
+    ], -Infinity)
+    expect(rows.map(r => r.key)).toEqual(['x-2', 'x-0.5', 'x-0.3', 'x-0.1', 'x-none'])
+  })
 })

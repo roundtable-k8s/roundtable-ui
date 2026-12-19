@@ -38,4 +38,22 @@ describe('ReplicaDots', () => {
     expect(screen.getByText('2 ready, max 2')).toBeInTheDocument()
     expect(screen.getByText('2/2')).toBeInTheDocument()
   })
+
+  it('titles each dot with its pod name and state', () => {
+    render(<ReplicaDots knight={knight({ pods: [pod('galahad-7f9', { ready: false })], scaling: scaling({ currentReplicas: 1 }) })} />)
+    expect(screen.getByTitle('galahad-7f9 (starting)')).toHaveAttribute('data-state', 'starting')
+  })
+
+  it('shows the summary without a stray suffix when no pod is running', () => {
+    render(<ReplicaDots knight={knight({ status: 'online', pods: [], scaling: scaling({ currentReplicas: 0 }) })} />)
+    expect(screen.queryByText(/Scaled to zero/)).not.toBeInTheDocument()
+    expect(screen.getByText('max 3')).toBeInTheDocument()
+    expect(screen.getByText('0/3')).toBeInTheDocument()
+  })
+
+  it('shows the dots, not scaled to zero, while pods are still listed', () => {
+    render(<ReplicaDots knight={knight({ status: 'scaled-to-zero', pods: [pod('a')], scaling: scaling({ currentReplicas: 1 }) })} />)
+    expect(screen.queryByText(/Scaled to zero/)).not.toBeInTheDocument()
+    expect(screen.getByText('1 ready, max 3')).toBeInTheDocument()
+  })
 })

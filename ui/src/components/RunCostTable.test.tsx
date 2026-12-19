@@ -39,4 +39,11 @@ describe('RunCostTable', () => {
     expect(screen.getByText('Total')).toBeInTheDocument()
     expect(screen.getAllByRole('row')).toHaveLength(2) // header + total
   })
+
+  it('titles the four columns in order', () => {
+    render(<RunCostTable chain={chain({ steps: [step({ name: 'scan' })] })} />)
+    const table = screen.getByRole('table', { name: 'nightly cost' })
+    const headers = within(table).getAllByRole('columnheader').map((h) => h.textContent)
+    expect(headers).toEqual(['Step', 'Knight', 'Cost (USD)', 'Tokens'])
+  })
 })

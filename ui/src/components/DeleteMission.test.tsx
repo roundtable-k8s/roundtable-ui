@@ -81,4 +81,119 @@ describe('DeleteMission', () => {
     await waitFor(() => expect(onDeleted).toHaveBeenCalledTimes(1))
     expect(mockDelete).toHaveBeenCalledTimes(1)
   })
+
+  it('sends one request when confirm is clicked twice in the same tick', async () => {
+    mockDelete.mockResolvedValue(undefined)
+    render(<DeleteMission name="m1" onDeleted={onDeleted} />)
+    await open()
+    const confirm = confirmBtn()
+    // Two native clicks before React re-renders: the disabled state cannot stop the second one.
+    confirm.click()
+    confirm.click()
+    await waitFor(() => expect(onDeleted).toHaveBeenCalledTimes(1))
+    expect(mockDelete).toHaveBeenCalledTimes(1)
+  })
+
+  it('shows no error when the dialog opens', async () => {
+    render(<DeleteMission name="m1" onDeleted={onDeleted} />)
+    await open()
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('forgets the error when the dialog is cancelled', async () => {
+    mockDelete.mockRejectedValue(new ApiError(409, 'mission is still active'))
+    render(<DeleteMission name="m1" onDeleted={onDeleted} />)
+    await open()
+    await userEvent.click(confirmBtn())
+    expect(await screen.findByRole('alert')).toHaveTextContent('mission is still active')
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    await open()
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('does not close while the delete is in flight, even on Escape', async () => {
+    let finish: () => void = () => {}
+    mockDelete.mockImplementation(() => new Promise<void>((resolve) => { finish = resolve }))
+    render(<DeleteMission name="m1" onDeleted={onDeleted} />)
+    await open()
+    await userEvent.click(confirmBtn())
+    await userEvent.keyboard('{Escape}')
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    finish()
+    await waitFor(() => expect(onDeleted).toHaveBeenCalledTimes(1))
+  })
+
+  it('disables Cancel and the confirm button while the request is in flight', async () => {
+    let finish: () => void = () => {}
+    mockDelete.mockImplementation(() => new Promise<void>((resolve) => { finish = resolve }))
+    render(<DeleteMission name="m1" onDeleted={onDeleted} />)
+    await open()
+    await userEvent.click(confirmBtn())
+    expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled()
+    expect(confirmBtn()).toBeDisabled()
+    finish()
+    await waitFor(() => expect(onDeleted).toHaveBeenCalledTimes(1))
+  })
+
+  it('clears the previous error when a retry starts', async () => {
+    let finish: () => void = () => {}
+    mockDelete
+      .mockRejectedValueOnce(new ApiError(409, 'mission is still active'))
+      .mockImplementationOnce(() => new Promise<void>((resolve) => { finish = resolve }))
+    render(<DeleteMission name="m1" onDeleted={onDeleted} />)
+    await open()
+    await userEvent.click(confirmBtn())
+    expect(await screen.findByRole('alert')).toHaveTextContent('mission is still active')
+    await userEvent.click(confirmBtn())
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    finish()
+    await waitFor(() => expect(onDeleted).toHaveBeenCalledTimes(1))
+  })
+
+  it('shows a generic message when the failure is not an Error', async () => {
+    mockDelete.mockRejectedValue('boom')
+    render(<DeleteMission name="m1" onDeleted={onDeleted} />)
+    await open()
+    await userEvent.click(confirmBtn())
+    expect(await screen.findByRole('alert')).toHaveTextContent('Delete failed')
+    expect(onDeleted).not.toHaveBeenCalled()
+  })
+
+  it('shows a generic message when the Error has no message', async () => {
+    mockDelete.mockRejectedValue(new Error(''))
+    render(<DeleteMission name="m1" onDeleted={onDeleted} />)
+    await open()
+    await userEvent.click(confirmBtn())
+    expect(await screen.findByRole('alert')).toHaveTextContent('Delete failed')
+  })
+
+  it('re-enables the dialog after a failure so a retry sends a second request', async () => {
+    mockDelete
+      .mockRejectedValueOnce(new ApiError(409, 'mission is still active'))
+      .mockResolvedValueOnce(undefined)
+    render(<DeleteMission name="m1" onDeleted={onDeleted} />)
+    await open()
+    await userEvent.click(confirmBtn())
+    await screen.findByRole('alert')
+    expect(confirmBtn()).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Cancel' })).toBeEnabled()
+    await userEvent.click(confirmBtn())
+    await waitFor(() => expect(onDeleted).toHaveBeenCalledTimes(1))
+    expect(mockDelete).toHaveBeenCalledTimes(2)
+  })
+
+  it('re-enables the dialog after a success so the next open can delete again', async () => {
+    mockDelete.mockResolvedValue(undefined)
+    render(<DeleteMission name="m1" onDeleted={onDeleted} />)
+    await open()
+    await userEvent.click(confirmBtn())
+    await waitFor(() => expect(onDeleted).toHaveBeenCalledTimes(1))
+    await open()
+    expect(confirmBtn()).toBeEnabled()
+    await userEvent.click(confirmBtn())
+    await waitFor(() => expect(onDeleted).toHaveBeenCalledTimes(2))
+    expect(mockDelete).toHaveBeenCalledTimes(2)
+  })
 })
