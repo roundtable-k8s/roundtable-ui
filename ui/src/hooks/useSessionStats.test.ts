@@ -40,4 +40,34 @@ describe('useSessionStats', () => {
     expect(result.current.stats.a.session?.cost).toBe(5)
     expect(apiGet).toHaveBeenCalledTimes(2)
   })
+
+  it('omits a knight whose answer is empty', async () => {
+    apiGet.mockImplementation((url: string) => url.includes('/b/') ? Promise.resolve(null) : Promise.resolve(stats(1)))
+    const got = await fetchSessionStats(['a', 'b'])
+    expect(Object.keys(got)).toEqual(['a'])
+  })
+
+  it('keeps the stats already loaded when a load finds nothing', async () => {
+    apiGet.mockImplementation((url: string) => url.includes('/a/') ? Promise.resolve(stats(1)) : Promise.reject(new Error('no')))
+    const { result } = renderHook(() => useSessionStats())
+    await act(async () => { await result.current.load(['a']) })
+    const before = result.current.stats
+    await act(async () => { await result.current.load(['b']) })
+    expect(result.current.stats).toBe(before)
+  })
+
+  it('drops a replacing load that a newer replacing load overtakes', async () => {
+    let finishFirst!: (v: unknown) => void
+    apiGet.mockImplementation((url: string) => url.includes('/a/')
+      ? new Promise(r => { finishFirst = r })
+      : Promise.resolve(stats(2)))
+    const { result } = renderHook(() => useSessionStats())
+    let first!: Promise<unknown>
+    await act(async () => {
+      first = result.current.load(['a'], { replace: true })
+      await result.current.load(['b'], { replace: true })
+    })
+    await act(async () => { finishFirst(stats(1)); await first })
+    expect(Object.keys(result.current.stats)).toEqual(['b'])
+  })
 })
