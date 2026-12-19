@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, within, fireEvent, waitFor } from '@testing-library/react'
-import { Link, MemoryRouter, Route, Routes } from 'react-router-dom'
+import { render, screen, within, fireEvent, waitFor, act } from '@testing-library/react'
+import { Link, MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { ScheduleDetailPage, ScheduleActions, NextRuns, RunHistory, RunResultViewer, ScheduleYaml } from './ScheduleDetail'
 import { apiDelete, apiGet, apiGetText, apiPost } from '../lib/api'
 import type { Schedule, ScheduleRun, ScheduleRunResult } from '../lib/schedules'
@@ -784,6 +784,15 @@ describe('RunHistory states and rows', () => {
     expect(table).toHaveTextContent('two')
   })
 
+  it('strips terminal escape codes from a run reason', async () => {
+    mockApiGet.mockResolvedValue({ runs: [{ run: 'a', time: '2026-11-25T07:00:00Z', outcome: 'skipped', reason: '\u001b[31mmissed\u001b[0m\u0007 window' }] })
+    render(<MemoryRouter><RunHistory {...props} /></MemoryRouter>)
+    const table = await screen.findByRole('table', { name: /run history/i })
+    const cell = within(within(table).getAllByRole('row')[1]).getAllByRole('cell')[1]
+    expect(cell).toHaveTextContent('missed window')
+    expect(cell.textContent).not.toMatch(/[\u001b\u0007]|\[31m/)
+  })
+
   it('shows no reason text for a run without one', async () => {
     mockApiGet.mockResolvedValue({ runs: [{ run: 'a', time: '2026-11-25T07:00:00Z', outcome: 'succeeded' }] })
     render(<MemoryRouter><RunHistory {...props} /></MemoryRouter>)
@@ -942,7 +951,7 @@ describe('ScheduleYaml', () => {
     rerender(<ScheduleYaml namespace="roundtable" name="new" />)
     expect(await screen.findByTestId('schedule-yaml')).toHaveTextContent('name: new')
     releaseOld('name: old')
-    await new Promise((r) => setTimeout(r, 20))
+    await act(async () => { await Promise.resolve() })
     expect(screen.getByTestId('schedule-yaml')).toHaveTextContent('name: new')
     expect(mockApiGetText).toHaveBeenCalledTimes(2)
   })
@@ -957,6 +966,21 @@ describe('ScheduleYaml', () => {
 })
 
 describe('ScheduleDetailPage states and tabs', () => {
+  it('writes the tab id of Run history to the ?tab= URL parameter', async () => {
+    mockApi(sched())
+    function Where() { return <div data-testid="where">{useLocation().search}</div> }
+    render(
+      <MemoryRouter initialEntries={['/schedules/roundtable/morning-digest?tab=yaml']}>
+        <Where />
+        <Routes>
+          <Route path="/schedules/:namespace/:name" element={<ScheduleDetailPage />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+    fireEvent.click(await screen.findByRole('tab', { name: 'Run history' }))
+    await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('tab=runs'))
+  })
+
   it('shows the load error and no summary, spinner or tabs', async () => {
     mockApiGet.mockRejectedValue(new Error('no such schedule'))
     renderPage()
@@ -1035,7 +1059,7 @@ describe('ScheduleDetail: states the mutation run found unchecked', () => {
     mockApiGet.mockResolvedValue(null)
     renderPage()
     await waitFor(() => expect(mockApiGet).toHaveBeenCalled())
-    await new Promise((r) => setTimeout(r, 20))
+    await act(async () => { await Promise.resolve() })
     expect(spinner()).toBeNull()
     expect(screen.queryByRole('region', { name: 'summary' })).toBeNull()
   })
@@ -1092,7 +1116,7 @@ describe('ScheduleDetail: states the mutation run found unchecked', () => {
     rerender(<ScheduleYaml namespace="roundtable" name="new" />)
     expect(await screen.findByTestId('schedule-yaml')).toHaveTextContent('name: new')
     failOld(new Error('late'))
-    await new Promise((r) => setTimeout(r, 20))
+    await act(async () => { await Promise.resolve() })
     expect(screen.queryByText(/Failed to load the manifest/)).toBeNull()
     expect(screen.getByTestId('schedule-yaml')).toHaveTextContent('name: new')
   })
@@ -1122,5 +1146,6 @@ describe('ScheduleDetail: states the mutation run found unchecked', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: /Run now/ })).toBeDisabled())
     expect(screen.queryByRole('alert')).toBeNull()
     release()
+    await waitFor(() => expect(screen.getByRole('button', { name: /Run now/ })).toBeEnabled())
   })
 })

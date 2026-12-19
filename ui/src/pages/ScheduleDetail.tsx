@@ -250,7 +250,7 @@ export function RunHistory({ namespace, name, selected, onSelect }: {
               <td className="px-3 py-2 text-white" title={r.time ? formatDateTime(r.time) : ''}>{r.time ? formatDateTime(r.time) : ''} <span className="text-gray-400">({formatRelativeTime(r.time)})</span></td>
               <td className="px-3 py-2">
                 <OutcomeBadge outcome={r.outcome} />
-                {/* Stryker disable next-line LogicalOperator: the span only styles the reason; with no reason it renders nothing visible either way */}
+                {/* Stryker disable next-line LogicalOperator: the span only styles the reason; with no reason it renders nothing visible either way. The sanitizeText call is covered by the ANSI-reason test */}
                 {r.reason && <span className="ml-2 text-xs text-gray-400">{sanitizeText(r.reason)}</span>}
               </td>
               <td className="px-3 py-2 text-gray-300">{formatSeconds(r.durationSeconds)}</td>
@@ -339,7 +339,7 @@ export function RunResultViewer({ namespace, name, run, onClose }: {
 
 export function ScheduleYaml({ namespace, name }: { namespace: string; name: string }) {
   const [yaml, setYaml] = useState<string | null>(null)
-  // Stryker disable next-line StringLiteral: the effect below resets the error to '' before the first paint of a real answer; the initial value is never read
+  // Stryker disable next-line StringLiteral: the first render does read this value, but a test cannot observe that first frame: the effect resets the error to '' before any assertion can run
   const [error, setError] = useState('')
 
   useEffect(() => {
@@ -369,9 +369,7 @@ export function ScheduleYaml({ namespace, name }: { namespace: string; name: str
 /* Page                                                                */
 /* ------------------------------------------------------------------ */
 
-// Stryker disable StringLiteral: tab ids are internal; the content is chosen by comparing with 'yaml' only
 const SCHEDULE_TABS = [{ id: 'runs', label: 'Run history' }, { id: 'yaml', label: 'YAML' }]
-// Stryker restore StringLiteral
 
 /**
  * Keyed by namespace/name: opening another schedule (command palette, back or
