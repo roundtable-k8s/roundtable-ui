@@ -79,6 +79,7 @@ function resolvesToNonString(s: string): boolean {
   if (NON_STRING_PLAIN.has(s)) return true
   const hint = s.charAt(0)
   // Stryker disable next-line ConditionalExpression,EqualityOperator,StringLiteral,BlockStatement: equivalent, the empty string is in NON_STRING_PLAIN and falls through to regexes that reject it
+  // Stryker disable next-line BooleanLiteral: equivalent, '' is in NON_STRING_PLAIN so it never gets this far
   if (hint === '') return false
   if (!'+-.0123456789'.includes(hint)) return false
   const plain = s.replace(/_/g, '')
@@ -97,7 +98,9 @@ interface Analysis {
 }
 
 function analyze(cps: number[]): Analysis {
+  // Stryker disable next-line ConditionalExpression,BlockStatement: equivalent, the empty string is always double-quoted (it is in NON_STRING_PLAIN) and a double-quoted scalar reads none of these flags
   if (cps.length === 0) {
+    // Stryker disable next-line BooleanLiteral,ObjectLiteral: equivalent, see the empty-string note above
     return { multiline: false, blockPlainAllowed: true, singleQuotedAllowed: true, blockAllowed: false }
   }
   let blockIndicators = false
@@ -111,6 +114,7 @@ function analyze(cps: number[]): Analysis {
   let spaceBreak = false
   let previousSpace = false
   let previousBreak = false
+  // Stryker disable next-line BooleanLiteral: equivalent, the first character is handled by the i === 0 branch and every later one reads the value set at the end of the previous round
   let precededByWhitespace = true
 
   const head = String.fromCodePoint(...cps.slice(0, 3))
@@ -137,7 +141,9 @@ function analyze(cps: number[]): Analysis {
       previousBreak = false
     } else if (isBreak(c)) {
       lineBreaks = true
+      // Stryker disable next-line ConditionalExpression,EqualityOperator,BooleanLiteral: equivalent, a leading break also sets lineBreaks, which already rules out a plain scalar
       if (i === 0) leadingBreak = true
+      // Stryker disable next-line ConditionalExpression,EqualityOperator,BooleanLiteral,ArithmeticOperator: equivalent, a trailing break also sets lineBreaks, which already rules out a plain scalar
       if (i === cps.length - 1) trailingBreak = true
       if (previousSpace) spaceBreak = true
       previousSpace = false
@@ -153,6 +159,7 @@ function analyze(cps: number[]): Analysis {
   if (leadingSpace || leadingBreak || trailingSpace || trailingBreak) a.blockPlainAllowed = false
   if (trailingSpace) a.blockAllowed = false
   if (breakSpace) {
+    // Stryker disable next-line BooleanLiteral: equivalent, breakSpace implies lineBreaks, which already rules out a plain scalar
     a.blockPlainAllowed = false
     a.singleQuotedAllowed = false
   }
@@ -186,6 +193,7 @@ class Writer {
 
   /** yaml_emitter_write_indent */
   writeIndent(indent: number) {
+    // Stryker disable next-line LogicalOperator,ConditionalExpression: equivalent, a port of libyaml's condition whose terms overlap for everything this emitter writes (any content leaves the column past the indent), so one term alone breaks the line
     if (!this.indention || this.column > indent || (this.column === indent && !this.whitespace)) this.breakLine()
     while (this.column < indent) this.put(' ')
     this.whitespace = true
@@ -207,9 +215,11 @@ function selectStyle(s: string, cps: number[], a: Analysis, simpleKey: boolean):
   // encoder.stringv
   let style: Style = s.includes('\n') ? 'literal' : resolvesToNonString(s) || BASE60_FLOAT.test(s) ? 'double' : 'plain'
   // yaml_emitter_select_scalar_style (block context, never canonical)
+  // Stryker disable next-line StringLiteral,ConditionalExpression: equivalent, a simple key has no line break, so its analysis is never multiline
   if (simpleKey && a.multiline) style = 'double'
   if (style === 'plain') {
     if (!a.blockPlainAllowed) style = 'single'
+    // Stryker disable next-line StringLiteral,ConditionalExpression: equivalent, an empty string is never plain (it is in NON_STRING_PLAIN)
     if (cps.length === 0 && simpleKey) style = 'single'
   }
   if (style === 'single' && !a.singleQuotedAllowed) style = 'double'
@@ -219,6 +229,7 @@ function selectStyle(s: string, cps: number[], a: Analysis, simpleKey: boolean):
 
 function writePlain(w: Writer, cps: number[], indent: number, allowBreaks: boolean) {
   if (!w.whitespace) w.put(' ')
+  // Stryker disable next-line BooleanLiteral: equivalent, a plain scalar never starts with a space
   let spaces = false
   for (let i = 0; i < cps.length; i++) {
     const c = cps[i]
@@ -231,16 +242,21 @@ function writePlain(w: Writer, cps: number[], indent: number, allowBreaks: boole
       spaces = true
     } else {
       w.put(String.fromCodePoint(c))
+      // Stryker disable next-line BooleanLiteral: equivalent, the flag is cleared again after the loop and a fold only reads it next to a column past the indent
       w.indention = false
       spaces = false
     }
   }
+  // Stryker disable next-line BooleanLiteral: equivalent, the next write is a writeIndent, which sets the flag, or a ':' indicator that does not need it
   w.whitespace = false
+  // Stryker disable next-line BooleanLiteral: equivalent, a plain scalar is never empty, so the loop has already cleared the flag
   w.indention = false
 }
 
 function writeSingle(w: Writer, cps: number[], indent: number, allowBreaks: boolean) {
+  // Stryker disable next-line BooleanLiteral: equivalent, the closing quote sets the flag again and a fold sets it through writeIndent
   w.indicator("'", true, false, false)
+  // Stryker disable next-line BooleanLiteral: equivalent, a space at index 0 is never folded (i > 0)
   let spaces = false
   let breaks = false
   for (let i = 0; i < cps.length; i++) {
@@ -255,6 +271,7 @@ function writeSingle(w: Writer, cps: number[], indent: number, allowBreaks: bool
     } else if (isBreak(c)) {
       // Not reached for the values we write: a break makes the scalar a
       // literal or double-quoted one. Kept for completeness.
+      // Stryker disable next-line BlockStatement,ConditionalExpression,BooleanLiteral,CallExpression: unreachable, a line feed makes the scalar literal or double-quoted, never single-quoted
       if (!breaks && c === 0x0a) w.breakLine()
       w.breakLine()
       w.indention = true
@@ -263,11 +280,13 @@ function writeSingle(w: Writer, cps: number[], indent: number, allowBreaks: bool
       if (breaks) w.writeIndent(indent)
       const ch = String.fromCodePoint(c)
       w.put(ch === "'" ? "''" : ch)
+      // Stryker disable next-line BooleanLiteral: equivalent, the closing quote clears the flag again
       w.indention = false
       spaces = false
       breaks = false
     }
   }
+  // Stryker disable next-line BooleanLiteral: equivalent, the next write is a writeIndent, which sets the flag, or a ':' indicator that does not need it
   w.indicator("'", false, false, false)
 }
 
