@@ -9,6 +9,8 @@ const SANDBOX_RUNTIME_CLASS = 'bg-purple-500/10 text-purple-400 border-purple-50
 const DEFAULT_RUNTIME_CLASS = 'bg-gray-500/10 text-gray-400 border-gray-500/20'
 
 export function ConfigurationSection({ knightDetail }: { knightDetail: Knight }) {
+  // Stryker disable next-line StringLiteral,ConditionalExpression,EqualityOperator: runtime badge colour is styling; the runtime name is asserted as text
+  const runtimeClass = `${RUNTIME_BADGE_CLASS} ${knightDetail.runtime === 'sandbox' ? SANDBOX_RUNTIME_CLASS : DEFAULT_RUNTIME_CLASS}`
   return (
     <div>
       <h3 className="text-sm font-medium text-gray-400 mb-3 flex items-center gap-2">
@@ -31,10 +33,7 @@ export function ConfigurationSection({ knightDetail }: { knightDetail: Knight })
         {knightDetail.runtime && (
           <div className="flex justify-between text-sm items-center">
             <span className="text-gray-400">Runtime</span>
-            <span className={`${RUNTIME_BADGE_CLASS} ${
-              // Stryker disable next-line ConditionalExpression,EqualityOperator,StringLiteral: which colour a runtime gets is styling; the runtime name is asserted as text
-              knightDetail.runtime === 'sandbox' ? SANDBOX_RUNTIME_CLASS : DEFAULT_RUNTIME_CLASS
-            }`}>{knightDetail.runtime}</span>
+            <span className={runtimeClass}>{knightDetail.runtime}</span>
           </div>
         )}
         {knightDetail.concurrency != null && (
