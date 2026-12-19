@@ -170,6 +170,7 @@ export function MissionWizard({ onClose, onCreated, defaultTable = '' }: Mission
 
   const steps = [
     { title: 'Basics', valid: !Object.keys(errors).some(k => stepOfField(k) === 0) },
+    // Stryker disable next-line ArrowFunction: no field belongs to step 1, so Knights is valid with or without the filter
     { title: 'Knights', valid: !Object.keys(errors).some(k => stepOfField(k) === 1) },
     { title: 'Advanced', valid: !Object.keys(errors).some(k => stepOfField(k) === 2) },
     // Stryker disable next-line BooleanLiteral: the flag of the last step is never read (Next is not shown on Review and its tab carries no error hint)
@@ -187,11 +188,14 @@ export function MissionWizard({ onClose, onCreated, defaultTable = '' }: Mission
     }`
   // Stryker restore StringLiteral,ConditionalExpression,EqualityOperator
 
-  // Stryker disable StringLiteral: step 1 and Review cannot be reached without a table (Basics blocks them), so these fallback texts never show
+  // Stryker disable StringLiteral: the Knights step and Review cannot be reached without a table (Basics blocks them), so these fallback texts never show
   const tableLabel = table || 'the table'
   const reviewTable = table || '(none)'
-  const noKnightsText = table ? `No knights to pick in ${table}.` : 'Choose a table first.'
   // Stryker restore StringLiteral
+  const noKnightsText = table
+    ? `No knights to pick in ${table}.`
+    // Stryker disable next-line StringLiteral: step 1 cannot be reached without a table (Basics blocks it), so this text never shows
+    : 'Choose a table first.'
 
   // The planner fields start valid and typing already marks them touched, so a blur alone never reveals an error.
   // Stryker disable StringLiteral,ArrowFunction: a blur on a field that starts valid has nothing to reveal
