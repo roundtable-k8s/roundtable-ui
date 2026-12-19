@@ -132,6 +132,14 @@ describe('FanOutProgress', () => {
     expect(within(done[5]).queryByRole('link')).toBeNull()
   })
 
+  it('shows a heartbeat only for a running item, not for a finished one that still carries live data', () => {
+    renderIn(<FanOutProgress step={fanStep(fanOut({ items: [{ index: 0, phase: 'Succeeded', inFlight: { pod: 'pod-b', elapsedMs: 5000, heartbeatAgeMs: 3000 } }] }), { phase: 'Running' })} />)
+    const cells = within(screen.getByRole('table', { name: 'scan items' })).getAllByRole('row')[1]
+    const row = within(cells).getAllByRole('cell')
+    expect(row[4]).toHaveTextContent(/^—$/)
+    expect(screen.queryByText('3s ago')).toBeNull()
+  })
+
   it('does not link a running item without a task id', () => {
     renderIn(<FanOutProgress step={fanStep(fanOut({ items: [{ index: 0, phase: 'Running' }] }))} />)
     expect(screen.queryByRole('link')).toBeNull()
@@ -223,6 +231,15 @@ describe('LoopRounds', () => {
     expect(screen.getByText('O2')).toBeInTheDocument()
     expect(screen.getByText('E3')).toBeInTheDocument()
     expect(screen.getAllByText(/^(E|O)\d$/)).toHaveLength(4)
+  })
+
+  it('renders an error and an output summary as their own preformatted blocks, each only when set', () => {
+    const l = loop({ iteration: 1, rounds: [{ iteration: 1, steps: [body('a', { error: 'E1' }), body('b', { outputSummary: 'O2' }), body('c')] }] })
+    const { container } = renderIn(<LoopRounds loop={l} />)
+    expect(Array.from(container.querySelectorAll('pre')).map(p => [p.textContent, p.className])).toEqual([
+      ['E1', 'whitespace-pre-wrap text-red-400'],
+      ['O2', 'whitespace-pre-wrap text-gray-400'],
+    ])
   })
 
   it('shows no details row for a step without error or output, and no past rounds when there are none', () => {
