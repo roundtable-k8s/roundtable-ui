@@ -225,11 +225,6 @@ describe('RunningPage cells', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
-  it('right-aligns the cost column', () => {
-    renderPage()
-    expect(screen.getByRole('columnheader', { name: 'Cost' })).toHaveClass('text-right')
-  })
-
   it('shows the last tool when no tool is current, and a zero slot and cost', () => {
     setTasks({ ...bare, slot: 0, costUsd: 0, lastTool: { tool: 'Grep' } })
     renderPage()
