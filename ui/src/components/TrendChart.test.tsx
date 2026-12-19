@@ -135,6 +135,27 @@ describe('TrendChart geometry and hover', () => {
     fireEvent.mouseMove(screen.getByRole('img'), { clientX: 100 }) // jsdom width is 0
     expect(screen.getByRole('status')).toHaveTextContent('a: 5s')
   })
+  it('hovers the start of the range on an unmeasured chart even when the start is listed last', () => {
+    render(<TrendChart {...geo} series={[mk('a', [[300, 10], [0, 5]])]} />)
+    fireEvent.mouseMove(screen.getByRole('img'), { clientX: 100 }) // width 0: the pointer is at t=start
+    expect(screen.getByRole('status')).toHaveTextContent('a: 5s')
+  })
+  it('hovers the start of the range when the pointer is on the chart edge and the chart is unmeasured', () => {
+    render(<TrendChart {...geo} series={[mk('a', [[300, 10], [0, 5]])]} />)
+    fireEvent.mouseMove(screen.getByRole('img'), { clientX: 0 }) // 0 / 0 would be NaN, not the start
+    expect(screen.getByRole('status')).toHaveTextContent('a: 5s')
+  })
+  it('scales time by the span from start to end, not from zero', () => {
+    render(<TrendChart {...geo} start={300} end={900} series={[mk('a', [[300, 5], [600, 10], [900, 0]])]} />)
+    expect(screen.getByTestId('trend-segment')).toHaveAttribute('d', 'M0.0 50.0 L200.0 2.0 L400.0 98.0')
+  })
+  it('hovers by the span from start to end', () => {
+    render(<TrendChart {...geo} start={300} end={900} series={[mk('a', [[300, 5], [600, 10], [900, 0]])]} />)
+    const svg = screen.getByRole('img')
+    rect(svg, 0, 400)
+    fireEvent.mouseMove(svg, { clientX: 200 }) // half way: t=600
+    expect(screen.getByRole('status')).toHaveTextContent('a: 10s')
+  })
   it('shows the time of the hovered point and only series that have it', () => {
     render(<TrendChart {...geo} series={[mk('a', [[0, 5], [300, 10]]), mk('b', [[300, 7]])]} />)
     const svg = screen.getByRole('img')
