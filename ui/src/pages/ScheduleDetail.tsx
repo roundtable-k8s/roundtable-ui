@@ -250,7 +250,6 @@ export function RunHistory({ namespace, name, selected, onSelect }: {
               <td className="px-3 py-2 text-white" title={r.time ? formatDateTime(r.time) : ''}>{r.time ? formatDateTime(r.time) : ''} <span className="text-gray-400">({formatRelativeTime(r.time)})</span></td>
               <td className="px-3 py-2">
                 <OutcomeBadge outcome={r.outcome} />
-                {/* Stryker disable next-line LogicalOperator: the span only styles the reason; with no reason it renders nothing visible either way. The sanitizeText call is covered by the ANSI-reason test */}
                 {r.reason && <span className="ml-2 text-xs text-gray-400">{sanitizeText(r.reason)}</span>}
               </td>
               <td className="px-3 py-2 text-gray-300">{formatSeconds(r.durationSeconds)}</td>
