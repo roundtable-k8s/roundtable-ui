@@ -4,7 +4,7 @@ import type { KnightSessionStats } from '../../hooks/useKnightSession'
 
 export function RuntimeSection({ runtime }: { runtime: NonNullable<KnightSessionStats['runtime']> }) {
   const busy = runtime.activeTasks > 0
-  // Stryker disable next-line StringLiteral: colour classes are styling only; the busy state is asserted through data-tone
+  // Stryker disable next-line StringLiteral,ConditionalExpression: colour classes are styling only; the busy state is asserted through data-tone
   const toneClass = busy ? 'text-yellow-400' : 'text-gray-200'
   return (
     <div>

@@ -78,8 +78,7 @@ function isTimestamp(s: string): boolean {
 function resolvesToNonString(s: string): boolean {
   if (NON_STRING_PLAIN.has(s)) return true
   const hint = s.charAt(0)
-  // Stryker disable next-line ConditionalExpression,EqualityOperator,StringLiteral,BlockStatement: equivalent, the empty string is in NON_STRING_PLAIN and falls through to regexes that reject it
-  // Stryker disable next-line BooleanLiteral: equivalent, '' is in NON_STRING_PLAIN so it never gets this far
+  // Stryker disable next-line ConditionalExpression,EqualityOperator,StringLiteral,BlockStatement,BooleanLiteral: equivalent, the empty string is in NON_STRING_PLAIN so it never gets this far
   if (hint === '') return false
   if (!'+-.0123456789'.includes(hint)) return false
   const plain = s.replace(/_/g, '')
