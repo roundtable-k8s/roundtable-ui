@@ -5,6 +5,7 @@ import { Modal } from './index'
 export type ButtonTone = 'gold' | 'gray' | 'red' | 'green' | 'amber' | 'solid' | 'ghost' | 'link'
 export type ButtonSize = 'sm' | 'md' | 'icon'
 
+// Stryker disable StringLiteral,ObjectLiteral: style classes, no behaviour to check
 const BASE = 'inline-flex items-center rounded-lg border font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-roundtable-gold/50'
 const SIZES: Record<ButtonSize, string> = {
   sm: 'gap-1 px-2 py-1 text-xs',
@@ -21,6 +22,7 @@ const TONES: Record<ButtonTone, string> = {
   link: 'border-transparent text-roundtable-gold hover:underline',
   amber: 'border-amber-500/30 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20',
 }
+// Stryker restore StringLiteral,ObjectLiteral
 
 export function buttonClass(tone: ButtonTone = 'gray', size: ButtonSize = 'md', extra = ''): string {
   return [BASE, SIZES[size], TONES[tone], extra].filter(Boolean).join(' ')
