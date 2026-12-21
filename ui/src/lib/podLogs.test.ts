@@ -103,6 +103,12 @@ describe('parseTimestampedLine', () => {
     expect(parseTimestampedLine('2026-11-24T10:00:00+02:0 hi')).toEqual({ ts: null, text: '2026-11-24T10:00:00+02:0 hi' })
     expect(parseTimestampedLine('2026-11-24T10:00:00+2:00 hi')).toEqual({ ts: null, text: '2026-11-24T10:00:00+2:00 hi' })
   })
+  it('does not cut a line at a stray carriage return: the whole line is kept, untimestamped', () => {
+    expect(parseTimestampedLine('2026-11-24T10:00:00Z hi\r')).toEqual({ ts: null, text: '2026-11-24T10:00:00Z hi\r' })
+  })
+  it('needs at least one digit after a fractional-second dot', () => {
+    expect(parseTimestampedLine('2026-11-24T10:00:00.Z hi')).toEqual({ ts: null, text: '2026-11-24T10:00:00.Z hi' })
+  })
   it('keeps the line when the timestamp is out of range', () => {
     expect(parseTimestampedLine('2026-13-01T10:00:00Z hi')).toEqual({
       ts: null,
@@ -140,6 +146,20 @@ describe('mergePodLogs', () => {
       { pod: 'c', text: '2026-11-24T10:00:01Z c1\n' },
     ])
     expect(merged.map((l) => `${l.pod}:${l.text}`)).toEqual(['a:a1', 'a:a2', 'b:b1', 'b:b2', 'b:b3', 'c:c1'])
+  })
+  it('keeps input order for a long run of same-time lines in every pod', () => {
+    const run = (pod: string) =>
+      Array.from({ length: 12 }, (_, i) => `2026-11-24T10:00:01Z ${pod}${i}`).join('\n') + '\n'
+    const merged = mergePodLogs([
+      { pod: 'a', text: run('a') },
+      { pod: 'b', text: run('b') },
+      { pod: 'c', text: run('c') },
+    ])
+    expect(merged.map((l) => l.text)).toEqual([
+      ...Array.from({ length: 12 }, (_, i) => `a${i}`),
+      ...Array.from({ length: 12 }, (_, i) => `b${i}`),
+      ...Array.from({ length: 12 }, (_, i) => `c${i}`),
+    ])
   })
   it('keeps a continuation line with the time of the line before it', () => {
     const merged = mergePodLogs([

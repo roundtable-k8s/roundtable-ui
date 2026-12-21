@@ -98,7 +98,7 @@ export function mergePodLogs(streams: { pod: string; text: string }[]): MergedLo
       lines.push({ pod: s.pod, ts, text, order: order++, key: ts ?? last })
     }
   }
-  // Stryker disable next-line ConditionalExpression: ties in key keep input order under the stable sort, so the tie branch is equivalent to the key difference (0 or NaN, both treated as 0)
+  // Stryker disable next-line ConditionalExpression, ArithmeticOperator: ties in key keep input order under the stable sort, so the tie branch is equivalent to the key difference (0 or NaN, both treated as 0); with '+' the tie order V8 produces is still input order (tests with 36 same-time lines)
   lines.sort((a, b) => (a.key === b.key ? a.order - b.order : a.key - b.key))
   return lines.map(({ pod, ts, text }) => ({ pod, ts, text }))
 }
