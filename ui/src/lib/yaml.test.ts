@@ -63,6 +63,20 @@ describe('toYaml', () => {
     expect([...keys].sort((x, y) => (keyLess(x, y) ? -1 : keyLess(y, x) ? 1 : 0))).toEqual(['_x', 'B', 'a', 'a2', 'a10', 'b'])
   })
 
+  it.each([
+    ['a', 'b'], ['a', 'aa'], ['0', 'a'], ['_', '0'], ['-', '_'],
+    ['a2', 'a10'], ['a1_', 'a10'], ['a1_', 'a01'], ['a10', 'a010'], ['a000', 'a01'],
+    ['01', '9'], ['11a', '100'], ['a10', 'a1\u0663'],
+  ])('orders the key %j before %j, and not the other way round', (lo, hi) => {
+    expect(keyLess(lo, hi)).toBe(true)
+    expect(keyLess(hi, lo)).toBe(false)
+  })
+
+  it('does not order a key before itself', () => {
+    expect(keyLess('a', 'a')).toBe(false)
+    expect(keyLess('a1', 'a1')).toBe(false)
+  })
+
   const one = (v: string) => toYaml({ a: v })
   const dq = (v: string) => `a: "${v}"\n`
 
@@ -305,6 +319,15 @@ describe('toYaml', () => {
       expect(one(`\t${x(75)} y`)).toBe(`a: "\\t${x(75)}\n  y"\n`)
       expect(one(`\t${x(81)}  y`)).toBe(`a: "\\t${x(81)}\n  \\ y"\n`)
       expect(one(`\t${x(81)} \t`)).toBe(`a: "\\t${x(81)}\n  \\t"\n`)
+    })
+
+    it('folds a double-quoted scalar at a space that follows an escape', () => {
+      expect(one(`${x(81)}\t y`)).toBe(`a: "${x(81)}\\t\n  y"\n`)
+    })
+
+    it('does not fold inside a run of spaces in a double-quoted scalar, also when it starts before column 80', () => {
+      // "a: \"\\t" takes 6 columns, so the run starts at column 80 and goes past it
+      expect(one(`\t${x(74)}   y`)).toBe(`a: "\\t${x(74)}   y"\n`)
     })
 
     it('does not fold a double-quoted scalar at its last space', () => {
