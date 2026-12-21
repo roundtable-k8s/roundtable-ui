@@ -291,6 +291,7 @@ function writeSingle(w: Writer, cps: number[], indent: number, allowBreaks: bool
 
 const ESCAPES: Record<number, string> = {
   0x00: '0', 0x07: 'a', 0x08: 'b', 0x09: 't', 0x0a: 'n', 0x0b: 'v', 0x0c: 'f', 0x0d: 'r', 0x1b: 'e',
+  // Stryker disable next-line StringLiteral: the "_" entry (U+00A0) is unreachable: U+00A0 is printable, so it is never escaped
   0x22: '"', 0x5c: '\\', 0x85: 'N', 0xa0: '_', 0x2028: 'L', 0x2029: 'P',
 }
 
@@ -299,13 +300,17 @@ function hex(c: number, width: number): string {
 }
 
 function writeDouble(w: Writer, cps: number[], indent: number, allowBreaks: boolean) {
+  // Stryker disable next-line BooleanLiteral: equivalent, the characters that follow only write text or a fold, and a fold sets both flags through writeIndent
   w.indicator('"', true, false, false)
+  // Stryker disable next-line BooleanLiteral: equivalent, a space at index 0 is never folded (i !== 0)
   let spaces = false
   for (let i = 0; i < cps.length; i++) {
     const c = cps[i]
+    // Stryker disable next-line ConditionalExpression: equivalent, isPrintable already rejects the BOM
     if (!isPrintable(c) || c === 0xfeff || isBreak(c) || c === 0x22 || c === 0x5c) {
       const e = ESCAPES[c]
       if (e !== undefined) w.put('\\' + e)
+      // Stryker disable next-line EqualityOperator: equivalent, U+00FF is printable, so it is never escaped
       else if (c <= 0xff) w.put('\\x' + hex(c, 2))
       else if (c <= 0xffff) w.put('\\u' + hex(c, 4))
       else w.put('\\U' + hex(c, 8))
@@ -323,6 +328,7 @@ function writeDouble(w: Writer, cps: number[], indent: number, allowBreaks: bool
       spaces = false
     }
   }
+  // Stryker disable next-line BooleanLiteral: equivalent, the next write is a writeIndent, which sets both flags, or a ":" indicator that does not need them
   w.indicator('"', false, false, false)
 }
 
@@ -332,9 +338,11 @@ function writeLiteral(w: Writer, cps: number[], indent: number) {
   const last = cps.length - 1
   if (!isBreak(cps[last])) hints += '-'
   else if (last === 0 || isBreak(cps[last - 1])) hints += '+'
+  // Stryker disable next-line BooleanLiteral: equivalent, the flags are set again right below
   w.indicator(hints, true, false, false)
   w.breakLine()
   w.indention = true
+  // Stryker disable next-line BooleanLiteral: equivalent, the first writeIndent runs at an indent of two or more, never at column 0
   w.whitespace = true
   let breaks = true
   for (const c of cps) {
@@ -348,6 +356,7 @@ function writeLiteral(w: Writer, cps: number[], indent: number) {
         breaks = false
       }
       w.put(String.fromCodePoint(c))
+      // Stryker disable next-line BooleanLiteral: equivalent, a break or the end of the value follows, and a fold sets the flag through writeIndent
       w.indention = false
     }
   }
@@ -374,7 +383,9 @@ function writeAtom(w: Writer, v: number | boolean | null) {
   else s = Number.isInteger(v) ? String(v) : formatFloat(v)
   if (!w.whitespace) w.put(' ')
   w.put(s)
+  // Stryker disable next-line BooleanLiteral: equivalent, the next write is a writeIndent, which sets the flag, or a ":" indicator that does not need it
   w.whitespace = false
+  // Stryker disable next-line BooleanLiteral: equivalent, the next write is a writeIndent, which sets the flag
   w.indention = false
 }
 
@@ -394,6 +405,7 @@ function isLetter(ch: string): boolean {
 }
 
 function isDigit(ch: string | undefined): boolean {
+  // Stryker disable next-line ConditionalExpression: equivalent, every caller passes a defined character, so the undefined check is redundant
   return ch !== undefined && /\p{Nd}/u.test(ch)
 }
 
@@ -404,11 +416,14 @@ export function keyLess(a: string, b: string): boolean {
     if (ar[i] === br[i]) continue
     const al = isLetter(ar[i])
     const bl = isLetter(br[i])
+    // Stryker disable next-line EqualityOperator: equivalent, the two characters differ here, so < and <= give the same answer
     if (al && bl) return (ar[i].codePointAt(0) as number) < (br[i].codePointAt(0) as number)
     if (al || bl) return bl
     let an = 0
     let bn = 0
+    // Stryker disable next-line ConditionalExpression: equivalent, when neither character is "0" a digit run before i is the same on both sides, so seeding both numbers with 1 does not change the order
     if (ar[i] === '0' || br[i] === '0') {
+      // Stryker disable next-line ConditionalExpression: equivalent, below index 0 ar[j] is undefined and isDigit rejects it, so the j >= 0 check is redundant
       for (let j = i - 1; j >= 0 && isDigit(ar[j]); j--) {
         if (ar[j] !== '0') {
           an = 1
@@ -419,10 +434,15 @@ export function keyLess(a: string, b: string): boolean {
     }
     let ai = i
     let bi = i
+    // Stryker disable next-line ConditionalExpression,EqualityOperator: equivalent, past the end ar[ai] / br[bi] is undefined and isDigit rejects it, so the bound check is redundant
     for (; ai < ar.length && isDigit(ar[ai]); ai++) an = an * 10 + (Number(ar[ai]) || 0)
+    // Stryker disable next-line ConditionalExpression,EqualityOperator: equivalent, past the end ar[ai] / br[bi] is undefined and isDigit rejects it, so the bound check is redundant
     for (; bi < br.length && isDigit(br[bi]); bi++) bn = bn * 10 + (Number(br[bi]) || 0)
+    // Stryker disable next-line EqualityOperator: equivalent, an !== bn is checked on the same line, so an <= bn only differs for an === bn
     if (an !== bn) return an < bn
+    // Stryker disable next-line EqualityOperator: equivalent, an equal width makes the line above or the character below decide, and ai <= bi only differs for ai === bi
     if (ai !== bi) return ai < bi
+    // Stryker disable next-line EqualityOperator: equivalent, the two characters differ here, so <= and < give the same answer
     return (ar[i].codePointAt(0) as number) < (br[i].codePointAt(0) as number)
   }
   return ar.length < br.length
