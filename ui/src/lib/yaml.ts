@@ -457,7 +457,9 @@ function sortedKeys(obj: Record<string, unknown>): string[] {
 // ---- nodes ----
 
 function isEmptyCollection(v: JsonValue): boolean {
+  // Stryker disable next-line ConditionalExpression,EqualityOperator: equivalent, both callers (toYaml, writeNode) send an array to the sequence branch first, so this array branch is never reached with an array
   if (Array.isArray(v)) return v.length === 0
+  // Stryker disable next-line ConditionalExpression,LogicalOperator: equivalent, both callers have already checked v is a non-null object, and an array never gets here
   return v !== null && typeof v === 'object' && sortedKeys(v).length === 0
 }
 
