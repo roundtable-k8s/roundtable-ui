@@ -357,4 +357,45 @@ describe('toYaml', () => {
   it('writes a sequence under a complex key one level deeper', () => {
     expect(toYaml({ ['k'.repeat(129)]: ['a', 'b'] })).toBe(`? ${'k'.repeat(129)}\n: - a\n  - b\n`)
   })
+
+  describe('plain scalars that read back as a non-string are quoted', () => {
+    it.each([
+      '', '~', 'null', 'Null', 'NULL', 'y', 'Y', 'yes', 'Yes', 'YES', 'n', 'N', 'no', 'No', 'NO',
+      'true', 'True', 'TRUE', 'false', 'False', 'FALSE', 'on', 'On', 'ON', 'off', 'Off', 'OFF',
+      '.nan', '.NaN', '.NAN', '.inf', '.Inf', '.INF', '+.inf', '+.Inf', '+.INF', '-.inf', '-.Inf', '-.INF',
+    ])('quotes the word %j', (s) => {
+      expect(toYaml({ v: s } as never)).toBe(`v: "${s}"\n`)
+    })
+
+    it.each([
+      '1.5', '-1.5', '+1.5', '.5', '-.5', '+.5', '.55', '-.25', '+.125', '1e5', '1E+5', '-1e-5', '1.5e3', '.5e3',
+      '0', '-0', '+12', '12', '-12', '0x1F', '0X1f', '-0x1f', '0o17', '0O17', '017', '0b101', '0B1',
+      '1_000', '1:20', '190:20:30', '-1:20', '+1:20', '1:20.5', '1_0:20',
+      '2001-12-14', '2001-1-2', '2001-12-14T21:59:43Z', '2001-12-14t21:59:43.10-05:00',
+      '2001-12-14T21:59:43+05:30', '2001-12-14 21:59:43', '2001-12-14 21:59:43.10',
+    ])('quotes the number or timestamp %s', (s) => {
+      expect(toYaml({ v: s } as never)).toBe(`v: "${s}"\n`)
+    })
+
+    it.each([
+      'v1.2', '0b2', '0b', '0x', '0o', '1e', '12a', '1:60', '201-12-14', '20011-12-14', '2001-13-02',
+      '2001-02-30', '2001-00-14', '2001-12-00', 'x2001-12-14', '2001-12-14T25:00:00Z',
+      '2001-12-14T21:59:43', '2001-12-14T21:59:43.10', 'a1', '1.2.3',
+    ])('leaves the text %s plain', (s) => {
+      expect(toYaml({ v: s } as never)).toBe(`v: ${s}\n`)
+    })
+  })
+
+  it('folds a long top-level plain scalar at 80 columns, indented two spaces', () => {
+    expect(toYaml('lorem ipsum dolor sit amet '.repeat(5).trim() as never)).toBe(
+      'lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem\n' +
+      '  ipsum dolor sit amet lorem ipsum dolor sit amet\n',
+    )
+  })
+
+  it.each([
+    ['\u0000', '\\0'], ['\u0007', '\\a'], ['\u0008', '\\b'], ['\u000b', '\\v'], ['\u000c', '\\f'], ['\u001b', '\\e'],
+  ])('writes the control character %j as the escape %s', (ch, escape) => {
+    expect(toYaml({ v: `x${ch}y` } as never)).toBe(`v: "x${escape}y"\n`)
+  })
 })

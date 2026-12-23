@@ -468,9 +468,11 @@ function isEmptyCollection(v: JsonValue): boolean {
  *  mapping's own indent ("indentless"), elsewhere one level deeper. */
 function writeNode(w: Writer, v: JsonValue, indent: number, mappingContext: boolean) {
   if (Array.isArray(v)) {
+    // Stryker disable next-line BooleanLiteral: equivalent, "[]" leaves the column past the indent, so the next writeIndent breaks the line whatever the flags
     if (v.length === 0) return w.indicator('[]', true, false, false)
     writeSequence(w, v, mappingContext && !w.indention ? indent : indent + BEST_INDENT)
   } else if (v !== null && typeof v === 'object') {
+    // Stryker disable next-line BooleanLiteral: equivalent, "{}" leaves the column past the indent, so the next writeIndent breaks the line whatever the flags
     if (isEmptyCollection(v)) return w.indicator('{}', true, false, false)
     writeMapping(w, v, indent + BEST_INDENT)
   } else if (typeof v === 'string') {
@@ -489,12 +491,15 @@ function writeMapping(w: Writer, obj: { [key: string]: JsonValue | undefined }, 
   for (const k of sortedKeys(obj)) {
     w.writeIndent(indent)
     if (isSimpleKey(k)) {
+      // Stryker disable next-line ArithmeticOperator: equivalent, a simple key never breaks a line, so the indent it is written at is never used
       writeScalar(w, k, indent + BEST_INDENT, true)
       w.indicator(':', false, false, false)
     } else {
+      // Stryker disable next-line BooleanLiteral: equivalent, writeIndent runs right before this indicator and sets the whitespace flag, so no space is needed
       w.indicator('?', true, false, true)
       writeScalar(w, k, indent + BEST_INDENT, false)
       w.writeIndent(indent)
+      // Stryker disable next-line BooleanLiteral: equivalent, writeIndent runs right before this indicator and sets the whitespace flag, so no space is needed
       w.indicator(':', true, false, true)
     }
     writeNode(w, obj[k] as JsonValue, indent, true)
@@ -504,7 +509,9 @@ function writeMapping(w: Writer, obj: { [key: string]: JsonValue | undefined }, 
 function writeSequence(w: Writer, items: JsonValue[], indent: number) {
   for (const item of items) {
     w.writeIndent(indent)
+    // Stryker disable next-line BooleanLiteral: equivalent, writeIndent runs right before this indicator and sets the whitespace flag, so no space is needed
     w.indicator('-', true, false, true)
+    // Stryker disable next-line BooleanLiteral: equivalent, an item's "- " sets indention, so mappingContext never changes the indent here
     writeNode(w, item, indent, false)
   }
 }
