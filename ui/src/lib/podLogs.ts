@@ -71,6 +71,7 @@ export interface MergedLogLine {
 }
 
 // Kubernetes timestamps=true prefix: RFC3339(Nano) then one space.
+// Stryker disable next-line Regex: a dot with no digits after it (\.\d*) matches, but Date.parse rejects that string (NaN), so the line gets ts null and its original text either way; no input tells the two apart
 const TS_RE = /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})) (.*)$/
 
 /** Splits a timestamps=true log line into its time and text. */
