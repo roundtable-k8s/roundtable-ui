@@ -48,6 +48,7 @@ export function shortPodName(pod: string, knight: string): string {
 }
 
 /** Text colours for per-pod prefixes in the merged view (cycled by index). */
+// Stryker disable StringLiteral: style classes only, no behaviour to check; the exact palette is asserted in podLogs.test.ts
 export const POD_COLORS = [
   'text-sky-400',
   'text-emerald-400',
@@ -58,6 +59,7 @@ export const POD_COLORS = [
   'text-cyan-400',
   'text-orange-400',
 ]
+// Stryker restore StringLiteral
 
 export function podColor(index: number): string {
   return POD_COLORS[((index % POD_COLORS.length) + POD_COLORS.length) % POD_COLORS.length]
